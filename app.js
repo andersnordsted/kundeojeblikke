@@ -1,12 +1,12 @@
 // Kontekstkalenderen: frontend. Ingen frameworks, ingen afhængigheder.
 
 const PLATFORMS = [
-  { id: 'meta', navn: 'Meta feed', note: 'Facebook og Instagram' },
-  { id: 'stories', navn: 'Stories og Reels', note: 'Lodret video, 9:16' },
-  { id: 'google', navn: 'Google Søgning', note: 'Responsive søgeannoncer' },
-  { id: 'display', navn: 'Display', note: 'Responsive bannere' },
-  { id: 'snapchat', navn: 'Snapchat', note: 'Snap Ads' },
-  { id: 'nyhedsbrev', navn: 'Nyhedsbrev', note: 'E-mail' }
+  { id: 'meta', navn: 'Meta feed', note: 'Facebook og Instagram', ic: 'feed' },
+  { id: 'stories', navn: 'Stories og Reels', note: 'Lodret video, 9:16', ic: 'phone' },
+  { id: 'google', navn: 'Google Søgning', note: 'Responsive søgeannoncer', ic: 'search' },
+  { id: 'display', navn: 'Display', note: 'Responsive bannere', ic: 'banner' },
+  { id: 'snapchat', navn: 'Snapchat', note: 'Snap Ads', ic: 'chat' },
+  { id: 'nyhedsbrev', navn: 'Nyhedsbrev', note: 'E-mail', ic: 'mail' }
 ];
 const state = { view: 'start', url: '', description: '', useDescription: false, profile: null, calendar: null, selectedId: null, packages: {}, packageKey: '', platforms: PLATFORMS.map((x) => x.id), typeIdx: 0, votes: {}, suggestOpen: false, suggestDone: false, error: '' };
 const app = document.getElementById('app');
@@ -72,6 +72,106 @@ function updateSteps() {
 
 function errorBox() {
   return state.error ? el('div', { class: 'error', role: 'alert' }, state.error) : null;
+}
+
+// ---------- Ikoner og farver ----------
+
+const ICON_PATHS = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  snow: '<path d="M12 2v20M4 6l16 12M20 6 4 18"/><path d="m9 3 3 2 3-2M9 21l3-2 3 2"/>',
+  rain: '<path d="M20 15.5A4.5 4.5 0 0 0 17.5 7 6 6 0 0 0 6 9a4 4 0 0 0 0 8h11"/><path d="M8 19v2M12 19v3M16 19v2"/>',
+  thermo: '<path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/>',
+  flower: '<circle cx="12" cy="10" r="2.5"/><path d="M12 7.5V4M12 16v6M9.5 10H6M18 10h-3.5M10.2 8.2 8 6M15.8 8.2 18 6M10.2 11.8 8 14M15.8 11.8 18 14"/>',
+  heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3 8 4s0 4 4 4zM12 8s1.5-5 4-4 0 4-4 4z"/>',
+  egg: '<path d="M12 22c4 0 7-3 7-8S15.5 2 12 2 5 9 5 14s3 8 7 8z"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><path d="M9 8v8M9 12l4-4M10.5 11 14 16"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  book: '<path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5 2.5 2.5 0 0 0 6.5 24H20"/>',
+  cap: '<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
+  tree: '<path d="M12 2 6 10h3l-4 6h14l-4-6h3L12 2zM12 16v6"/>',
+  sparkle: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3zM19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8L19 17z"/>',
+  flag: '<path d="M4 22V3M4 4h14l-2 4 2 4H4"/>',
+  tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  suitcase: '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V4h6v3M9 11v5M15 11v5"/>',
+  fire: '<path d="M12 22c4 0 7-2.7 7-6.5 0-3.5-2.5-6-4-8.5-.5 2-1.5 3-3 3.5.5-3-1-6-3-8-.5 4-5 6.5-5 12C4 19.3 8 22 12 22z"/>',
+  pumpkin: '<path d="M12 6c-5 0-8 3-8 7s3 7 8 7 8-3 8-7-3-7-8-7z"/><path d="M12 6V3M12 6c-2 2-2 12 0 14M12 6c2 2 2 12 0 14"/>',
+  home: '<path d="M3 11 12 3l9 8M5 9.5V21h14V9.5"/>',
+  feed: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 14l5-4 4 3 3-2 6 5"/><circle cx="16" cy="8" r="1.5"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 6h4M12 18h0"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  banner: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h8M6 14h5"/><rect x="15" y="9.5" width="4" height="5" rx="1"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  pin: '<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5M16 4.5a3.5 3.5 0 0 1 0 7M22 21c0-3-1.6-5.2-4-6"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  bulb: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/>'
+};
+
+const ID_ICON = {
+  loenningsdag: 'coin', nytaar: 'sparkle', 'lange-januar': 'calendar', vinterferie: 'suitcase', valentinsdag: 'heart', fastelavn: 'gift',
+  sommertid: 'clock', paaske: 'egg', 'overskydende-skat': 'coin', 'foerste-foraarsdag': 'sun', havesaeson: 'leaf', konfirmation: 'gift',
+  pollen: 'flower', 'mors-dag': 'heart', 'varm-weekend': 'sun', 'kristi-himmelfart': 'flag', pinse: 'flag', 'fars-dag': 'heart',
+  studenter: 'cap', sankthans: 'fire', sommerferie: 'suitcase', festival: 'music', varmeboelge: 'thermo', regnvejr: 'rain',
+  skolestart: 'book', studiestart: 'home', efteraarsferie: 'leaf', vintertid: 'moon', halloween: 'pumpkin', 'foerste-frost': 'snow',
+  'j-dag': 'tree', 'singles-day': 'tag', 'black-friday': 'tag', 'foerste-sne': 'snow', juleindkoeb: 'gift', 'mellem-jul-nytaar': 'tree',
+  'kickoff-aarsstart': 'flag', regnskab: 'chart', kvartalsskifte: 'chart', 'nye-regler': 'doc', momsfrister: 'doc', sommerfest: 'music',
+  faellesferie: 'suitcase', 'kickoff-efter-sommer': 'flag', budget: 'chart', kommunebudget: 'chart', firmajulegaver: 'gift'
+};
+const TYPE_ICON = { fast: 'calendar', saeson: 'leaf', vejr: 'sun', kontekst: 'clock', b2b: 'briefcase' };
+const KEYWORD_ICON = [[/frost|sne|kulde|vinter/i, 'snow'], [/regn|storm|blæs/i, 'rain'], [/varm|hede/i, 'thermo'], [/sol|forår|sommer/i, 'sun'], [/jul/i, 'tree'], [/løn|skat|penge/i, 'coin'], [/skole|studie/i, 'book'], [/ferie/i, 'suitcase'], [/have|græs|blad|efterår/i, 'leaf'], [/fest|koncert|festival/i, 'music'], [/gave|fødselsdag/i, 'gift'], [/mørk|aften|nat/i, 'moon']];
+
+function iconSvg(name, size = 20) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.calendar}</svg>`;
+}
+function icon(name, size = 20, cls = 'ic') {
+  const span = document.createElement('span');
+  span.className = cls;
+  span.innerHTML = iconSvg(name, size);
+  return span;
+}
+function contextIcon(m) {
+  if (ID_ICON[m.id]) return ID_ICON[m.id];
+  const hit = KEYWORD_ICON.find(([re]) => re.test(txt(m.navn)));
+  return hit ? hit[1] : (TYPE_ICON[m.type] || 'calendar');
+}
+const SEASON = (month) => (month === 11 || month <= 1 ? ['winter', 'Vinter'] : month <= 4 ? ['spring', 'Forår'] : month <= 7 ? ['summer', 'Sommer'] : ['autumn', 'Efterår']);
+
+// Årshjul til forsiden: 12 måneder i årstidsfarver med eksempler på kontekster
+function yearWheel() {
+  const cx = 200, cy = 200, rO = 150, rI = 104;
+  const col = { winter: '#CFE0F5', spring: '#CBE8D2', summer: '#FBE3A1', autumn: '#F6CFAE' };
+  const pt = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  let segs = '', labels = '';
+  for (let i = 0; i < 12; i++) {
+    const a0 = (i / 12) * 2 * Math.PI - Math.PI / 2 + 0.012, a1 = ((i + 1) / 12) * 2 * Math.PI - Math.PI / 2 - 0.012;
+    const [x0, y0] = pt(rO, a0), [x1, y1] = pt(rO, a1), [x2, y2] = pt(rI, a1), [x3, y3] = pt(rI, a0);
+    segs += `<path d="M${x0} ${y0}A${rO} ${rO} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${rI} ${rI} 0 0 0 ${x3} ${y3}Z" fill="${col[SEASON(i)[0]]}"/>`;
+    const [lx, ly] = pt((rO + rI) / 2, (a0 + a1) / 2);
+    labels += `<text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#3B414C">${MONTHS[i].toUpperCase()}</text>`;
+  }
+  const items = [[0.5, 'coin', 'Lønningsdag', '#5B21B6'], [3.3, 'egg', 'Påske', '#5B21B6'], [6.2, 'thermo', 'Varmebølge', '#A84A08'], [7.4, 'book', 'Skolestart', '#165C39'], [9.9, 'snow', 'Første frost', '#A84A08'], [10.8, 'tag', 'Black Friday', '#5B21B6']];
+  const bubbles = items.map(([m, ic, label, c]) => {
+    const a = (m / 12) * 2 * Math.PI - Math.PI / 2;
+    const [bx, by] = pt(rO + 30, a);
+    return `<g><circle cx="${bx}" cy="${by}" r="19" fill="#fff" stroke="${c}" stroke-width="1.5"/><g transform="translate(${bx - 10} ${by - 10})" color="${c}">${iconSvg(ic, 20)}</g></g>`;
+  }).join('');
+  const wrap = document.createElement('div');
+  wrap.className = 'wheel';
+  const legend = `<div class="wheel-legend">${items.map(([, ic, label, c]) => `<span style="color:${c}">${iconSvg(ic, 14)}<b>${label}</b></span>`).join('')}</div>`;
+  wrap.innerHTML = `<svg viewBox="0 0 400 400" role="img" aria-label="Årshjul med kontekster som lønningsdag, påske, varmebølge, skolestart, første frost og Black Friday">${segs}${labels}${bubbles}
+    <text x="200" y="192" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="22" font-weight="700" fill="#15181D">Dit år</text>
+    <text x="200" y="216" text-anchor="middle" font-size="12" fill="#4B5260">i kontekster</text></svg>${legend}`;
+  return wrap;
 }
 
 // ---------- Feedback og forslag ----------
@@ -154,15 +254,16 @@ function renderStart() {
     } catch (err) { showError(err); }
   };
 
-  const check = (t) => el('span', {}, '✓ ', t);
+  const check = (t) => el('span', { class: 'check-item' }, icon('check', 16), t);
+  const feature = (ic, cls, h, p) => el('div', { class: 'feature' }, el('div', { class: `feature-ic ${cls}` }, icon(ic, 22)), el('h3', {}, h), el('p', {}, p));
 
   return el('div', {},
     el('section', { class: 'hero wrap' },
-      el('div', { style: 'flex:1 1 520px;min-width:0' },
+      el('div', { class: 'hero-text' },
         el('div', { class: 'badge' }, 'Gratis værktøj til små og mellemstore virksomheder'),
         el('h1', {}, 'Ram kunden, når det betyder noget.'),
-        el('p', { class: 'lead' }, 'Indtast dit website, og få en kontekstkalender for de næste 12 måneder. Den kobler danske kontekster, fra lønningsdag til første frost, til dine produkter og segmenter og giver dig kreative vinkler og copy til de kanaler, du bruger.'),
-        el('form', { onsubmit: submit },
+        el('p', { class: 'lead' }, 'Få en kontekstkalender for de næste 12 måneder. Den kobler danske kontekster, fra lønningsdag til første frost, til dine produkter og segmenter og giver dig kreative vinkler og copy til de kanaler, du bruger.'),
+        el('form', { onsubmit: submit, class: 'hero-form' },
           state.useDescription
             ? el('div', {}, el('label', { class: 'field-label', for: 'desc' }, 'Beskriv forretningen, produkterne og målgruppen'), desc, el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn big', type: 'submit' }, 'Analysér forretningen →')))
             : el('div', {}, el('label', { class: 'field-label', for: 'url' }, 'Dit website'), el('div', { class: 'url-row' }, urlInput, el('button', { class: 'btn big', type: 'submit' }, 'Analysér website →'))),
@@ -170,16 +271,28 @@ function renderStart() {
             state.useDescription ? 'Brug mit website i stedet' : 'Kan vi ikke læse dit website? Beskriv forretningen i stedet')
         ),
         errorBox(),
-        el('div', { class: 'checks' }, check('Gratis'), check('Intet login'), check('Ingen persondata'))
+        el('div', { class: 'checks' }, check('Gratis'), check('Intet login'), check('Ingen persondata'), check('Klar på 3 minutter'))
       ),
-      el('div', { class: 'card', style: 'flex:1 1 380px;min-width:0' },
-        el('div', { class: 'label' }, 'Sådan virker det'),
-        el('div', { class: 'stack', style: 'margin-top:12px' },
-          ...[['Indtast dit website', 'Vi analyserer produkter, målgrupper og tone of voice.'],
-            ['Tilpas profil, målretning og segmentering', 'Justér segmenter, købsrejse og geografisk målretning, så budskaberne rammer de rigtige.'],
-            ['Få din kontekstkalender', '14-18 relevante kontekster med kampagnestart, budskab pr. segment og kreativt input til de kanaler, du vælger.']]
-            .map(([h, p], i) => el('div', { style: 'display:flex;gap:14px' }, el('div', { class: 'num', style: 'flex-shrink:0;margin:0' }, i + 1), el('div', {}, el('b', {}, h), el('div', { class: 'muted', style: 'font-size:15px' }, p))))
+      el('div', { class: 'hero-visual' }, yearWheel())
+    ),
+    el('section', { class: 'band' },
+      el('div', { class: 'wrap' },
+        el('div', { class: 'eyebrow-dark' }, 'Det får du'),
+        el('h2', { class: 'section-title' }, 'Fra kontekst til kampagne, samlet ét sted'),
+        el('div', { class: 'features' },
+          feature('calendar', 't-fast', 'Kontekstkalender', '14-18 danske kontekster udvalgt til din forretning, med kampagnestart ud fra købsrejsen og budskab pr. segment.'),
+          feature('thermo', 't-vejr', 'Vejr-triggere', 'Kontekster, der aktiveres af vejret i dit marked, med guide til, hvordan du gør kreativerne klar og slår dem til.'),
+          feature('bulb', 't-kontekst', 'Kreativt input til kanaler', 'Kerneidé, kreative vinkler og copy til Meta, Google, Snapchat, display og nyhedsbrev, inden for kanalernes tegngrænser.')
         )
+      )
+    ),
+    el('section', { class: 'wrap steps-section' },
+      el('div', { class: 'eyebrow-dark' }, 'Sådan virker det'),
+      el('div', { class: 'steps-row' },
+        ...[['Indtast dit website', 'Vi analyserer produkter, målgrupper og tone of voice.', 'search'],
+          ['Tilpas profil, målretning og segmentering', 'Justér segmenter, købsrejse og geografisk målretning, så budskaberne rammer de rigtige.', 'users'],
+          ['Få din kontekstkalender', 'Relevante kontekster med kampagnestart, budskab pr. segment og kreativt input til de kanaler, du vælger.', 'calendar']]
+          .map(([h, p, ic], i) => el('div', { class: 'step-card' }, el('div', { class: 'step-top' }, el('span', { class: 'num' }, i + 1), icon(ic, 22, 'ic muted-ic')), el('h3', {}, h), el('p', {}, p)))
       )
     ),
     el('section', { class: 'dark', style: 'border-radius:0' },
@@ -225,17 +338,17 @@ function renderProfile() {
     el('div', { class: 'row' },
       el('div', { class: 'grow stack' },
         el('section', { class: 'card' },
-          el('h2', { style: 'margin:0 0 12px;font-size:20px;font-family:Inter' }, 'Branche'),
+          el('h2', { class: 'card-title', style: 'margin:0 0 12px' }, icon('target', 20, 'ic title-ic'), 'Branche'),
           el('select', { class: 'input sm', style: 'max-width:420px', 'aria-label': 'Branche', onchange: (e) => { p.branche = e.target.value; } },
             ...BRANCHER.map((b) => el('option', { value: b, selected: p.branche === b }, b)))
         ),
         el('section', { class: 'card' },
-          el('h2', { style: 'margin:0 0 12px;font-size:20px;font-family:Inter' }, 'Produkter og ydelser'),
+          el('h2', { class: 'card-title', style: 'margin:0 0 12px' }, icon('tag', 20, 'ic title-ic'), 'Produkter og ydelser'),
           el('div', { class: 'chips' }, ...p.produkter.map((x, i) => el('span', { class: 'chip' }, x, el('button', { type: 'button', 'aria-label': `Fjern ${x}`, onclick: () => { p.produkter.splice(i, 1); render(); } }, '×')))),
           el('div', { class: 'add-chip' }, addInput, el('button', { type: 'button', class: 'btn small ghost', onclick: addProduct }, 'Tilføj'))
         ),
         el('section', { class: 'card' },
-          el('h2', { style: 'margin:0 0 4px;font-size:20px;font-family:Inter' }, 'Målgrupper og segmenter'),
+          el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('users', 20, 'ic title-ic'), 'Målgrupper og segmenter'),
           el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:15px' }, 'Hver kontekst får et budskab pr. segment. Klik på teksten for at redigere.'),
           el('div', { class: 'types' }, ...p.kundetyper.map((k) => el('div', { class: 'type' },
             el('input', { value: txt(k.navn), 'aria-label': 'Segment', oninput: (e) => { k.navn = e.target.value; } }),
@@ -243,12 +356,12 @@ function renderProfile() {
           )))
         ),
         el('section', { class: 'card' },
-          el('h2', { style: 'margin:0 0 4px;font-size:20px;font-family:Inter' }, 'Købsrejse og lead time'),
+          el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('clock', 20, 'ic title-ic'), 'Købsrejse og lead time'),
           el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:15px' }, 'Bestemmer, hvor tidligt kommunikationen skal starte før hver kontekst.'),
           choiceGroup('Købsrejse', 'koebsrejse', [['spontan', 'Spontant', '0-7 dage før'], ['planlagt', 'Planlagt', '2-6 uger før'], ['arrangement', 'Arrangement', '2-6 måneder før'], ['b2b', 'B2B med budget', '3-12 måneder før']])
         ),
         el('section', { class: 'card' },
-          el('h2', { style: 'margin:0 0 4px;font-size:20px;font-family:Inter' }, 'Geografisk målretning'),
+          el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('pin', 20, 'ic title-ic'), 'Geografisk målretning'),
           el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:15px' }, 'Vejr-triggere, ferieperioder og målretning tilpasses det marked, du vælger.'),
           choiceGroup('Markedsområde', 'marked', [['lokalt', 'Lokalt'], ['regionalt', 'Regionalt'], ['hele landet', 'Hele landet']]),
           p.marked !== 'hele landet' ? el('div', { style: 'margin-top:12px;max-width:420px' },
@@ -256,13 +369,13 @@ function renderProfile() {
             el('input', { id: 'omraade', class: 'input', style: 'height:48px;font-size:16px', value: txt(p.omraade), oninput: (e) => { p.omraade = e.target.value; } })) : null
         ),
         el('section', { class: 'card' },
-          el('h2', { style: 'margin:0 0 12px;font-size:20px;font-family:Inter' }, 'Forretningsmodel'),
+          el('h2', { class: 'card-title', style: 'margin:0 0 12px' }, icon('briefcase', 20, 'ic title-ic'), 'Forretningsmodel'),
           choiceGroup('Kunder', 'kunder', [['private', 'B2C'], ['virksomheder', 'B2B'], ['begge', 'B2C og B2B']])
         )
       ),
       el('aside', { class: 'side stack' },
         el('div', { class: 'card' },
-          el('h2', { style: 'margin:0 0 8px;font-size:18px;font-family:Inter' }, 'Tone of voice'),
+          el('h2', { class: 'card-title', style: 'margin:0 0 8px' }, icon('chat', 20, 'ic title-ic'), 'Tone of voice'),
           el('textarea', { 'aria-label': 'Tone of voice', style: 'min-height:80px', oninput: (e) => { p.tone = e.target.value; } }, txt(p.tone)),
           p.toneEksempel ? el('p', { class: 'muted', style: 'font-size:14px;margin:10px 0 0' }, 'Eksempel fra websitet: "', p.toneEksempel, '"') : null
         ),
@@ -289,7 +402,7 @@ function itemButton(m) {
   return el('button', {
     type: 'button', class: `m-item t-${m.type}${sel ? ' sel' : ''}`, 'aria-pressed': String(sel),
     onclick: () => { state.selectedId = m.id; render(); }
-  }, isNew(m) ? el('span', { class: 'new-badge' }, 'Nyt forslag') : null, el('b', {}, txt(m.navn)), el('span', {}, txt(m.hvornaar)));
+  }, el('span', { class: 'm-ic' }, icon(contextIcon(m), 18)), el('span', { class: 'm-txt' }, isNew(m) ? el('span', { class: 'new-badge' }, 'Nyt forslag') : null, el('b', {}, txt(m.navn)), el('span', {}, txt(m.hvornaar))));
 }
 
 function isNew(m) {
@@ -349,7 +462,7 @@ function creativePicker(makePackage) {
         state.platforms = e.target.checked ? PLATFORMS.map((x) => x.id).filter((id) => id === pl.id || state.platforms.includes(id)) : state.platforms.filter((id) => id !== pl.id);
         render();
       } }),
-      el('span', {}, el('b', {}, pl.navn), el('small', {}, pl.note))
+      icon(pl.ic, 18, 'ic ch-ic'), el('span', {}, el('b', {}, pl.navn), el('small', {}, pl.note))
     ))),
     el('button', { class: 'btn big', style: 'width:100%;margin-top:12px', disabled: n === 0, onclick: makePackage }, n ? `Generér input til ${n} kanal${n > 1 ? 'er' : ''} →` : 'Vælg mindst én kanal')
   );
@@ -397,34 +510,34 @@ function renderCalendar() {
       )
     ),
     el('div', { class: 'legend' },
-      el('span', {}, el('i', { style: 'background:#DDE1E7' }), 'Fast dato'),
-      el('span', {}, el('i', { style: 'background:#CDEBDA' }), 'Sæson'),
-      el('span', {}, el('i', { style: 'background:#D5DCF8' }), 'Tidsskifte'),
-      el('span', {}, el('i', { style: 'background:#F7D9BD' }), 'Vejr-trigger')
+      ...[['fast', 'calendar', 'Fast dato'], ['saeson', 'leaf', 'Sæson'], ['kontekst', 'clock', 'Tidsskifte'], ['vejr', 'sun', 'Vejr-trigger'], ['b2b', 'briefcase', 'B2B']]
+        .map(([t, ic, label]) => el('span', { class: `legend-item t-${t}` }, icon(ic, 14), label))
     ),
     el('div', { class: 'row' },
       el('div', { class: 'grow' },
-        monthly ? el('div', { class: 'card monthly', style: 'padding:12px 16px' }, el('span', { class: 'pill t-fast' }, 'Hver måned'), el('span', {}, el('b', {}, txt(monthly.navn)), ' · ', txt(monthly.budskaber?.[0]?.budskab || monthly.tekstforslag))) : null,
+        monthly ? el('div', { class: 'card monthly', style: 'padding:12px 16px' }, el('span', { class: 'pill t-fast', style: 'display:inline-flex;gap:6px;align-items:center' }, icon('coin', 14), 'Hver måned'), el('span', {}, el('b', {}, txt(monthly.navn)), ' · ', txt(monthly.budskaber?.[0]?.budskab || monthly.tekstforslag))) : null,
         el('div', { class: 'months-box' },
           el('div', { class: 'months' }, ...cols.map((c) => el('div', { class: 'month' },
-            el('h3', {}, MONTHS[c.idx % 12], c.idx % 12 === 0 || c.idx === base ? ` ${Math.floor(c.idx / 12)}` : ''),
+            el('h3', { class: `season-${SEASON(c.idx % 12)[0]}` }, el('span', {}, MONTHS[c.idx % 12], c.idx % 12 === 0 || c.idx === base ? ` ${Math.floor(c.idx / 12)}` : ''), c.idx === base ? el('span', { class: 'now' }, 'Nu') : el('span', { class: 'season-label' }, SEASON(c.idx % 12)[1])),
+            c.items.length ? null : el('span', { class: 'empty' }, '–'),
             ...c.items.map(itemButton)
           )))
         ),
         weather.length ? el('div', { class: 'card weather' },
-          el('div', { style: 'display:flex;align-items:baseline;gap:10px;flex-wrap:wrap' }, el('h2', { style: 'margin:0;font-size:18px;font-family:Inter' }, 'Vejr-triggere'), el('span', { class: 'muted', style: 'font-size:14px' }, 'Ingen fast dato. Aktiveres, når vejret ændrer sig i dit marked.')),
+          el('div', { style: 'display:flex;align-items:baseline;gap:10px;flex-wrap:wrap' }, el('h2', { class: 'card-title', style: 'margin:0' }, icon('thermo', 20, 'ic title-ic'), 'Vejr-triggere'), el('span', { class: 'muted', style: 'font-size:14px' }, 'Ingen fast dato. Aktiveres, når vejret ændrer sig i dit marked.')),
           el('div', { class: 'weather-list' }, ...weather.map(itemButton)),
           weatherGuide()
         ) : null,
         undated.length ? el('div', { class: 'card', style: 'margin-top:16px' },
-          el('div', { style: 'display:flex;align-items:baseline;gap:10px;flex-wrap:wrap' }, el('h2', { style: 'margin:0;font-size:18px;font-family:Inter' }, 'Perioder og nye forslag'), el('span', { class: 'muted', style: 'font-size:14px' }, 'Kontekster uden fast dato og nye kontekster foreslået af AI.')),
+          el('div', { style: 'display:flex;align-items:baseline;gap:10px;flex-wrap:wrap' }, el('h2', { class: 'card-title', style: 'margin:0' }, icon('sparkle', 20, 'ic title-ic'), 'Perioder og nye forslag'), el('span', { class: 'muted', style: 'font-size:14px' }, 'Kontekster uden fast dato og nye kontekster foreslået af AI.')),
           el('div', { class: 'weather-list undated' }, ...undated.map(itemButton))
         ) : null,
         el('div', { style: 'margin-top:16px' }, suggestForm())
       ),
       s ? el('aside', { class: 'side card detail', 'aria-label': 'Valgt kontekst' },
-        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, el('span', { class: `pill t-${s.type}` }, TYPE_NAMES[s.type] || s.type), el('span', { class: 'pill t-fast' }, txt(s.geografi))),
-        el('h2', {}, txt(s.navn)),
+        el('div', { class: `detail-head t-${s.type}` }, icon(contextIcon(s), 32, 'ic detail-ic'),
+          el('div', {}, el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px' }, el('span', { class: 'pill on-tint' }, TYPE_NAMES[s.type] || s.type), el('span', { class: 'pill on-tint' }, txt(s.geografi))),
+            el('h2', {}, txt(s.navn)))),
         el('p', { class: 'muted' }, txt(s.hvornaar)),
         isNew(s) ? el('div', { class: 'tip blue' }, el('b', {}, 'Ny kontekst foreslået af AI'), el('p', {}, 'Den står ikke i biblioteket endnu. Synes du, den er relevant, så giv den tommel op. Så kommer den i betragtning til biblioteket.')) : null,
         el('div', { class: 'label' }, 'Er konteksten relevant for din forretning?'),
@@ -462,7 +575,8 @@ function direction(label, value) {
   return value ? el('div', { class: 'direction' }, el('b', {}, label), el('div', { class: 'muted' }, txt(value))) : null;
 }
 function platform(name, format, ...kids) {
-  return el('section', { class: 'card platform' }, el('header', {}, el('h2', {}, name), el('span', { class: 'muted', style: 'font-size:13px' }, format)), ...kids);
+  const ic = (PLATFORMS.find((p) => p.navn === name) || {}).ic || 'feed';
+  return el('section', { class: 'card platform' }, el('header', {}, el('div', { class: 'pf-title' }, el('span', { class: 'pf-ic' }, icon(ic, 20)), el('h2', {}, name)), el('span', { class: 'muted', style: 'font-size:13px' }, format)), ...kids);
 }
 
 function packageRows(pkg) {
@@ -501,7 +615,7 @@ function renderPackage() {
     el('div', { style: 'display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:24px' },
       el('div', {},
         el('button', { class: 'linkish', style: 'margin:0 0 8px', onclick: () => setView('calendar') }, '← Tilbage til kontekstkalenderen'),
-        el('h1', { class: 'page-title' }, `Kreativt input: ${txt(s.navn)}`),
+        el('h1', { class: 'page-title with-ic' }, el('span', { class: `title-badge t-${s.type}` }, icon(contextIcon(s), 26)), `Kreativt input: ${txt(s.navn)}`),
         el('p', { class: 'muted', style: 'margin:0;font-size:17px' }, `${txt(s.hvornaar)} · Kampagnestart: ${txt(s.start)} · ${txt(s.geografi)}`)
       ),
       el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
