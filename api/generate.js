@@ -200,7 +200,7 @@ async function makeCalendar({ profile }) {
   const system = `${BASE_RULES}
 Du laver en personlig kalender med kundeøjeblikke for de næste 12 måneder.
 Regler:
-- Vælg 15-22 øjeblikke, der passer til virksomheden. Vælg KUN fra biblioteket, med dets id.
+- Vælg 14-18 øjeblikke, der passer bedst til virksomheden. Hold alle tekster korte. Vælg KUN fra biblioteket, med dets id.
 - Brug de beregnede datoer, når øjeblikket har en. Vejr-øjeblikke har ingen dato (dato = null).
 - Sæt "start" ud fra virksomhedens købsrejse: spontan 0-7 dage før, planlagt 2-6 uger før, arrangement 2-6 måneder før, b2b 3-12 måneder før. Kan være forskellig fra øjeblik til øjeblik.
 - Geografi: brug virksomhedens marked og område. Vejr-triggere aflæses og målrettes kun der, hvor kunderne er.
