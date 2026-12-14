@@ -67,18 +67,39 @@ async function fetchSite(url) {
   }
 }
 
+function getKey() {
+  // Fjerner mellemrum, linjeskift og anførselstegn, der kan komme med ved kopiering
+  return String(process.env.ANTHROPIC_API_KEY || '').trim().replace(/^["']+|["']+$/g, '').trim();
+}
+
+async function callApi(key, body, mode) {
+  const headers = { 'content-type': 'application/json' };
+  if (mode === 'bearer') {
+    headers.authorization = `Bearer ${key}`;
+    headers['anthropic-version'] = process.env.ANTHROPIC_VERSION || '2026-10-21';
+  } else {
+    headers['x-api-key'] = key;
+    headers['anthropic-version'] = '2023-06-01';
+  }
+  if (process.env.ANTHROPIC_WORKSPACE_ID) headers['anthropic-workspace-id'] = process.env.ANTHROPIC_WORKSPACE_ID;
+  return fetch(API_URL, { method: 'POST', headers, body });
+}
+
 async function askAI(system, user, maxTokens) {
-  const key = process.env.ANTHROPIC_API_KEY;
+  const key = getKey();
   if (!key) throw new Error('Serveren mangler en API-nøgle (ANTHROPIC_API_KEY).');
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] })
-  });
+  const body = JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] });
+  let res = await callApi(key, body, 'bearer');
+  if (res.status === 401 || res.status === 400) {
+    const first = await res.text();
+    console.error('Første forsøg fejlede', res.status, first);
+    res = await callApi(key, body, 'x-api-key');
+  }
   if (!res.ok) {
     const detail = await res.text();
-    console.error('AI-fejl', res.status, detail);
-    throw new Error('AI-tjenesten svarede ikke. Prøv igen om lidt.');
+    // Viser kun starten og længden af nøglen, aldrig hele nøglen
+    console.error('AI-fejl', res.status, detail, `| nøgle starter med "${key.slice(0, 11)}", længde ${key.length} tegn, model ${MODEL}`);
+    throw new Error(res.status === 401 ? 'API-nøglen blev afvist. Tjek nøglen i Vercel.' : 'AI-tjenesten svarede ikke. Prøv igen om lidt.');
   }
   const data = await res.json();
   const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
