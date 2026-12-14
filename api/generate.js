@@ -3,6 +3,7 @@
 
 import { MOMENTS } from '../lib/moments.js';
 import { upcomingDates } from '../lib/dates.js';
+import { approvedMoments, learning, BRANCHER } from '../lib/db.js';
 
 const MODEL = process.env.MODEL || 'claude-sonnet-5-5';
 const API_URL = 'https://api.anthropic.com/v1/messages';
@@ -127,7 +128,7 @@ const str = { type: 'string' };
 const strArr = { type: 'array', items: str };
 
 const PROFILE_SCHEMA = S({
-  navn: str, beskrivelse: str, produkter: strArr,
+  navn: str, beskrivelse: str, branche: { type: 'string', enum: BRANCHER }, produkter: strArr,
   kundetyper: { type: 'array', items: S({ navn: str, beskrivelse: str }) },
   tone: str, toneEksempel: str,
   koebsrejse: { type: 'string', enum: ['spontan', 'planlagt', 'arrangement', 'b2b'] },
@@ -141,23 +142,24 @@ const CALENDAR_SCHEMA = S({
     id: str, navn: str, type: { type: 'string', enum: ['fast', 'saeson', 'vejr', 'kontekst', 'b2b'] },
     dato: { type: ['string', 'null'] }, hvornaar: str, start: str, geografi: str, behov: str,
     produkter: strArr, budskaber: { type: 'array', items: S({ kundetype: str, budskab: str }) },
-    kanaler: strArr, tekstforslag: str
+    kanaler: strArr, tekstforslag: str, nyt: { type: 'boolean' }
   }) }
 });
 
-const PACKAGE_SCHEMA = S({
-  kernebudskab: str,
-  vinkler: { type: 'array', items: S({ navn: str, tekst: str }) },
-  kundetyper: { type: 'array', items: S({
-    kundetype: str,
-    meta: S({ primaer: str, overskrift: str, knap: str, retning: str }),
-    stories: S({ hook: str, skaerm: strArr, retning: str }),
-    google: S({ overskrifter: strArr, beskrivelser: strArr, soegeord: strArr }),
-    display: S({ kort: str, lang: str, beskrivelse: str, retning: str }),
-    snapchat: S({ overskrift: str, retning: str }),
-    nyhedsbrev: S({ emne: str, preheader: str, ide: str })
-  }) }
-});
+const PLATFORM_SPECS = {
+  meta: { schema: S({ primaer: str, overskrift: str, knap: str, retning: str }), tekst: '"meta" (Meta feed): primaer højst 125 tegn, overskrift højst 40, knap (CTA), retning (kreativ retning for billede eller video)' },
+  stories: { schema: S({ hook: str, skaerm: strArr, retning: str }), tekst: '"stories" (Stories og Reels, 9:16): hook højst 40 tegn til de første 2 sekunder, skaerm = 3 korte tekstlinjer, retning' },
+  google: { schema: S({ overskrifter: strArr, beskrivelser: strArr, soegeord: strArr }), tekst: '"google" (responsiv søgeannonce): 4 overskrifter på højst 30 tegn, 2 beskrivelser på højst 90 tegn, 4-6 søgeord' },
+  display: { schema: S({ kort: str, lang: str, beskrivelse: str, retning: str }), tekst: '"display" (responsive bannere): kort overskrift højst 30 tegn, lang overskrift højst 90, beskrivelse højst 90, retning' },
+  snapchat: { schema: S({ overskrift: str, retning: str }), tekst: '"snapchat" (Snap Ads): overskrift højst 34 tegn, retning' },
+  nyhedsbrev: { schema: S({ emne: str, preheader: str, ide: str }), tekst: '"nyhedsbrev": emne højst 50 tegn, preheader højst 90, ide (indholdsidé)' }
+};
+
+function packageSchema(platforms) {
+  const props = { kundetype: str };
+  for (const id of platforms) props[id] = PLATFORM_SPECS[id].schema;
+  return S({ kernebudskab: str, vinkler: { type: 'array', items: S({ navn: str, tekst: str }) }, kundetyper: { type: 'array', items: S(props) } });
+}
 
 const BASE_RULES = `Du er ekspert i kundeoplevelse, personalisering og marketing for danske virksomheder.
 Skriv altid på dansk. Svar KUN med gyldig JSON uden forklaring eller kodeblokke.
@@ -178,7 +180,7 @@ async function makeProfile({ url, description }) {
   }
   const system = `${BASE_RULES}
 Analysér virksomheden og returnér JSON med præcis disse felter:
-{"navn": string, "beskrivelse": string (1 sætning), "produkter": string[] (3-8 kategorier),
+{"navn": string, "beskrivelse": string (1 sætning), "branche": én af ${JSON.stringify(BRANCHER)}, "produkter": string[] (3-8 kategorier),
 "kundetyper": [{"navn": string, "beskrivelse": string (1 kort sætning)}] (2-3 stk),
 "tone": string (1 sætning om tonen), "toneEksempel": string (et ordret citat fra websitet på højst 15 ord, eller ""),
 "koebsrejse": "spontan"|"planlagt"|"arrangement"|"b2b",
@@ -192,25 +194,33 @@ Analysér virksomheden og returnér JSON med præcis disse felter:
 async function makeCalendar({ profile }) {
   const today = new Date();
   const dates = upcomingDates(today);
-  const library = MOMENTS.filter((m) => {
+  const extra = await approvedMoments();
+  const learned = await learning(profile.branche);
+  const library = [...MOMENTS, ...extra].filter((m) => {
     if (profile.kunder === 'private') return m.type !== 'b2b';
     if (profile.kunder === 'virksomheder') return m.type === 'b2b' || ['vejr', 'kontekst'].includes(m.type) || ['sommerferie', 'efteraarsferie', 'j-dag', 'juleindkoeb', 'mellem-jul-nytaar', 'loenningsdag'].includes(m.id);
     return true;
   });
+  const hints = (learned.godt.length || learned.daarligt.length)
+    ? `\nErfaringer fra andre brugere i branchen "${profile.branche}":
+- Vurderet højt (prioritér, hvis de passer): ${learned.godt.join(', ') || 'ingen endnu'}
+- Vurderet lavt (vælg kun, hvis der er en god grund): ${learned.daarligt.join(', ') || 'ingen endnu'}`
+    : '';
   const system = `${BASE_RULES}
-Du laver en personlig kalender med kundeøjeblikke for de næste 12 måneder.
+Du laver en kontekstkalender for de næste 12 måneder: kontekster, hvor et budskab bliver ekstra relevant for virksomhedens kunder.
 Regler:
-- Vælg 14-18 øjeblikke, der passer bedst til virksomheden. Hold alle tekster korte. Vælg KUN fra biblioteket, med dets id.
-- Brug de beregnede datoer, når øjeblikket har en. Vejr-øjeblikke har ingen dato (dato = null).
-- Sæt "start" ud fra virksomhedens købsrejse: spontan 0-7 dage før, planlagt 2-6 uger før, arrangement 2-6 måneder før, b2b 3-12 måneder før. Kan være forskellig fra øjeblik til øjeblik.
+- Vælg 14-18 kontekster fra biblioteket, der passer bedst til virksomheden. Brug deres id, og sæt nyt = false. Hold alle tekster korte.
+- Tilføj derudover 1-2 nye kontekster, som ikke står i biblioteket, men som er reelle og relevante for netop denne virksomhed i Danmark. Giv dem id "ny-" efterfulgt af et kort navn, og sæt nyt = true. Angiv kun en dato, hvis du er helt sikker; ellers dato = null, og beskriv perioden i "hvornaar".
+- Brug de beregnede datoer, når en kontekst har en. Vejr-kontekster har ingen dato (dato = null).
+- Sæt "start" ud fra virksomhedens købsrejse: spontan 0-7 dage før, planlagt 2-6 uger før, arrangement 2-6 måneder før, b2b 3-12 måneder før. Kan være forskellig fra kontekst til kontekst.
 - Geografi: brug virksomhedens marked og område. Vejr-triggere aflæses og målrettes kun der, hvor kunderne er.
-- Lønningsdag tages højst med én gang som et månedligt øjeblik (dato = første kommende).
+- Lønningsdag tages højst med én gang som en månedlig kontekst (dato = første kommende).${hints}
 Returnér JSON: {"oejeblikke": [{"id": string, "navn": string, "type": "fast"|"saeson"|"vejr"|"kontekst"|"b2b",
 "dato": "YYYY-MM-DD"|null, "hvornaar": string (kort, fx "Søndag 31. oktober" eller "Når temperaturen falder under 0°"),
 "start": string (kort, fx "Fra 17. oktober" eller "Samme dag som triggeren"), "geografi": string (kort),
 "behov": string (1 sætning om hvad der ændrer sig for kunden), "produkter": string[] (1-3 fra profilen),
 "budskaber": [{"kundetype": string, "budskab": string (kort)}], "kanaler": string[] (2-3),
-"tekstforslag": string (overskrift på højst 70 tegn i virksomhedens tone)}]}`;
+"tekstforslag": string (headline på højst 70 tegn i virksomhedens tone), "nyt": boolean}]}`;
   const user = `I dag: ${today.toISOString().slice(0, 10)}
 Virksomhedens profil: ${JSON.stringify(profile)}
 Bibliotek: ${JSON.stringify(library)}
@@ -218,21 +228,24 @@ Beregnede datoer: ${JSON.stringify(dates)}`;
   return askAI(system, user, 12000, CALENDAR_SCHEMA);
 }
 
-async function makePackage({ profile, moment }) {
+async function makePackage({ profile, moment, platforms }) {
+  const valid = Array.isArray(platforms) ? platforms.filter((id) => PLATFORM_SPECS[id]) : [];
+  const chosen = valid.length ? valid : Object.keys(PLATFORM_SPECS);
+  const learned = await learning(profile.branche);
+  const examples = learned.eksempler.length
+    ? `\nInspiration: kerneidéer og vinkler, som andre brugere i samme branche har vurderet højt. Kopiér dem ikke, men lad dem vise niveauet:\n${learned.eksempler.map((e) => `- ${e.kontekst}: "${e.kernebudskab}" (${(e.vinkler || []).join(', ')})`).join('\n')}`
+    : '';
   const system = `${BASE_RULES}
-Lav en kreativ pakke til ét kundeøjeblik: budskaber tilpasset hver platform, ikke færdigt design.
-Overhold tegngrænserne nøje. Skriv i virksomhedens tone.
-Returnér JSON: {"kernebudskab": string (højst 60 tegn), "vinkler": [{"navn": string, "tekst": string}] (3 stk),
-"kundetyper": [{"kundetype": string,
-"meta": {"primaer": string (højst 125 tegn), "overskrift": string (højst 40), "knap": string, "retning": string},
-"stories": {"hook": string (højst 40), "skaerm": string[] (3 korte linjer), "retning": string},
-"google": {"overskrifter": string[] (4 stk, hver højst 30 tegn), "beskrivelser": string[] (2 stk, hver højst 90), "soegeord": string[] (4-6)},
-"display": {"kort": string (højst 30), "lang": string (højst 90), "beskrivelse": string (højst 90), "retning": string},
-"snapchat": {"overskrift": string (højst 34), "retning": string},
-"nyhedsbrev": {"emne": string (højst 50), "preheader": string (højst 90), "ide": string}}]}
-Én post i "kundetyper" for hver kundetype i profilen.`;
-  const user = `Virksomhedens profil: ${JSON.stringify(profile)}\nØjeblik: ${JSON.stringify(moment)}`;
-  return askAI(system, user, 8000, PACKAGE_SCHEMA);
+Du laver kreativt input til én kontekst i en kontekstkalender: en kerneidé, kreative vinkler og copy tilpasset hver valgt kanal. Ikke færdigt design.
+Målgruppen for dit output er marketingprofessionelle: vær konkret, skarp og brug branchens sprog.
+Overhold tegngrænserne nøje. Skriv i virksomhedens tone of voice.
+Lav KUN input til disse kanaler:
+${chosen.map((id) => '- ' + PLATFORM_SPECS[id].tekst).join('\n')}
+Returnér JSON: {"kernebudskab": string (kerneidéen, højst 60 tegn), "vinkler": [{"navn": string, "tekst": string}] (3 stk),
+"kundetyper": [{"kundetype": string, ${chosen.map((id) => '"' + id + '": {...}').join(', ')}}]}
+Én post i "kundetyper" for hvert segment i profilen.${examples}`;
+  const user = `Virksomhedens profil: ${JSON.stringify(profile)}\nKontekst: ${JSON.stringify(moment)}`;
+  return askAI(system, user, 8000, packageSchema(chosen));
 }
 
 // ---------- Handler ----------
