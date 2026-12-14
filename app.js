@@ -8,7 +8,7 @@ const PLATFORMS = [
   { id: 'snapchat', navn: 'Snapchat', note: 'Snap Ads', ic: 'chat' },
   { id: 'nyhedsbrev', navn: 'Nyhedsbrev', note: 'E-mail', ic: 'mail' }
 ];
-const state = { view: 'start', url: '', description: '', useDescription: false, profile: null, calendar: null, selectedId: null, packages: {}, packageKey: '', platforms: PLATFORMS.map((x) => x.id), typeIdx: 0, votes: {}, suggestOpen: false, suggestDone: false, error: '' };
+const state = { view: 'start', url: '', description: '', useDescription: false, profile: null, calendar: null, selectedId: null, packages: {}, packageKey: '', platforms: PLATFORMS.map((x) => x.id), typeIdx: 0, votes: {}, suggestOpen: false, suggestDone: false, pillarFilter: '', onlyBrand: false, error: '' };
 const app = document.getElementById('app');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Maj', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
 const TYPE_NAMES = { fast: 'Fast dato', saeson: 'Sæson', vejr: 'Vejr-trigger', kontekst: 'Tidsskifte', b2b: 'B2B' };
@@ -114,6 +114,8 @@ const ICON_PATHS = {
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5M16 4.5a3.5 3.5 0 0 1 0 7M22 21c0-3-1.6-5.2-4-6"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3z"/>',
+  pillars: '<path d="M3 21h18M4 9h16M12 3 3 9h18L12 3zM6 9v12M10 9v12M14 9v12M18 9v12"/>',
   bulb: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/>'
 };
 
@@ -248,7 +250,7 @@ function renderStart() {
     if (!state.useDescription && !state.url) return showError(new Error('Skriv adressen på dit website.'));
     if (state.useDescription && state.description.length < 20) return showError(new Error('Skriv lidt mere om forretningen.'));
     try {
-      state.profile = await api('profile', state.useDescription ? { description: state.description } : { url: state.url }, 'Analyserer website, produkter og tone of voice…');
+      state.profile = await api('profile', state.useDescription ? { description: state.description } : { url: state.url }, 'Analyserer website, brand, produkter og tone of voice…');
       state.calendar = null; state.packages = {}; state.selectedId = null;
       setView('profile');
     } catch (err) { showError(err); }
@@ -262,7 +264,7 @@ function renderStart() {
       el('div', { class: 'hero-text' },
         el('div', { class: 'badge' }, 'Gratis værktøj til små og mellemstore virksomheder'),
         el('h1', {}, 'Ram kunden, når det betyder noget.'),
-        el('p', { class: 'lead' }, 'Få en kontekstkalender for de næste 12 måneder. Den kobler danske kontekster, fra lønningsdag til første frost, til dine produkter og segmenter og giver dig kreative vinkler og copy til de kanaler, du bruger.'),
+        el('p', { class: 'lead' }, 'Få en kontekstkalender for de næste 12 måneder. Den kobler danske kontekster, fra lønningsdag til første frost, til dit brand, dine produkter og segmenter og giver dig kreative vinkler og copy til de kanaler, du bruger.'),
         el('form', { onsubmit: submit, class: 'hero-form' },
           state.useDescription
             ? el('div', {}, el('label', { class: 'field-label', for: 'desc' }, 'Beskriv forretningen, produkterne og målgruppen'), desc, el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn big', type: 'submit' }, 'Analysér forretningen →')))
@@ -280,7 +282,7 @@ function renderStart() {
         el('div', { class: 'eyebrow-dark' }, 'Det får du'),
         el('h2', { class: 'section-title' }, 'Fra kontekst til kampagne, samlet ét sted'),
         el('div', { class: 'features' },
-          feature('calendar', 't-fast', 'Kontekstkalender', '14-18 danske kontekster udvalgt til din forretning, med kampagnestart ud fra købsrejsen og budskab pr. segment.'),
+          feature('calendar', 't-fast', 'Kontekstkalender styret af dit brand', 'Danske kontekster koblet til dine brandsøjler, med 4-6 brandmomenter at samle indsatsen om, kampagnestart og budskab pr. segment.'),
           feature('thermo', 't-vejr', 'Vejr-triggere', 'Kontekster, der aktiveres af vejret i dit marked, med guide til, hvordan du gør kreativerne klar og slår dem til.'),
           feature('bulb', 't-kontekst', 'Kreativt input til kanaler', 'Kerneidé, kreative vinkler og copy til Meta, Google, Snapchat, display og nyhedsbrev, inden for kanalernes tegngrænser.')
         )
@@ -290,7 +292,7 @@ function renderStart() {
       el('div', { class: 'eyebrow-dark' }, 'Sådan virker det'),
       el('div', { class: 'steps-row' },
         ...[['Indtast dit website', 'Vi analyserer produkter, målgrupper og tone of voice.', 'search'],
-          ['Tilpas profil, målretning og segmentering', 'Justér segmenter, købsrejse og geografisk målretning, så budskaberne rammer de rigtige.', 'users'],
+          ['Tilpas brand-DNA, målretning og segmentering', 'Justér brandløfte og brandsøjler, segmenter, købsrejse og geografi, så brandet bliver den røde tråd.', 'users'],
           ['Få din kontekstkalender', 'Relevante kontekster med kampagnestart, budskab pr. segment og kreativt input til de kanaler, du vælger.', 'calendar']]
           .map(([h, p, ic], i) => el('div', { class: 'step-card' }, el('div', { class: 'step-top' }, el('span', { class: 'num' }, i + 1), icon(ic, 22, 'ic muted-ic')), el('h3', {}, h), el('p', {}, p)))
       )
@@ -315,17 +317,67 @@ function choiceGroup(label, key, options) {
   );
 }
 
+const PILLAR_COLORS = ['p1', 'p2', 'p3'];
+
+function brandOf(p) {
+  if (!p.brand || typeof p.brand !== 'object') p.brand = { loefte: '', soejler: [], vision: '' };
+  p.brand.soejler = arr(p.brand.soejler);
+  return p.brand;
+}
+
+function pillarIndex(name) {
+  const list = arr(state.profile?.brand?.soejler);
+  const n = txt(name).trim().toLowerCase();
+  if (!n) return -1;
+  return list.findIndex((x) => txt(x.navn).trim().toLowerCase() === n);
+}
+
+function pillarTag(name, extraClass) {
+  const i = pillarIndex(name);
+  if (!txt(name).trim()) return null;
+  return el('span', { class: `pillar-tag ${i >= 0 ? PILLAR_COLORS[i] : 'p0'}${extraClass ? ' ' + extraClass : ''}` }, el('i', {}), txt(name));
+}
+
+function isBrandMoment(m) { return m && m.prioritet === 'brandmoment'; }
+
+function brandCard(p) {
+  const b = brandOf(p);
+  const pillars = b.soejler;
+  return el('section', { class: 'card brand-card' },
+    el('div', { class: 'brand-head' },
+      el('h2', { class: 'card-title', style: 'margin:0' }, icon('pillars', 20, 'ic title-ic'), 'Brand-DNA'),
+      el('span', { class: 'pill brand-pill' }, 'Fundamentet for hele kalenderen')),
+    el('p', { class: 'muted', style: 'margin:6px 0 16px;font-size:15px' }, 'Brandet styrer, konteksten er anledningen. Kalenderen vælger kun kontekster, hvor en brandsøjle kan dyrkes, og det kreative bygger på søjlerne, så der er en rød tråd på tværs af kanaler og over tid.'),
+    el('label', { class: 'field-label', for: 'loefte' }, 'Brandløfte'),
+    el('input', { id: 'loefte', class: 'input', style: 'height:48px;font-size:16px', placeholder: 'Hvad lover brandet kunden?', value: txt(b.loefte), oninput: (e) => { b.loefte = e.target.value; } }),
+    el('div', { class: 'field-label', style: 'margin-top:18px' }, 'Brandsøjler (2-3 kerneværdier)'),
+    el('div', { class: 'pillars' },
+      ...pillars.map((x, i) => el('div', { class: `pillar ${PILLAR_COLORS[i] || 'p0'}` },
+        el('div', { class: 'pillar-top' }, el('span', { class: 'pillar-num' }, i + 1),
+          el('input', { value: txt(x.navn), 'aria-label': `Brandsøjle ${i + 1}`, placeholder: 'Navn', oninput: (e) => { x.navn = e.target.value; } }),
+          pillars.length > 1 ? el('button', { type: 'button', class: 'pillar-x', 'aria-label': `Fjern brandsøjle ${i + 1}`, onclick: () => { pillars.splice(i, 1); render(); } }, '×') : null),
+        el('textarea', { 'aria-label': `Beskrivelse af brandsøjle ${i + 1}`, placeholder: 'Hvad betyder søjlen, og hvordan viser den sig?', oninput: (e) => { x.beskrivelse = e.target.value; } }, txt(x.beskrivelse))
+      )),
+      pillars.length < 3 ? el('button', { type: 'button', class: 'pillar add', onclick: () => { pillars.push({ navn: '', beskrivelse: '' }); render(); } }, '+ Tilføj brandsøjle') : null
+    ),
+    el('label', { class: 'field-label', for: 'vision', style: 'margin-top:18px' }, 'Vision og rolle i kundens liv'),
+    el('textarea', { id: 'vision', style: 'min-height:64px', placeholder: 'Hvilken rolle vil brandet spille for kunden?', oninput: (e) => { b.vision = e.target.value; } }, txt(b.vision))
+  );
+}
+
 function renderProfile() {
   const p = state.profile;
   p.produkter = arr(p.produkter);
   p.kundetyper = arr(p.kundetyper);
+  brandOf(p);
   const addInput = el('input', { type: 'text', placeholder: 'Tilføj produkt eller ydelse', 'aria-label': 'Tilføj produkt eller ydelse' });
   const addProduct = () => { const v = addInput.value.trim(); if (v) { p.produkter.push(v); render(); } };
 
   const go = async () => {
     try {
       state.calendar = await api('calendar', { profile: p }, 'Udvælger relevante kontekster… Det kan tage op til et par minutter.');
-      state.packages = {}; state.votes = {}; state.suggestDone = false; state.suggestOpen = false;
+      state.packages = {}; state.votes = {}; state.suggestDone = false; state.suggestOpen = false; state.pillarFilter = ''; state.onlyBrand = false;
+      p.brand.soejler = p.brand.soejler.filter((x) => txt(x.navn).trim());
       const items = arr(state.calendar.oejeblikke);
       state.selectedId = (items.find((m) => m.dato && m.id !== 'loenningsdag') || items[0] || {}).id || null;
       setView('calendar');
@@ -337,6 +389,7 @@ function renderProfile() {
     el('p', { class: 'muted', style: 'margin:0 0 32px;font-size:18px;max-width:680px' }, txt(p.beskrivelse), ' Tjek analysen, og justér målretningen. Jo skarpere profilen er, jo mere relevante bliver konteksterne og budskaberne.'),
     el('div', { class: 'row' },
       el('div', { class: 'grow stack' },
+        brandCard(p),
         el('section', { class: 'card' },
           el('h2', { class: 'card-title', style: 'margin:0 0 12px' }, icon('target', 20, 'ic title-ic'), 'Branche'),
           el('select', { class: 'input sm', style: 'max-width:420px', 'aria-label': 'Branche', onchange: (e) => { p.branche = e.target.value; } },
@@ -381,7 +434,7 @@ function renderProfile() {
         ),
         el('div', { class: 'dark' },
           el('div', { class: 'display', style: 'font-size:24px;font-weight:700;margin-bottom:6px' }, 'Klar til din kontekstkalender?'),
-          el('p', { style: 'margin:0 0 16px;color:#C7CCD6;font-size:15px' }, 'Vi udvælger de kontekster, der er mest relevante for din forretning og dine segmenter.'),
+          el('p', { style: 'margin:0 0 16px;color:#C7CCD6;font-size:15px' }, 'Vi udvælger de kontekster, hvor dit brand kan dyrkes, og markerer årets brandmomenter.'),
           el('button', { class: 'btn', style: 'width:100%;background:#fff;color:#15181D', onclick: go }, 'Generér kontekstkalender →'),
           errorBox()
         ),
@@ -397,12 +450,50 @@ function selected() {
   return arr(state.calendar?.oejeblikke).find((m) => m.id === state.selectedId) || null;
 }
 
+function dimmed(m) {
+  if (state.onlyBrand && !isBrandMoment(m)) return true;
+  if (state.pillarFilter && txt(m.soejle).trim().toLowerCase() !== state.pillarFilter.toLowerCase()) return true;
+  return false;
+}
+
 function itemButton(m) {
   const sel = m.id === state.selectedId;
+  const big = isBrandMoment(m);
   return el('button', {
-    type: 'button', class: `m-item t-${m.type}${sel ? ' sel' : ''}`, 'aria-pressed': String(sel),
+    type: 'button', class: `m-item t-${m.type}${sel ? ' sel' : ''}${big ? ' big' : ''}${dimmed(m) ? ' dim' : ''}`, 'aria-pressed': String(sel),
     onclick: () => { state.selectedId = m.id; render(); }
-  }, el('span', { class: 'm-ic' }, icon(contextIcon(m), 18)), el('span', { class: 'm-txt' }, isNew(m) ? el('span', { class: 'new-badge' }, 'Nyt forslag') : null, el('b', {}, txt(m.navn)), el('span', {}, txt(m.hvornaar))));
+  }, el('span', { class: 'm-ic' }, icon(contextIcon(m), 18)), el('span', { class: 'm-txt' },
+    (isNew(m) || big) ? el('span', { class: 'badges' }, big ? el('span', { class: 'bm-badge' }, icon('star', 11), 'Brandmoment') : null, isNew(m) ? el('span', { class: 'new-badge' }, 'Nyt forslag') : null) : null,
+    el('b', {}, txt(m.navn)), el('span', {}, txt(m.hvornaar)),
+    m.soejle ? pillarTag(m.soejle, 'sm') : null));
+}
+
+function brandThread(items) {
+  const p = state.profile;
+  const b = brandOf(p);
+  const pillars = b.soejler.filter((x) => txt(x.navn).trim());
+  const counts = pillars.map((x) => items.filter((m) => txt(m.soejle).trim().toLowerCase() === txt(x.navn).trim().toLowerCase()).length);
+  const max = Math.max(1, ...counts);
+  const nBrand = items.filter(isBrandMoment).length;
+  if (!pillars.length && !state.calendar.roedTraad) return null;
+  return el('section', { class: 'thread' },
+    el('div', { class: 'thread-main' },
+      el('div', { class: 'eyebrow' }, 'Den røde tråd'),
+      b.loefte ? el('div', { class: 'thread-promise' }, txt(b.loefte)) : null,
+      state.calendar.roedTraad ? el('p', {}, txt(state.calendar.roedTraad)) : null,
+      el('div', { class: 'thread-stat' }, icon('star', 16), `${nBrand} brandmomenter samler årets indsats. Resten er taktiske aktiveringer, der holder tråden.`)
+    ),
+    pillars.length ? el('div', { class: 'thread-pillars' },
+      el('div', { class: 'eyebrow' }, 'Brandsøjler i året · klik for at filtrere'),
+      ...pillars.map((x, i) => {
+        const on = state.pillarFilter.toLowerCase() === txt(x.navn).trim().toLowerCase();
+        return el('button', { type: 'button', class: `thread-bar ${PILLAR_COLORS[i]}${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: () => { state.pillarFilter = on ? '' : txt(x.navn).trim(); render(); } },
+          el('span', { class: 'tb-name' }, el('i', {}), txt(x.navn)),
+          el('span', { class: 'tb-track' }, el('span', { class: 'tb-fill', style: `width:${Math.round((counts[i] / max) * 100)}%` })),
+          el('span', { class: 'tb-n' }, String(counts[i])));
+      })
+    ) : null
+  );
 }
 
 function isNew(m) {
@@ -509,9 +600,12 @@ function renderCalendar() {
         el('button', { class: 'btn', onclick: downloadIcs }, 'Eksportér til kalender (.ics)')
       )
     ),
+    brandThread(items),
     el('div', { class: 'legend' },
       ...[['fast', 'calendar', 'Fast dato'], ['saeson', 'leaf', 'Sæson'], ['kontekst', 'clock', 'Tidsskifte'], ['vejr', 'sun', 'Vejr-trigger'], ['b2b', 'briefcase', 'B2B']]
-        .map(([t, ic, label]) => el('span', { class: `legend-item t-${t}` }, icon(ic, 14), label))
+        .map(([t, ic, label]) => el('span', { class: `legend-item t-${t}` }, icon(ic, 14), label)),
+      el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: state.onlyBrand, onchange: (e) => { state.onlyBrand = e.target.checked; render(); } }), icon('star', 14), 'Fremhæv kun brandmomenter'),
+      state.pillarFilter ? el('button', { type: 'button', class: 'linkish', style: 'margin:0', onclick: () => { state.pillarFilter = ''; render(); } }, `Ryd filter (${state.pillarFilter}) ×`) : null
     ),
     el('div', { class: 'row' },
       el('div', { class: 'grow' },
@@ -539,6 +633,10 @@ function renderCalendar() {
           el('div', {}, el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px' }, el('span', { class: 'pill on-tint' }, TYPE_NAMES[s.type] || s.type), el('span', { class: 'pill on-tint' }, txt(s.geografi))),
             el('h2', {}, txt(s.navn)))),
         el('p', { class: 'muted' }, txt(s.hvornaar)),
+        (s.soejle || s.prioritet) ? el('div', { class: 'brand-role' },
+          s.soejle ? el('div', {}, el('div', { class: 'label', style: 'margin:0 0 6px' }, 'Dyrker brandsøjlen'), pillarTag(s.soejle)) : null,
+          el('p', {}, isBrandMoment(s) ? [el('b', {}, 'Brandmoment. '), 'En af årets store indsatser: Saml budget og kreativ kraft her.'] : [el('b', {}, 'Taktisk aktivering. '), 'Mindre indsats, der holder den røde tråd mellem brandmomenterne.'])
+        ) : null,
         isNew(s) ? el('div', { class: 'tip blue' }, el('b', {}, 'Ny kontekst foreslået af AI'), el('p', {}, 'Den står ikke i biblioteket endnu. Synes du, den er relevant, så giv den tommel op. Så kommer den i betragtning til biblioteket.')) : null,
         el('div', { class: 'label' }, 'Er konteksten relevant for din forretning?'),
         voteButtons(`k:${s.id}`, (dir) => sendFeedback({ type: 'stem-kontekst', id: s.id, vote: dir, kontekst: isNew(s) ? { navn: s.navn, type: s.type, tidspunkt: s.hvornaar, geografi: /hele landet/i.test(txt(s.geografi)) ? 'national' : 'regional', relevans: s.behov } : null })),
@@ -580,7 +678,7 @@ function platform(name, format, ...kids) {
 }
 
 function packageRows(pkg) {
-  const rows = [['Kerneidé', '', pkg.kernebudskab]];
+  const rows = [['Brandsøjle', '', pkg.soejle], ['Kerneidé', '', pkg.kernebudskab], ...arr(pkg.brandbaerer).map((x, i) => ['Brandbærer', String(i + 1), x]), ['Kanalfokus', arr(pkg.kanalfokus?.kanaler).join(', '), pkg.kanalfokus?.begrundelse]];
   for (const k of arr(pkg.kundetyper)) {
     const t = txt(k.kundetype);
     const add = (pl, f, v) => rows.push([`${pl} (${t})`, f, txt(v)]);
@@ -624,10 +722,24 @@ function renderPackage() {
       )
     ),
     el('section', { class: 'dark', style: 'padding:32px;display:flex;flex-wrap:wrap;gap:32px' },
-      el('div', { style: 'flex:1 1 420px;min-width:0' }, el('div', { class: 'eyebrow' }, 'Kerneidé'), el('div', { class: 'display', style: 'font-size:32px;font-weight:700;line-height:1.15' }, txt(pkg.kernebudskab))),
+      el('div', { style: 'flex:1 1 420px;min-width:0' },
+        pkg.soejle ? el('div', { style: 'margin-bottom:14px' }, pillarTag(pkg.soejle, 'on-dark')) : null,
+        el('div', { class: 'eyebrow' }, 'Kerneidé'), el('div', { class: 'display', style: 'font-size:32px;font-weight:700;line-height:1.15' }, txt(pkg.kernebudskab)),
+        state.profile?.brand?.loefte ? el('p', { style: 'margin:14px 0 0;color:#A9B0BD;font-size:14px' }, 'Brandløfte: ', txt(state.profile.brand.loefte)) : null),
       el('div', { style: 'flex:1 1 320px;min-width:0' }, el('div', { class: 'eyebrow' }, 'Kreative vinkler'),
         el('div', { class: 'angles' }, ...arr(pkg.vinkler).map((v) => el('div', {}, el('b', {}, txt(v.navn), ': '), txt(v.tekst)))))
     ),
+    (arr(pkg.brandbaerer).length || pkg.kanalfokus) ? el('div', { class: 'brand-row' },
+      arr(pkg.brandbaerer).length ? el('section', { class: 'card' },
+        el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('pillars', 20, 'ic title-ic'), 'Sådan bærer vi brandet'),
+        el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:14px' }, 'Skal være genkendeligt i alle kanaler, så indsatsen bygger brand over tid.'),
+        el('ul', { class: 'carriers' }, ...arr(pkg.brandbaerer).map((x) => el('li', {}, icon('check', 16), el('span', {}, txt(x)))))) : null,
+      pkg.kanalfokus ? el('section', { class: 'card' },
+        el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('target', 20, 'ic title-ic'), 'Kanalfokus'),
+        el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:14px' }, 'Er budgettet begrænset, så prioritér disse. Hellere få kanaler med tryk end mange med lidt.'),
+        el('div', { class: 'chips', style: 'margin-bottom:10px' }, ...arr(pkg.kanalfokus.kanaler).map((x) => el('span', { class: 'chip focus' }, icon('star', 13), txt(x)))),
+        el('p', { style: 'margin:0' }, txt(pkg.kanalfokus.begrundelse))) : null
+    ) : null,
     types.length > 1 ? el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Segment' },
       el('b', { style: 'font-size:14px;margin-right:4px' }, 'Copy til segment'),
       ...types.map((t, i) => el('button', { class: 'tab', role: 'tab', 'aria-selected': String(i === state.typeIdx), onclick: () => { state.typeIdx = i; render(); } }, txt(t.kundetype)))
