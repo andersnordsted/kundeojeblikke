@@ -108,7 +108,7 @@ async function api(step, payload, message) {
   try {
     const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ step, ...payload }) });
     const data = await res.json().catch(() => ({ error: 'Serveren svarede ikke som ventet.' }));
-    if (!res.ok || data.error) throw new Error(data.error || 'Noget gik galt.');
+    if (!res.ok || data.error) { const e = new Error(data.error || 'Noget gik galt.'); e.code = data.code; throw e; }
     rememberSeconds(step, (Date.now() - started) / 1000);
     clearInterval(timer);
     tick(true);
@@ -322,7 +322,10 @@ function renderStart() {
       state.calendar = null; state.packages = {}; state.selectedId = null; state.edit = {};
       state.platforms = platformsFromSignals(state.profile);
       setView('profile');
-    } catch (err) { showError(err); }
+    } catch (err) {
+      if (err.code === 'blocked') state.useDescription = true;
+      showError(err);
+    }
   };
 
   const check = (t) => el('span', { class: 'check-item' }, icon('check', 16), t);
@@ -342,6 +345,7 @@ function renderStart() {
             state.useDescription ? 'Brug mit website i stedet' : 'Kan vi ikke læse dit website? Beskriv forretningen i stedet')
         ),
         errorBox(),
+        el('p', { class: 'privacy-line' }, icon('check', 14), el('span', {}, 'Vi læser kun den offentlige forside. Teksten sendes til en AI-tjeneste til analyse og gemmes ikke. Sites, der har frabedt sig automatisk analyse, respekteres. ', el('a', { href: '/bot.html' }, 'Læs mere'))),
         el('div', { class: 'checks' }, check('Gratis'), check('Intet login'), check('Ingen persondata'), check('Klar på 3 minutter'))
       ),
       el('div', { class: 'hero-visual' }, yearWheel())

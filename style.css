@@ -345,3 +345,6 @@ select.input{appearance:auto}
 .ch-tab.all{border-style:dashed}
 .platforms.single > *{flex:1 1 100%;max-width:820px}
 @media (max-width:900px){.sticky-side{position:static}}
+.privacy-line{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin:10px 0 0;max-width:560px}
+.privacy-line svg{color:var(--green);flex-shrink:0;margin-top:2px}
+.privacy-line a{color:var(--blue)}
