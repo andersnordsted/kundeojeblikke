@@ -40,9 +40,9 @@ function setView(view) {
 }
 
 // Forventet ventetid pr. trin i sekunder. Justeres løbende ud fra de faktiske tider i browseren.
-const EXPECTED = { profile: 25, calendar: 85, package: 20 };
+const EXPECTED = { profile: 32, calendar: 85, package: 20 };
 const PHASES = {
-  profile: ['Henter websitet…', 'Læser brand, produkter og tone of voice…', 'Finder kanaler og argumenter på sitet…', 'Tjekker forsiden mod konteksten lige nu…', 'Samler profilen…'],
+  profile: ['Henter websitet…', 'Læser udvalgte undersider…', 'Læser brand, produkter og tone of voice…', 'Finder kanaler og argumenter på sitet…', 'Tjekker forsiden mod konteksten lige nu…', 'Samler profilen…'],
   calendar: ['Finder danske kontekster de næste 12 måneder…', 'Kobler konteksterne til brandsøjlerne…', 'Beregner kampagnestart ud fra købsrejsen…', 'Skriver budskaber pr. segment…', 'Finder skæve vinkler…', 'Samler kalenderen…'],
   package: ['Formulerer kerneidéen…', 'Finder skæve idéer…', 'Tilpasser copy til hver kanal…', 'Tjekker tegngrænser…']
 };
@@ -351,7 +351,7 @@ function renderStart() {
             state.useDescription ? 'Brug mit website i stedet' : 'Kan vi ikke læse dit website? Beskriv forretningen i stedet')
         ),
         errorBox(),
-        el('p', { class: 'privacy-line' }, icon('check', 14), el('span', {}, 'Vi læser kun den offentlige forside. Teksten sendes til en AI-tjeneste til analyse og gemmes ikke. Sites, der har frabedt sig automatisk analyse, respekteres. ', el('a', { href: '/bot.html' }, 'Læs mere'))),
+        el('p', { class: 'privacy-line' }, icon('check', 14), el('span', {}, 'Vi læser kun offentlige sider: forsiden og et par undersider. Teksten sendes til en AI-tjeneste til analyse og gemmes ikke. Sites, der har frabedt sig automatisk analyse, respekteres. ', el('a', { href: '/bot.html' }, 'Læs mere'))),
         el('div', { class: 'checks' }, check('Gratis'), check('Intet login'), check('Ingen persondata'), check('Klar på 3 minutter'))
       ),
       el('div', { class: 'hero-visual' }, yearWheel())
@@ -482,12 +482,14 @@ function foundOnSite(p) {
   const kanaler = arr(sig.kanaler);
   const ads = arr(sig.annoncering);
   const args = arr(p.argumenter);
-  if (!kanaler.length && !ads.length && !args.length) return null;
+  const temaer = arr(p.indholdstemaer);
+  if (!kanaler.length && !ads.length && !args.length && !temaer.length) return null;
   return el('section', { class: 'card found' },
     el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('search', 20, 'ic title-ic'), 'Fundet på sitet'),
     el('p', { class: 'muted', style: 'margin:0 0 14px;font-size:14px' }, 'Bruges til at foreslå kanaler og gøre budskaberne konkrete.'),
     kanaler.length ? [el('div', { class: 'label' }, 'Kanaler I allerede har'), el('div', { class: 'chips', style: 'margin-bottom:12px' }, ...kanaler.map((k) => el('span', { class: 'chip', title: k.kilde }, icon('check', 13), txt(k.navn))))] : null,
     ads.length ? [el('div', { class: 'label' }, 'Annoncering, der ser ud til at være i brug'), el('div', { class: 'chips', style: 'margin-bottom:12px' }, ...ads.map((a) => el('span', { class: 'chip soft' }, txt(a))))] : null,
+    temaer.length ? [el('div', { class: 'label' }, 'Temaer, I allerede skriver om'), el('div', { class: 'chips', style: 'margin-bottom:12px' }, ...temaer.map((t) => el('span', { class: 'chip soft' }, txt(t))))] : null,
     args.length ? [el('div', { class: 'label' }, 'Argumenter, copyen kan bruge'), el('ul', { class: 'carriers' }, ...args.map((a) => el('li', {}, icon('check', 16), el('span', {}, txt(a)))))] : null,
     sig.tagManager && !ads.length ? el('p', { class: 'muted', style: 'font-size:13px;margin:10px 0 0' }, 'Sitet bruger Google Tag Manager, så annonceringspixels kan være skjult for analysen.') : null
   );
@@ -623,6 +625,26 @@ function jumpNav(links) {
   return el('nav', { class: 'jump', 'aria-label': 'Afsnit på siden' },
     el('span', { class: 'jump-label' }, 'På siden:'),
     ...links.filter(Boolean).map(([n, id, t]) => el('a', { href: '#' + id, onclick: (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, el('span', {}, String(n)), t)));
+}
+
+function hasContentData() { return arr(state.profile?.indholdstemaer).length > 0; }
+
+function contentGaps(items) {
+  if (!hasContentData()) return null;
+  const relevant = items.filter((m) => m.id !== 'loenningsdag');
+  const missing = relevant.filter((m) => !m.harIndhold);
+  const covered = relevant.filter((m) => m.harIndhold);
+  const missingBig = missing.filter(isBrandMoment);
+  const chip = (m) => el('button', { type: 'button', class: `gap-chip${m.id === state.selectedId ? ' sel' : ''}`, onclick: () => { state.selectedId = m.id; render(); document.querySelector('.detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, isBrandMoment(m) ? icon('star', 12) : null, txt(m.navn));
+  return el('section', { class: 'card gaps' },
+    el('div', { class: 'gaps-head' },
+      el('div', {}, el('h3', {}, icon('bulb', 18), 'Indholdshuller'),
+        el('p', { class: 'muted' }, `${missing.length} af ${relevant.length} kontekster mangler indhold på jeres site${missingBig.length ? `, heriblandt ${missingBig.length} brandmoment${missingBig.length > 1 ? 'er' : ''}` : ''}. Det er oplagte emner til guides, artikler eller landingssider.`)),
+      el('div', { class: 'gaps-side' }, el('div', { class: 'gaps-meter', 'aria-hidden': 'true' }, el('span', { style: `width:${relevant.length ? Math.round((covered.length / relevant.length) * 100) : 0}%` })), el('small', {}, `${covered.length} af ${relevant.length} dækket`))),
+    el('div', { class: 'gaps-cols' },
+      el('div', {}, el('div', { class: 'label' }, 'Mangler indhold'), el('div', { class: 'gap-list' }, ...(missing.length ? missing.map(chip) : [el('span', { class: 'muted' }, 'Ingen. Flot dækket.')]))),
+      covered.length ? el('div', {}, el('div', { class: 'label' }, 'Har allerede indhold'), el('div', { class: 'gap-list covered' }, ...covered.map(chip))) : null)
+  );
 }
 
 function brandThread(items) {
@@ -774,7 +796,7 @@ function renderCalendar() {
       return [
         jumpNav([thread && [sec.traad, 'sec-traad', 'Rød tråd'], [sec.kal, 'sec-kal', 'Kalender'], weather.length && [sec.vejr, 'sec-vejr', 'Vejr-triggere'], undated.length && [sec.perioder, 'sec-perioder', 'Perioder og nye forslag'], [sec.mangler, 'sec-mangler', 'Mangler der noget?']]),
         el('p', { class: 'how-to' }, icon('bulb', 16), el('span', {}, el('b', {}, 'Sådan bruger du siden: '), 'Klik på en kontekst i kalenderen for at se indsigt, budskaber og en skæv vinkel. Vælg derefter kanaler, og få kreativt input. Brug det som afsæt for årsplanen eller en brainstorm med teamet.')),
-        thread ? [secHead(sec.traad, 'sec-traad', 'Årets røde tråd', 'Brandet styrer, konteksterne er anledningen. Klik på en brandsøjle for at se dens kontekster.'), thread] : null,
+        thread ? [secHead(sec.traad, 'sec-traad', 'Årets røde tråd', 'Brandet styrer, konteksterne er anledningen. Klik på en brandsøjle for at se dens kontekster.'), thread, contentGaps(items)] : contentGaps(items),
         secHead(sec.kal, 'sec-kal', 'Kalenderen', 'Årets kontekster måned for måned. Brandmomenter er markeret med stjerne.')
       ].flat();
     })(),
@@ -816,6 +838,7 @@ function renderCalendar() {
           isBrandMoment(s) ? el('span', { class: 'bm-badge' }, icon('star', 11), el('span', { class: 'bm-txt' }, 'Brandmoment')) : el('span', { class: 'pill' }, 'Taktisk'),
           s.soejle ? pillarTag(s.soejle) : null) : null,
         isNew(s) ? el('div', { class: 'tip blue' }, el('b', {}, 'Ny kontekst foreslået af AI'), el('p', {}, 'Den står ikke i biblioteket endnu. Synes du, den er relevant, så giv den tommel op nedenfor.')) : null,
+        hasContentData() ? el('p', { class: `content-line ${s.harIndhold ? 'has' : 'gap'}` }, icon(s.harIndhold ? 'check' : 'bulb', 15), s.harIndhold ? 'I har allerede indhold på sitet, der passer til konteksten.' : 'Mangler indhold på sitet. Oplagt emne til en guide eller artikel.') : null,
         el('div', { class: 'label' }, 'Kundeindsigt'), el('p', {}, txt(s.behov)),
         el('div', { class: 'dark', style: 'padding:18px' }, el('div', { class: 'eyebrow' }, 'Headline-forslag'), el('div', { class: 'quote' }, txt(s.tekstforslag))),
         s.skaevVinkel ? el('div', { class: 'wild' }, el('div', { class: 'wild-head' }, icon('rocket', 16), 'Skæv vinkel'), el('p', {}, txt(s.skaevVinkel))) : null,
