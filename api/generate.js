@@ -73,22 +73,91 @@ function siteSignals(html) {
   return { kanaler, annoncering, tagManager };
 }
 
-async function fetchSite(url) {
+const BOT_NAME = 'Kontekstkalenderen';
+
+function blockedError() {
+  const e = new Error('Dette website har frabedt sig automatisk analyse, og det respekterer vi. Beskriv i stedet virksomheden med egne ord.');
+  e.code = 'blocked';
+  return e;
+}
+
+// Læser robots.txt og afgør, om stien må hentes af os (gruppe for vores navn, ellers *).
+function robotsAllows(txt, path) {
+  const groups = [];
+  let cur = null;
+  let lastWasAgent = false;
+  for (const raw of txt.split(/\r?\n/)) {
+    const line = raw.replace(/#.*$/, '').trim();
+    const m = line.match(/^([a-z-]+)\s*:\s*(.*)$/i);
+    if (!m) continue;
+    const key = m[1].toLowerCase();
+    const val = m[2].trim();
+    if (key === 'user-agent') {
+      if (!lastWasAgent || !cur) { cur = { agents: [], rules: [] }; groups.push(cur); }
+      cur.agents.push(val.toLowerCase());
+      lastWasAgent = true;
+    } else {
+      lastWasAgent = false;
+      if (cur && (key === 'allow' || key === 'disallow')) cur.rules.push({ allow: key === 'allow', path: val });
+    }
+  }
+  const me = BOT_NAME.toLowerCase();
+  const group = groups.find((g) => g.agents.some((a) => a !== '*' && me.includes(a))) || groups.find((g) => g.agents.includes('*'));
+  if (!group) return true;
+  let best = null;
+  for (const r of group.rules) {
+    if (!r.path) continue;
+    const re = new RegExp('^' + r.path.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));
+    if (re.test(path) && (!best || r.path.length > best.path.length || (r.path.length === best.path.length && r.allow))) best = r;
+  }
+  return !best || best.allow;
+}
+
+async function checkRobots(url, ua) {
+  const u = new URL(url);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const res = await fetch(`${u.origin}/robots.txt`, { signal: ctrl.signal, redirect: 'follow', headers: { 'user-agent': ua } });
+    if (!res.ok) return true; // ingen robots.txt = ingen forbehold
+    const txt = (await res.text()).slice(0, 200000);
+    return robotsAllows(txt, (u.pathname || '/') + (u.search || ''));
+  } catch {
+    return true;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function tdmReserved(res, html) {
+  if (String(res.headers.get('tdm-reservation') || '').trim() === '1') return true;
+  const xr = String(res.headers.get('x-robots-tag') || '').toLowerCase();
+  if (/\bnoai\b/.test(xr)) return true;
+  if (/<meta[^>]+name=["']tdm-reservation["'][^>]*content=["']1["']/i.test(html) || /<meta[^>]+content=["']1["'][^>]*name=["']tdm-reservation["']/i.test(html)) return true;
+  const metas = html.match(/<meta[^>]+name=["'](robots|kontekstkalenderen)["'][^>]*>/gi) || [];
+  return metas.some((m) => /content=["'][^"']*\bnoai\b/i.test(m));
+}
+
+async function fetchSite(url, botUrl) {
+  const ua = `Mozilla/5.0 (compatible; ${BOT_NAME}/1.0; +${botUrl})`;
+  if (!(await checkRobots(url, ua))) throw blockedError();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 9000);
   try {
     const res = await fetch(url, {
       signal: ctrl.signal,
       redirect: 'follow',
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; Kundeoejeblikke/1.0)', accept: 'text/html' }
+      headers: { 'user-agent': ua, accept: 'text/html' }
     });
     if (!res.ok) throw new Error();
     if (isBlockedHost(new URL(res.url).hostname)) throw new Error();
     const html = (await res.text()).slice(0, 1500000);
+    if (tdmReserved(res, html)) throw blockedError();
     const text = htmlToText(html);
     if (text.length < 200) throw new Error();
     return { text, signaler: siteSignals(html) };
-  } catch {
+  } catch (err) {
+    if (err && err.code === 'blocked') throw err;
     throw new Error('Vi kunne ikke læse siden. Prøv at beskrive virksomheden med egne ord i stedet.');
   } finally {
     clearTimeout(timer);
@@ -203,7 +272,7 @@ Relevans slår rabat: foreslå kun rabat, hvis virksomheden selv bruger det.`;
 
 // ---------- De tre trin ----------
 
-async function makeProfile({ url, description }) {
+async function makeProfile({ url, description }, botUrl) {
   let source;
   let siteUrl = '';
   let signaler = null;
@@ -211,7 +280,7 @@ async function makeProfile({ url, description }) {
     source = `Virksomhedens egen beskrivelse: ${String(description).slice(0, 4000)}`;
   } else {
     siteUrl = normalizeUrl(url);
-    const site = await fetchSite(siteUrl);
+    const site = await fetchSite(siteUrl, botUrl);
     source = site.text;
     signaler = site.signaler;
   }
@@ -338,12 +407,14 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     let result;
-    if (body.step === 'profile') result = await makeProfile(body);
+    const host = String(req.headers?.host || '').replace(/[^a-z0-9.:-]/gi, '');
+    const botUrl = process.env.BOT_INFO_URL || (host ? `https://${host}/bot.html` : 'https://kundeojeblikke-tau.vercel.app/bot.html');
+    if (body.step === 'profile') result = await makeProfile(body, botUrl);
     else if (body.step === 'calendar') result = await makeCalendar(body);
     else if (body.step === 'package') result = await makePackage(body);
     else throw new Error('Ukendt trin.');
     res.status(200).json(result);
   } catch (err) {
-    res.status(400).json({ error: err.message || 'Noget gik galt.' });
+    res.status(400).json({ error: err.message || 'Noget gik galt.', code: err.code || undefined });
   }
 }
