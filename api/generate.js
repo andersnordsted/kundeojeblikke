@@ -46,6 +46,33 @@ function htmlToText(html) {
   return `Titel: ${title.trim()}\nBeskrivelse: ${desc.trim()}\nIndhold: ${body}`.slice(0, 12000);
 }
 
+// Finder kanaler og signaler direkte i sidens HTML (ingen AI, ingen persondata).
+function siteSignals(html) {
+  const h = html.toLowerCase();
+  const has = (re) => re.test(h);
+  const kanaler = [];
+  const add = (id, navn, kilde) => { if (!kanaler.some((k) => k.id === id)) kanaler.push({ id, navn, kilde }); };
+  if (has(/href=["'][^"']*instagram\.com\//)) add('instagram', 'Instagram', 'Link på forsiden');
+  if (has(/href=["'][^"']*facebook\.com\/(?!sharer|dialog|plugins|tr)/)) add('facebook', 'Facebook', 'Link på forsiden');
+  if (has(/href=["'][^"']*linkedin\.com\/(company|in|school)/)) add('linkedin', 'LinkedIn', 'Link på forsiden');
+  if (has(/href=["'][^"']*tiktok\.com\/@/)) add('tiktok', 'TikTok', 'Link på forsiden');
+  if (has(/href=["'][^"']*(youtube\.com\/(@|c\/|channel|user)|youtu\.be)/)) add('youtube', 'YouTube', 'Link på forsiden');
+  if (has(/href=["'][^"']*(snapchat\.com\/add|snapchat\.com\/@)/)) add('snapchat', 'Snapchat', 'Link på forsiden');
+  if (has(/href=["'][^"']*pinterest\.\w+\//)) add('pinterest', 'Pinterest', 'Link på forsiden');
+  if (has(/nyhedsbrev|newsletter|tilmeld[^<]{0,40}(mail|nyhed)/)) add('nyhedsbrev', 'Nyhedsbrev', 'Tilmelding på forsiden');
+  if (has(/href=["'][^"']*\/(blog|magasin|magazine|guides?|inspiration|artikler|nyheder)(\/|["'?#])/)) add('blog', 'Blog eller guides', 'Indhold på sitet');
+  if (has(/href=["'][^"']*\/(butikker|find-butik|vores-butikker|stores?|forhandlere|find-forhandler)(\/|["'?#])/)) add('butikker', 'Fysiske butikker', 'Link på forsiden');
+  if (has(/trustpilot/)) add('trustpilot', 'Trustpilot', 'Widget eller link');
+  const annoncering = [];
+  if (has(/connect\.facebook\.net|fbq\(/)) annoncering.push('Meta-pixel');
+  if (has(/googleadservices|gtag\([^)]*['"]aw-|['"]aw-\d+/)) annoncering.push('Google Ads-tag');
+  if (has(/sc-static\.net\/scevent|snaptr\(/)) annoncering.push('Snap-pixel');
+  if (has(/analytics\.tiktok\.com|ttq\./)) annoncering.push('TikTok-pixel');
+  if (has(/linkedin\.com\/px|_linkedin_partner_id|snap\.licdn\.com/)) annoncering.push('LinkedIn-tag');
+  const tagManager = has(/googletagmanager\.com\/gtm\.js|gtm-[a-z0-9]{4,}/);
+  return { kanaler, annoncering, tagManager };
+}
+
 async function fetchSite(url) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 9000);
@@ -60,7 +87,7 @@ async function fetchSite(url) {
     const html = (await res.text()).slice(0, 1500000);
     const text = htmlToText(html);
     if (text.length < 200) throw new Error();
-    return text;
+    return { text, signaler: siteSignals(html) };
   } catch {
     throw new Error('Vi kunne ikke læse siden. Prøv at beskrive virksomheden med egne ord i stedet.');
   } finally {
@@ -131,6 +158,8 @@ const PROFILE_SCHEMA = S({
   navn: str, beskrivelse: str, branche: { type: 'string', enum: BRANCHER }, produkter: strArr,
   kundetyper: { type: 'array', items: S({ navn: str, beskrivelse: str }) },
   tone: str, toneEksempel: str,
+  argumenter: strArr,
+  nuTjek: S({ status: { type: 'string', enum: ['rammer', 'delvist', 'mangler', 'ukendt'] }, forsideTaler: str, relevantNu: str, forslag: str }),
   brand: S({ loefte: str, soejler: { type: 'array', items: S({ navn: str, beskrivelse: str }) }, vision: str }),
   koebsrejse: { type: 'string', enum: ['spontan', 'planlagt', 'arrangement', 'b2b'] },
   marked: { type: 'string', enum: ['lokalt', 'regionalt', 'hele landet'] },
@@ -177,12 +206,22 @@ Relevans slår rabat: foreslå kun rabat, hvis virksomheden selv bruger det.`;
 async function makeProfile({ url, description }) {
   let source;
   let siteUrl = '';
+  let signaler = null;
   if (description && String(description).trim().length > 20) {
     source = `Virksomhedens egen beskrivelse: ${String(description).slice(0, 4000)}`;
   } else {
     siteUrl = normalizeUrl(url);
-    source = await fetchSite(siteUrl);
+    const site = await fetchSite(siteUrl);
+    source = site.text;
+    signaler = site.signaler;
   }
+  const today = new Date();
+  const soon = upcomingDates(today)
+    .filter((d) => (new Date(d.dato) - today) / 86400000 <= 45)
+    .map((d) => `${(MOMENTS.find((m) => m.id === d.id) || {}).navn || d.id} (${d.dato})`)
+    .filter((x, i, all) => all.findIndex((y) => y.split(' (')[0] === x.split(' (')[0]) === i)
+    .slice(0, 10);
+  const dato = today.toLocaleDateString('da-DK', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Copenhagen' });
   const system = `${BASE_RULES}
 Analysér virksomheden og returnér JSON med præcis disse felter:
 {"navn": string, "beskrivelse": string (1 sætning), "branche": én af ${JSON.stringify(BRANCHER)}, "produkter": string[] (3-8 kategorier),
@@ -192,9 +231,14 @@ Analysér virksomheden og returnér JSON med præcis disse felter:
 Udled brandet af hvad virksomheden selv siger om sig selv, sin historie og sine værdier. Det skal være specifikt for netop denne virksomhed, ikke generiske ord som "kvalitet" eller "service", medmindre de er tydeligt forankret på websitet.
 "koebsrejse": "spontan"|"planlagt"|"arrangement"|"b2b",
 "marked": "lokalt"|"regionalt"|"hele landet", "omraade": string (by eller landsdel, eller ""),
-"kunder": "private"|"virksomheder"|"begge"}`;
-  const profile = await askAI(system, `Website: ${siteUrl || '(ingen)'}\n\n${source}`, 3000, PROFILE_SCHEMA);
+"kunder": "private"|"virksomheder"|"begge",
+"argumenter": string[] (3-5 konkrete løfter eller beviser, som står på websitet, fx fri fragt, returret, antal butikker, garanti, erfaring, priser eller anmeldelser. Kun det, der faktisk står. Kort, højst 8 ord hver. Tom liste, hvis intet konkret står),
+"nuTjek": {"status": "rammer"|"delvist"|"mangler"|"ukendt", "forsideTaler": string (hvad forsiden kommunikerer om lige nu, 1 sætning), "relevantNu": string (hvilken kontekst der er mest relevant for netop denne virksomhed lige nu, 1 sætning), "forslag": string (én konkret ændring af forsiden, der vil gøre den mere relevant lige nu, 1-2 sætninger)}}
+Til nuTjek: I dag er det ${dato}. Kontekster de næste 6 uger: ${soon.join(', ') || 'ingen faste'}. Tænk også på sæson, vejr og tidspunkt på året. "rammer" = forsiden taler allerede tydeligt ind i den relevante kontekst, "delvist" = lidt, "mangler" = slet ikke. Bygger analysen på virksomhedens egen beskrivelse i stedet for et website, så er status "ukendt" og forsideTaler "".`;
+  const profile = await askAI(system, `Website: ${siteUrl || '(ingen)'}\n\n${source}`, 4000, PROFILE_SCHEMA);
   profile.url = siteUrl;
+  profile.signaler = signaler;
+  profile.analyseDato = today.toISOString().slice(0, 10);
   return profile;
 }
 
@@ -268,6 +312,7 @@ async function makePackage({ profile, moment, platforms }) {
 Du laver kreativt input til én kontekst i en kontekstkalender: en kerneidé, kreative vinkler og copy tilpasset hver valgt kanal. Ikke færdigt design.
 Målgruppen for dit output er marketingprofessionelle: vær konkret, skarp og brug branchens sprog.
 Overhold tegngrænserne nøje. Skriv i virksomhedens tone of voice.
+Brug virksomhedens "argumenter" fra profilen som konkrete beviser i copyen, når de passer til konteksten. Opfind aldrig løfter, priser eller tilbud, der ikke står i profilen.
 ${brand.tekst ? `${brand.tekst}
 Brandet styrer, konteksten er anledningen. Kerneidéen skal udtrykke brandsøjlen gennem konteksten, så den kunne komme fra netop dette brand og ingen andre. Alle kanaler skal bære den samme idé og føles som én kampagne.` : 'Alle kanaler skal bære den samme idé og føles som én kampagne.'}
 - "soejle": den brandsøjle, idéen dyrker${brand.soejler.length ? ` (én af: ${brand.soejler.map((x) => x.navn).join(', ')})` : ' (eller "")'}.
