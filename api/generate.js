@@ -145,7 +145,7 @@ const CALENDAR_SCHEMA = S({
     dato: { type: ['string', 'null'] }, hvornaar: str, start: str, geografi: str, behov: str,
     produkter: strArr, budskaber: { type: 'array', items: S({ kundetype: str, budskab: str }) },
     kanaler: strArr, tekstforslag: str, nyt: { type: 'boolean' },
-    soejle: str, prioritet: { type: 'string', enum: ['brandmoment', 'taktisk'] }
+    soejle: str, prioritet: { type: 'string', enum: ['brandmoment', 'taktisk'] }, skaevVinkel: str
   }) }
 });
 
@@ -162,6 +162,7 @@ function packageSchema(platforms) {
   const props = { kundetype: str };
   for (const id of platforms) props[id] = PLATFORM_SPECS[id].schema;
   return S({ soejle: str, kernebudskab: str, brandbaerer: strArr,
+    udAfBoksen: { type: 'array', items: S({ titel: str, ide: str, hvorfor: str }) },
     kanalfokus: S({ kanaler: strArr, begrundelse: str }), vinkler: { type: 'array', items: S({ navn: str, tekst: str }) }, kundetyper: { type: 'array', items: S(props) } });
 }
 
@@ -234,12 +235,12 @@ Returnér JSON: {"roedTraad": string, "oejeblikke": [{"id": string, "navn": stri
 "behov": string (1 sætning om hvad der ændrer sig for kunden), "produkter": string[] (1-3 fra profilen),
 "budskaber": [{"kundetype": string, "budskab": string (kort)}], "kanaler": string[] (2-3),
 "tekstforslag": string (headline på højst 70 tegn i virksomhedens tone), "nyt": boolean,
-"soejle": string, "prioritet": "brandmoment"|"taktisk"}]}`;
+"soejle": string, "prioritet": "brandmoment"|"taktisk", "skaevVinkel": string (én uventet, modig idé på højst 140 tegn, som branchen typisk ikke ville tænke på)}]}`;
   const user = `I dag: ${today.toISOString().slice(0, 10)}
 Virksomhedens profil: ${JSON.stringify(profile)}
 Bibliotek: ${JSON.stringify(library)}
 Beregnede datoer: ${JSON.stringify(dates)}`;
-  return askAI(system, user, 12000, CALENDAR_SCHEMA);
+  return askAI(system, user, 14000, CALENDAR_SCHEMA);
 }
 
 function brandText(profile) {
@@ -272,9 +273,10 @@ Brandet styrer, konteksten er anledningen. Kerneidéen skal udtrykke brandsøjle
 - "soejle": den brandsøjle, idéen dyrker${brand.soejler.length ? ` (én af: ${brand.soejler.map((x) => x.navn).join(', ')})` : ' (eller "")'}.
 - "brandbaerer": 3 korte punkter om, hvad der skal være genkendeligt på tværs af alle kanaler (fx et gennemgående udsagn, et visuelt greb, en tone), så brandingen opbygges over tid.
 - "kanalfokus": hvis budgettet er begrænset, hvilke 2 af de valgte kanaler skal prioriteres til netop denne kontekst ("kanaler": kanalnavne), og "begrundelse" i 1 sætning. Hellere få kanaler med tryk end mange med lidt.
+- "udAfBoksen": præcis 2 skæve, uventede idéer til konteksten, som en marketingafdeling sandsynligvis ikke selv ville komme på. Brug fx humor, en modsat pointe, en dansk kulturel reference, et lån fra en helt anden branche, et samarbejde eller et format, branchen ikke plejer at bruge. De skal være modige, men realistiske for en virksomhed af denne størrelse, og stadig dyrke brandet. "titel": 2-5 ord. "ide": 2-3 sætninger om, hvad man konkret gør. "hvorfor": 1 sætning om, hvorfor det virker.
 Lav KUN input til disse kanaler:
 ${chosen.map((id) => '- ' + PLATFORM_SPECS[id].tekst).join('\n')}
-Returnér JSON: {"soejle": string, "kernebudskab": string (kerneidéen, højst 60 tegn), "brandbaerer": string[], "kanalfokus": {"kanaler": string[], "begrundelse": string}, "vinkler": [{"navn": string, "tekst": string}] (3 stk),
+Returnér JSON: {"soejle": string, "kernebudskab": string (kerneidéen, højst 60 tegn), "brandbaerer": string[], "udAfBoksen": [{"titel": string, "ide": string, "hvorfor": string}], "kanalfokus": {"kanaler": string[], "begrundelse": string}, "vinkler": [{"navn": string, "tekst": string}] (3 stk),
 "kundetyper": [{"kundetype": string, ${chosen.map((id) => '"' + id + '": {...}').join(', ')}}]}
 Én post i "kundetyper" for hvert segment i profilen.${examples}`;
   const user = `Virksomhedens profil: ${JSON.stringify(profile)}\nKontekst: ${JSON.stringify(moment)}`;
