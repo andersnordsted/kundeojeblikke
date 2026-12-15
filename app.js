@@ -114,6 +114,7 @@ const ICON_PATHS = {
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5M16 4.5a3.5 3.5 0 0 1 0 7M22 21c0-3-1.6-5.2-4-6"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  rocket: '<path d="M5 15c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/>',
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3z"/>',
   pillars: '<path d="M3 21h18M4 9h16M12 3 3 9h18L12 3zM6 9v12M10 9v12M14 9v12M18 9v12"/>',
   bulb: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/>'
@@ -207,7 +208,7 @@ function suggestForm() {
   if (!state.suggestOpen) {
     return el('div', { class: 'card suggest' },
       el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap' },
-        el('div', {}, el('b', {}, 'Mangler der en kontekst?'), el('p', { class: 'muted', style: 'margin:2px 0 0;font-size:15px' }, 'Foreslå den, så kan den komme med i biblioteket og gavne andre i din branche.')),
+        el('p', { style: 'margin:0;font-size:15px;flex:1 1 300px' }, 'Kender du en kontekst, der er relevant for din branche, men som ikke er med? Godkendte forslag kommer med i alle nye kontekstkalendere.'),
         el('button', { class: 'btn ghost', onclick: () => { state.suggestOpen = true; render(); } }, 'Foreslå en kontekst')));
   }
   const f = { navn: el('input', { class: 'input sm', id: 'sf-navn', placeholder: 'Fx Første solskinsweekend i påskeferien' }),
@@ -262,9 +263,9 @@ function renderStart() {
   return el('div', {},
     el('section', { class: 'hero wrap' },
       el('div', { class: 'hero-text' },
-        el('div', { class: 'badge' }, 'Gratis værktøj til små og mellemstore virksomheder'),
+        el('div', { class: 'badge' }, 'Gratis idéværktøj til marketing- og contentteams'),
         el('h1', {}, 'Ram kunden, når det betyder noget.'),
-        el('p', { class: 'lead' }, 'Få en kontekstkalender for de næste 12 måneder. Den kobler danske kontekster, fra lønningsdag til første frost, til dit brand, dine produkter og segmenter og giver dig kreative vinkler og copy til de kanaler, du bruger.'),
+        el('p', { class: 'lead' }, 'Få en kontekstkalender for de næste 12 måneder. Den kobler danske kontekster, fra lønningsdag til første frost, til dit brand, dine produkter og segmenter. Du får idéer, kreative vinkler, også de skæve, og copy-udkast til de kanaler, du bruger. Brug det som afsæt for årsplanen eller næste brainstorm.'),
         el('form', { onsubmit: submit, class: 'hero-form' },
           state.useDescription
             ? el('div', {}, el('label', { class: 'field-label', for: 'desc' }, 'Beskriv forretningen, produkterne og målgruppen'), desc, el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn big', type: 'submit' }, 'Analysér forretningen →')))
@@ -468,6 +469,19 @@ function itemButton(m) {
     m.soejle ? pillarTag(m.soejle, 'sm') : null));
 }
 
+function secHead(num, id, title, desc, extra) {
+  return el('div', { class: 'sec-head', id },
+    el('span', { class: 'sec-num' }, String(num)),
+    el('div', { class: 'sec-txt' }, el('h2', {}, title), desc ? el('p', {}, desc) : null),
+    extra || null);
+}
+
+function jumpNav(links) {
+  return el('nav', { class: 'jump', 'aria-label': 'Afsnit på siden' },
+    el('span', { class: 'jump-label' }, 'På siden:'),
+    ...links.filter(Boolean).map(([n, id, t]) => el('a', { href: '#' + id, onclick: (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, el('span', {}, String(n)), t)));
+}
+
 function brandThread(items) {
   const p = state.profile;
   const b = brandOf(p);
@@ -478,7 +492,6 @@ function brandThread(items) {
   if (!pillars.length && !state.calendar.roedTraad) return null;
   return el('section', { class: 'thread' },
     el('div', { class: 'thread-main' },
-      el('div', { class: 'eyebrow' }, 'Den røde tråd'),
       b.loefte ? el('div', { class: 'thread-promise' }, txt(b.loefte)) : null,
       state.calendar.roedTraad ? el('p', {}, txt(state.calendar.roedTraad)) : null,
       el('div', { class: 'thread-stat' }, icon('star', 16), `${nBrand} brandmomenter samler årets indsats. Resten er taktiske aktiveringer, der holder tråden.`)
@@ -600,7 +613,23 @@ function renderCalendar() {
         el('button', { class: 'btn', onclick: downloadIcs }, 'Eksportér til kalender (.ics)')
       )
     ),
-    brandThread(items),
+    (() => {
+      let n = 0;
+      const sec = {};
+      const thread = brandThread(items);
+      if (thread) sec.traad = ++n;
+      sec.kal = ++n;
+      if (weather.length) sec.vejr = ++n;
+      if (undated.length) sec.perioder = ++n;
+      sec.mangler = ++n;
+      state._sec = sec;
+      return [
+        jumpNav([thread && [sec.traad, 'sec-traad', 'Rød tråd'], [sec.kal, 'sec-kal', 'Kalender'], weather.length && [sec.vejr, 'sec-vejr', 'Vejr-triggere'], undated.length && [sec.perioder, 'sec-perioder', 'Perioder og nye forslag'], [sec.mangler, 'sec-mangler', 'Mangler der noget?']]),
+        el('p', { class: 'how-to' }, icon('bulb', 16), el('span', {}, el('b', {}, 'Sådan bruger du siden: '), 'Klik på en kontekst i kalenderen for at se indsigt, budskaber og en skæv vinkel. Vælg derefter kanaler, og få kreativt input. Brug det som afsæt for årsplanen eller en brainstorm med teamet.')),
+        thread ? [secHead(sec.traad, 'sec-traad', 'Årets røde tråd', 'Brandet styrer, konteksterne er anledningen. Klik på en brandsøjle for at se dens kontekster.'), thread] : null,
+        secHead(sec.kal, 'sec-kal', 'Kalenderen', 'Årets kontekster måned for måned. Brandmomenter er markeret med stjerne.')
+      ].flat();
+    })(),
     el('div', { class: 'legend' },
       ...[['fast', 'calendar', 'Fast dato'], ['saeson', 'leaf', 'Sæson'], ['kontekst', 'clock', 'Tidsskifte'], ['vejr', 'sun', 'Vejr-trigger'], ['b2b', 'briefcase', 'B2B']]
         .map(([t, ic, label]) => el('span', { class: `legend-item t-${t}` }, icon(ic, 14), label)),
@@ -617,16 +646,17 @@ function renderCalendar() {
             ...c.items.map(itemButton)
           )))
         ),
-        weather.length ? el('div', { class: 'card weather' },
-          el('div', { style: 'display:flex;align-items:baseline;gap:10px;flex-wrap:wrap' }, el('h2', { class: 'card-title', style: 'margin:0' }, icon('thermo', 20, 'ic title-ic'), 'Vejr-triggere'), el('span', { class: 'muted', style: 'font-size:14px' }, 'Ingen fast dato. Aktiveres, når vejret ændrer sig i dit marked.')),
+        weather.length ? secHead(state._sec.vejr, 'sec-vejr', 'Vejr-triggere', 'Ingen fast dato. Aktiveres, når vejret ændrer sig i dit marked.') : null,
+        weather.length ? el('div', { class: 'card weather', style: 'margin-top:0' },
           el('div', { class: 'weather-list' }, ...weather.map(itemButton)),
           weatherGuide()
         ) : null,
-        undated.length ? el('div', { class: 'card', style: 'margin-top:16px' },
-          el('div', { style: 'display:flex;align-items:baseline;gap:10px;flex-wrap:wrap' }, el('h2', { class: 'card-title', style: 'margin:0' }, icon('sparkle', 20, 'ic title-ic'), 'Perioder og nye forslag'), el('span', { class: 'muted', style: 'font-size:14px' }, 'Kontekster uden fast dato og nye kontekster foreslået af AI.')),
-          el('div', { class: 'weather-list undated' }, ...undated.map(itemButton))
+        undated.length ? secHead(state._sec.perioder, 'sec-perioder', 'Perioder og nye forslag', 'Kontekster uden fast dato og nye kontekster foreslået af AI.') : null,
+        undated.length ? el('div', { class: 'card' },
+          el('div', { class: 'weather-list undated', style: 'margin-top:0' }, ...undated.map(itemButton))
         ) : null,
-        el('div', { style: 'margin-top:16px' }, suggestForm())
+        secHead(state._sec.mangler, 'sec-mangler', 'Mangler der en kontekst?', 'Hjælp med at gøre biblioteket bedre for alle.'),
+        suggestForm()
       ),
       s ? el('aside', { class: 'side card detail', 'aria-label': 'Valgt kontekst' },
         el('div', { class: `detail-head t-${s.type}` }, icon(contextIcon(s), 32, 'ic detail-ic'),
@@ -649,6 +679,7 @@ function renderCalendar() {
         el('div', { class: 'label' }, 'Anbefalede kanaler'), el('p', {}, arr(s.kanaler).join(', ')),
         s.type === 'vejr' ? weatherActivation(s) : null,
         el('div', { class: 'dark', style: 'padding:18px' }, el('div', { class: 'eyebrow' }, 'Headline-forslag'), el('div', { class: 'quote' }, txt(s.tekstforslag))),
+        s.skaevVinkel ? el('div', { class: 'wild' }, el('div', { class: 'wild-head' }, icon('rocket', 16), 'Skæv vinkel'), el('p', {}, txt(s.skaevVinkel))) : null,
         creativePicker(makePackage),
         errorBox()
       ) : null
@@ -678,7 +709,7 @@ function platform(name, format, ...kids) {
 }
 
 function packageRows(pkg) {
-  const rows = [['Brandsøjle', '', pkg.soejle], ['Kerneidé', '', pkg.kernebudskab], ...arr(pkg.brandbaerer).map((x, i) => ['Brandbærer', String(i + 1), x]), ['Kanalfokus', arr(pkg.kanalfokus?.kanaler).join(', '), pkg.kanalfokus?.begrundelse]];
+  const rows = [['Brandsøjle', '', pkg.soejle], ['Kerneidé', '', pkg.kernebudskab], ...arr(pkg.brandbaerer).map((x, i) => ['Brandbærer', String(i + 1), x]), ...arr(pkg.udAfBoksen).map((w) => ['Ud af boksen', w.titel, `${w.ide} ${w.hvorfor || ''}`.trim()]), ['Kanalfokus', arr(pkg.kanalfokus?.kanaler).join(', '), pkg.kanalfokus?.begrundelse]];
   for (const k of arr(pkg.kundetyper)) {
     const t = txt(k.kundetype);
     const add = (pl, f, v) => rows.push([`${pl} (${t})`, f, txt(v)]);
@@ -721,6 +752,20 @@ function renderPackage() {
         el('button', { class: 'btn', onclick: copyAll }, 'Kopiér alt')
       )
     ),
+    (() => {
+      const wild = arr(pkg.udAfBoksen).length > 0;
+      const brandRow = arr(pkg.brandbaerer).length > 0 || !!pkg.kanalfokus;
+      let n = 0;
+      const sec = { ide: ++n };
+      if (wild) sec.wild = ++n;
+      if (brandRow) sec.brand = ++n;
+      sec.copy = ++n;
+      state._psec = sec;
+      return [
+        jumpNav([[sec.ide, 'p-ide', 'Idéen'], wild && [sec.wild, 'p-wild', 'Ud af boksen'], brandRow && [sec.brand, 'p-brand', 'Brand og kanalfokus'], [sec.copy, 'p-copy', 'Copy pr. kanal']]),
+        secHead(sec.ide, 'p-ide', 'Idéen', 'Kerneidé og kreative vinkler. Brug dem som afsæt for briefen eller brainstormen.')
+      ];
+    })(),
     el('section', { class: 'dark', style: 'padding:32px;display:flex;flex-wrap:wrap;gap:32px' },
       el('div', { style: 'flex:1 1 420px;min-width:0' },
         pkg.soejle ? el('div', { style: 'margin-bottom:14px' }, pillarTag(pkg.soejle, 'on-dark')) : null,
@@ -729,6 +774,15 @@ function renderPackage() {
       el('div', { style: 'flex:1 1 320px;min-width:0' }, el('div', { class: 'eyebrow' }, 'Kreative vinkler'),
         el('div', { class: 'angles' }, ...arr(pkg.vinkler).map((v) => el('div', {}, el('b', {}, txt(v.navn), ': '), txt(v.tekst)))))
     ),
+    arr(pkg.udAfBoksen).length ? [
+      secHead(state._psec.wild, 'p-wild', 'Ud af boksen', 'Skæve idéer, man sjældent selv kommer på. Ikke alle passer, men de kan sætte en god diskussion i gang.'),
+      el('div', { class: 'wild-row' }, ...arr(pkg.udAfBoksen).map((w) => el('section', { class: 'card wild-card' },
+        el('div', { class: 'wild-head' }, icon('rocket', 16), 'Skæv idé'),
+        el('h3', {}, txt(w.titel)),
+        el('p', {}, txt(w.ide)),
+        w.hvorfor ? el('p', { class: 'wild-why' }, el('b', {}, 'Derfor virker det: '), txt(w.hvorfor)) : null)))
+    ] : null,
+    (arr(pkg.brandbaerer).length || pkg.kanalfokus) ? secHead(state._psec.brand, 'p-brand', 'Brand og kanalfokus', 'Det, der skal gå igen overalt, og hvor indsatsen bør samles.') : null,
     (arr(pkg.brandbaerer).length || pkg.kanalfokus) ? el('div', { class: 'brand-row' },
       arr(pkg.brandbaerer).length ? el('section', { class: 'card' },
         el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('pillars', 20, 'ic title-ic'), 'Sådan bærer vi brandet'),
@@ -740,6 +794,7 @@ function renderPackage() {
         el('div', { class: 'chips', style: 'margin-bottom:10px' }, ...arr(pkg.kanalfokus.kanaler).map((x) => el('span', { class: 'chip focus' }, icon('star', 13), txt(x)))),
         el('p', { style: 'margin:0' }, txt(pkg.kanalfokus.begrundelse))) : null
     ) : null,
+    secHead(state._psec.copy, 'p-copy', 'Copy pr. kanal', 'Udkast tilpasset hver kanals format og tegngrænser. Vælg segment for at se copy til netop dem.'),
     types.length > 1 ? el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Segment' },
       el('b', { style: 'font-size:14px;margin-right:4px' }, 'Copy til segment'),
       ...types.map((t, i) => el('button', { class: 'tab', role: 'tab', 'aria-selected': String(i === state.typeIdx), onclick: () => { state.typeIdx = i; render(); } }, txt(t.kundetype)))
@@ -756,7 +811,7 @@ function renderPackage() {
       el('div', {}, el('b', {}, 'Var det kreative input brugbart?'), el('p', { class: 'muted', style: 'margin:2px 0 0;font-size:13px' }, PRIVACY_NOTE)),
       voteButtons(`i:${state.packageKey}`, (dir) => sendFeedback({ type: 'stem-input', vote: dir, kontekst: s.navn, kernebudskab: pkg.kernebudskab, vinkler: arr(pkg.vinkler).map((v) => txt(v.navn)) }), ['Brugbart', 'Ikke brugbart'])
     ),
-    el('p', { class: 'muted', style: 'font-size:14px;margin-top:24px' }, 'Tegngrænserne følger platformenes anbefalinger. Gennemgå copy og fakta, før det går i produktion.')
+    el('p', { class: 'muted', style: 'font-size:14px;margin-top:24px' }, 'Brug input som inspiration og afsæt, ikke som færdigt materiale. Tegngrænserne følger platformenes anbefalinger. Gennemgå copy og fakta, før noget går i produktion.')
   );
 }
 

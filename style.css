@@ -267,3 +267,25 @@ select.input{appearance:auto}
 .chip.focus{padding:6px 14px;background:var(--ink);color:#fff;font-weight:600;gap:6px}
 .chip.focus svg{fill:#FCD34D;color:#FCD34D}
 @media (max-width:640px){.thread-bar{grid-template-columns:1.3fr 1fr 20px}.toggle{margin-left:0}.thread{padding:20px}.thread-promise{font-size:20px}}
+/* ---------- Afsnit og skæve vinkler ---------- */
+.jump{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;background:#fff;border:1px solid var(--line,#E4E7EC);border-radius:12px;margin:0 0 14px;position:sticky;top:8px;z-index:5;box-shadow:0 4px 14px rgba(21,24,29,.05)}
+.jump-label{font-size:13px;font-weight:600;color:var(--muted);margin-right:4px}
+.jump a{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
+.jump a:hover{background:var(--gray)}
+.jump a span{width:18px;height:18px;border-radius:999px;background:var(--ink);color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+.how-to{display:flex;gap:10px;align-items:flex-start;background:#FFF8E1;border-radius:12px;padding:12px 14px;margin:0 0 8px;font-size:14px}
+.how-to svg{color:#A16207;flex-shrink:0;margin-top:2px}
+.sec-head{display:flex;align-items:flex-start;gap:14px;margin:32px 0 14px;scroll-margin-top:72px}
+.sec-num{width:34px;height:34px;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-txt h2{margin:0;font-size:22px;line-height:1.2}
+.sec-txt p{margin:3px 0 0;color:var(--muted);font-size:15px}
+.wild{border:2px dashed #F59E0B;background:#FFFBEB;border-radius:12px;padding:12px 14px;margin:12px 0}
+.wild p{margin:6px 0 0;font-size:15px}
+.wild-head{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#B45309}
+.wild-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.wild-card{border:2px dashed #F59E0B;background:#FFFBEB}
+.wild-card h3{margin:8px 0 6px;font-size:20px}
+.wild-card p{margin:0 0 8px}
+.wild-why{font-size:14px;color:#57534E;margin:0!important}
+@media (max-width:640px){.jump{position:static}.sec-head{margin-top:26px}.wild-row{grid-template-columns:1fr}}
+.sec-head + .brand-row,.sec-head + .wild-row{margin-top:0}
