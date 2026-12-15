@@ -32,7 +32,7 @@ function normalizeUrl(input) {
   return u.toString();
 }
 
-function htmlToText(html) {
+function htmlToText(html, limit = 12000) {
   const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
   const desc = (html.match(/<meta[^>]+name=["']description["'][^>]*content=["']([^"']*)["']/i) || [])[1] || '';
   const body = html
@@ -43,7 +43,7 @@ function htmlToText(html) {
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
-  return `Titel: ${title.trim()}\nBeskrivelse: ${desc.trim()}\nIndhold: ${body}`.slice(0, 12000);
+  return `Titel: ${title.trim()}\nBeskrivelse: ${desc.trim()}\nIndhold: ${body}`.slice(0, limit);
 }
 
 // Finder kanaler og signaler direkte i sidens HTML (ingen AI, ingen persondata).
@@ -113,20 +113,24 @@ function robotsAllows(txt, path) {
   return !best || best.allow;
 }
 
-async function checkRobots(url, ua) {
+async function loadRobots(url, ua) {
   const u = new URL(url);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 4000);
   try {
     const res = await fetch(`${u.origin}/robots.txt`, { signal: ctrl.signal, redirect: 'follow', headers: { 'user-agent': ua } });
-    if (!res.ok) return true; // ingen robots.txt = ingen forbehold
-    const txt = (await res.text()).slice(0, 200000);
-    return robotsAllows(txt, (u.pathname || '/') + (u.search || ''));
+    if (!res.ok) return '';
+    return (await res.text()).slice(0, 200000);
   } catch {
-    return true;
+    return ''; // ingen robots.txt = ingen forbehold
   } finally {
     clearTimeout(timer);
   }
+}
+
+function pathOf(url) {
+  const u = new URL(url);
+  return (u.pathname || '/') + (u.search || '');
 }
 
 function tdmReserved(res, html) {
@@ -138,9 +142,64 @@ function tdmReserved(res, html) {
   return metas.some((m) => /content=["'][^"']*\bnoai\b/i.test(m));
 }
 
+// Vælger op til 5 relevante undersider ud fra forsidens links (samme domæne).
+const SUBPAGE_RULES = [
+  ['om', /\/(om-os|om|about(-us)?|hvem-er-vi|historie|vores-historie|vaerdier|værdier|our-story|company)(\/|$)/i, /^(om os|om [a-zæøå]+|about|vores historie|hvem er vi|historien)$/i],
+  ['service', /\/(levering|fragt|retur(nering)?|kundeservice|faq|ofte-stillede|shipping|returns?|handelsbetingelser|bytte)(\/|$|-)/i, /(levering|fragt|retur|kundeservice|faq|ofte stillede)/i],
+  ['blog', /\/(blog|guides?|inspiration|magasin|magazine|artikler|raad|råd|tips|nyheder)(\/|$)/i, /^(blog|guides?|inspiration|magasin|artikler|gode råd|tips)$/i],
+  ['butik', /\/(butikker|find-butik|vores-butikker|stores?|forhandlere|find-forhandler|kontakt|contact)(\/|$)/i, /(butikker|find butik|forhandlere|kontakt)/i],
+  ['kategori', /\/(kategori|category|categories|collections?|shop|produkter|products?|sortiment|ydelser|services)\/[^/?#]+/i, null]
+];
+
+function pickSubpages(html, baseUrl) {
+  const base = new URL(baseUrl);
+  const found = {};
+  const re = /<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  let n = 0;
+  while ((m = re.exec(html)) && n < 3000) {
+    n++;
+    let u;
+    try { u = new URL(m[1], base); } catch { continue; }
+    if (!/^https?:$/.test(u.protocol) || u.hostname.replace(/^www\./, '') !== base.hostname.replace(/^www\./, '')) continue;
+    if (/\.(pdf|jpe?g|png|gif|svg|webp|zip|mp4)$/i.test(u.pathname) || u.pathname === base.pathname) continue;
+    const text = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    for (const [key, pathRe, textRe] of SUBPAGE_RULES) {
+      if (found[key]) continue;
+      if (pathRe.test(u.pathname) || (textRe && textRe.test(text))) {
+        u.hash = '';
+        if (!Object.values(found).includes(u.toString())) found[key] = u.toString();
+        break;
+      }
+    }
+  }
+  return Object.entries(found).slice(0, 5);
+}
+
+const SUBPAGE_LABEL = { om: 'Om virksomheden', service: 'Levering, retur og service', blog: 'Blog, guides og inspiration', butik: 'Butikker og kontakt', kategori: 'Kategori- eller produktside' };
+
+async function fetchSubpage(url, ua) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { 'user-agent': ua, accept: 'text/html' } });
+    if (!res.ok || isBlockedHost(new URL(res.url).hostname)) return null;
+    if (!/text\/html/i.test(res.headers.get('content-type') || 'text/html')) return null;
+    const html = (await res.text()).slice(0, 800000);
+    if (tdmReserved(res, html)) return null;
+    const text = htmlToText(html, 3500);
+    return text.length > 200 ? text : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchSite(url, botUrl) {
   const ua = `Mozilla/5.0 (compatible; ${BOT_NAME}/1.0; +${botUrl})`;
-  if (!(await checkRobots(url, ua))) throw blockedError();
+  const robots = await loadRobots(url, ua);
+  if (robots && !robotsAllows(robots, pathOf(url))) throw blockedError();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 9000);
   try {
@@ -155,7 +214,11 @@ async function fetchSite(url, botUrl) {
     if (tdmReserved(res, html)) throw blockedError();
     const text = htmlToText(html);
     if (text.length < 200) throw new Error();
-    return { text, signaler: siteSignals(html) };
+    // Undersider: kun dem, robots.txt tillader. Fejl på en underside springes bare over.
+    const picks = pickSubpages(html, res.url).filter(([, u]) => !robots || robotsAllows(robots, pathOf(u)));
+    const subs = await Promise.all(picks.map(async ([key, u]) => ({ key, text: await fetchSubpage(u, ua) })));
+    const undersider = subs.filter((x) => x.text);
+    return { text, undersider, signaler: siteSignals(html) };
   } catch (err) {
     if (err && err.code === 'blocked') throw err;
     throw new Error('Vi kunne ikke læse siden. Prøv at beskrive virksomheden med egne ord i stedet.');
@@ -228,6 +291,7 @@ const PROFILE_SCHEMA = S({
   kundetyper: { type: 'array', items: S({ navn: str, beskrivelse: str }) },
   tone: str, toneEksempel: str,
   argumenter: strArr,
+  indholdstemaer: strArr,
   nuTjek: S({ status: { type: 'string', enum: ['rammer', 'delvist', 'mangler', 'ukendt'] }, forsideTaler: str, relevantNu: str, forslag: str }),
   brand: S({ loefte: str, soejler: { type: 'array', items: S({ navn: str, beskrivelse: str }) }, vision: str }),
   koebsrejse: { type: 'string', enum: ['spontan', 'planlagt', 'arrangement', 'b2b'] },
@@ -243,7 +307,7 @@ const CALENDAR_SCHEMA = S({
     dato: { type: ['string', 'null'] }, hvornaar: str, start: str, geografi: str, behov: str,
     produkter: strArr, budskaber: { type: 'array', items: S({ kundetype: str, budskab: str }) },
     kanaler: strArr, tekstforslag: str, nyt: { type: 'boolean' },
-    soejle: str, prioritet: { type: 'string', enum: ['brandmoment', 'taktisk'] }, skaevVinkel: str
+    soejle: str, prioritet: { type: 'string', enum: ['brandmoment', 'taktisk'] }, skaevVinkel: str, harIndhold: { type: 'boolean' }
   }) }
 });
 
@@ -276,13 +340,15 @@ async function makeProfile({ url, description }, botUrl) {
   let source;
   let siteUrl = '';
   let signaler = null;
+  let harBlog = false;
   if (description && String(description).trim().length > 20) {
     source = `Virksomhedens egen beskrivelse: ${String(description).slice(0, 4000)}`;
   } else {
     siteUrl = normalizeUrl(url);
     const site = await fetchSite(siteUrl, botUrl);
-    source = site.text;
+    source = `FORSIDE:\n${site.text}` + site.undersider.map((x) => `\n\nUNDERSIDE (${SUBPAGE_LABEL[x.key]}):\n${x.text}`).join('');
     signaler = site.signaler;
+    harBlog = site.undersider.some((x) => x.key === 'blog');
   }
   const today = new Date();
   const soon = upcomingDates(today)
@@ -297,16 +363,19 @@ Analysér virksomheden og returnér JSON med præcis disse felter:
 "kundetyper": [{"navn": string, "beskrivelse": string (1 kort sætning)}] (2-3 stk),
 "tone": string (1 sætning om tonen), "toneEksempel": string (et ordret citat fra websitet på højst 15 ord, eller ""),
 "brand": {"loefte": string (brandløftet i én kort sætning), "soejler": [{"navn": string (1-3 ord), "beskrivelse": string (1 kort sætning)}] (præcis 3 stk: de kerneværdier, brandet står på og skal dyrkes i al kommunikation), "vision": string (brandets rolle i kundens liv, 1 sætning)},
+Kilden består af FORSIDEN og evt. et par UNDERSIDER. Brug især siden om virksomheden til brandet, service- og leveringssider til argumenter og kategorisider til produkter.
 Udled brandet af hvad virksomheden selv siger om sig selv, sin historie og sine værdier. Det skal være specifikt for netop denne virksomhed, ikke generiske ord som "kvalitet" eller "service", medmindre de er tydeligt forankret på websitet.
 "koebsrejse": "spontan"|"planlagt"|"arrangement"|"b2b",
 "marked": "lokalt"|"regionalt"|"hele landet", "omraade": string (by eller landsdel, eller ""),
 "kunder": "private"|"virksomheder"|"begge",
 "argumenter": string[] (3-5 konkrete løfter eller beviser, som står på websitet, fx fri fragt, returret, antal butikker, garanti, erfaring, priser eller anmeldelser. Kun det, der faktisk står. Kort, højst 8 ord hver. Tom liste, hvis intet konkret står),
+"indholdstemaer": string[] (de temaer, sitet allerede har redaktionelt indhold om, fx guides, blogindlæg eller inspiration. 2-6 korte temaer. Tom liste, hvis der ikke er en blog- eller guideside i kilden),
 "nuTjek": {"status": "rammer"|"delvist"|"mangler"|"ukendt", "forsideTaler": string (hvad forsiden kommunikerer om lige nu, 1 sætning), "relevantNu": string (hvilken kontekst der er mest relevant for netop denne virksomhed lige nu, 1 sætning), "forslag": string (én konkret ændring af forsiden, der vil gøre den mere relevant lige nu, 1-2 sætninger)}}
-Til nuTjek: I dag er det ${dato}. Kontekster de næste 6 uger: ${soon.join(', ') || 'ingen faste'}. Tænk også på sæson, vejr og tidspunkt på året. "rammer" = forsiden taler allerede tydeligt ind i den relevante kontekst, "delvist" = lidt, "mangler" = slet ikke. Bygger analysen på virksomhedens egen beskrivelse i stedet for et website, så er status "ukendt" og forsideTaler "".`;
+Til nuTjek: Brug KUN forsiden, for det er der, kunden møder brandet først. I dag er det ${dato}. Kontekster de næste 6 uger: ${soon.join(', ') || 'ingen faste'}. Tænk også på sæson, vejr og tidspunkt på året. "rammer" = forsiden taler allerede tydeligt ind i den relevante kontekst, "delvist" = lidt, "mangler" = slet ikke. Bygger analysen på virksomhedens egen beskrivelse i stedet for et website, så er status "ukendt" og forsideTaler "".`;
   const profile = await askAI(system, `Website: ${siteUrl || '(ingen)'}\n\n${source}`, 4000, PROFILE_SCHEMA);
   profile.url = siteUrl;
   profile.signaler = signaler;
+  if (!harBlog) profile.indholdstemaer = [];
   profile.analyseDato = today.toISOString().slice(0, 10);
   return profile;
 }
@@ -348,7 +417,8 @@ Returnér JSON: {"roedTraad": string, "oejeblikke": [{"id": string, "navn": stri
 "behov": string (1 sætning om hvad der ændrer sig for kunden), "produkter": string[] (1-3 fra profilen),
 "budskaber": [{"kundetype": string, "budskab": string (kort)}], "kanaler": string[] (2-3),
 "tekstforslag": string (headline på højst 70 tegn i virksomhedens tone), "nyt": boolean,
-"soejle": string, "prioritet": "brandmoment"|"taktisk", "skaevVinkel": string (én uventet, modig idé på højst 140 tegn, som branchen typisk ikke ville tænke på)}]}`;
+"soejle": string, "prioritet": "brandmoment"|"taktisk", "skaevVinkel": string (én uventet, modig idé på højst 140 tegn, som branchen typisk ikke ville tænke på), "harIndhold": boolean}]}
+"harIndhold": ${Array.isArray(profile.indholdstemaer) && profile.indholdstemaer.length ? `true, hvis sitets eksisterende indholdstemaer (${profile.indholdstemaer.join(', ')}) allerede dækker konteksten, ellers false.` : 'altid false.'}`;
   const user = `I dag: ${today.toISOString().slice(0, 10)}
 Virksomhedens profil: ${JSON.stringify(profile)}
 Bibliotek: ${JSON.stringify(library)}
