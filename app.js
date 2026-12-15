@@ -8,7 +8,7 @@ const PLATFORMS = [
   { id: 'snapchat', navn: 'Snapchat', note: 'Snap Ads', ic: 'chat' },
   { id: 'nyhedsbrev', navn: 'Nyhedsbrev', note: 'E-mail', ic: 'mail' }
 ];
-const state = { view: 'start', url: '', description: '', useDescription: false, profile: null, calendar: null, selectedId: null, packages: {}, packageKey: '', platforms: PLATFORMS.map((x) => x.id), typeIdx: 0, votes: {}, suggestOpen: false, suggestDone: false, pillarFilter: '', onlyBrand: false, error: '' };
+const state = { view: 'start', url: '', description: '', useDescription: false, profile: null, calendar: null, selectedId: null, packages: {}, packageKey: '', platforms: PLATFORMS.map((x) => x.id), typeIdx: 0, votes: {}, suggestOpen: false, suggestDone: false, pillarFilter: '', onlyBrand: false, edit: {}, showDetails: false, moreOpen: false, channelsOpen: false, channelTab: '', error: '' };
 const app = document.getElementById('app');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Maj', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
 const TYPE_NAMES = { fast: 'Fast dato', saeson: 'Sæson', vejr: 'Vejr-trigger', kontekst: 'Tidsskifte', b2b: 'B2B' };
@@ -39,17 +39,83 @@ function setView(view) {
   window.scrollTo(0, 0);
 }
 
+// Forventet ventetid pr. trin i sekunder. Justeres løbende ud fra de faktiske tider i browseren.
+const EXPECTED = { profile: 25, calendar: 85, package: 20 };
+const PHASES = {
+  profile: ['Henter websitet…', 'Læser brand, produkter og tone of voice…', 'Finder kanaler og argumenter på sitet…', 'Tjekker forsiden mod konteksten lige nu…', 'Samler profilen…'],
+  calendar: ['Finder danske kontekster de næste 12 måneder…', 'Kobler konteksterne til brandsøjlerne…', 'Beregner kampagnestart ud fra købsrejsen…', 'Skriver budskaber pr. segment…', 'Finder skæve vinkler…', 'Samler kalenderen…'],
+  package: ['Formulerer kerneidéen…', 'Finder skæve idéer…', 'Tilpasser copy til hver kanal…', 'Tjekker tegngrænser…']
+};
+
+function expectedSeconds(step, payload) {
+  let base = EXPECTED[step] || 30;
+  if (step === 'package') base += 5 * arr(payload.platforms).length;
+  try {
+    const learned = Number(localStorage.getItem(`kk-tid-${step}`));
+    if (learned > 5 && learned < 300) base = Math.round(base * 0.4 + learned * 0.6);
+  } catch {}
+  return base;
+}
+
+function rememberSeconds(step, secs) {
+  try {
+    const prev = Number(localStorage.getItem(`kk-tid-${step}`)) || secs;
+    localStorage.setItem(`kk-tid-${step}`, String(Math.round(prev * 0.5 + secs * 0.5)));
+  } catch {}
+}
+
+function progressUi() {
+  const box = document.querySelector('#loading .loading-box');
+  let wrap = document.getElementById('progress');
+  if (!wrap && box) {
+    wrap = document.createElement('div');
+    wrap.id = 'progress';
+    wrap.innerHTML = '<div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Fremskridt"><span></span></div><div class="pmeta"><span id="p-phase"></span><span id="p-left"></span></div>';
+    box.appendChild(wrap);
+  }
+  return {
+    bar: wrap?.querySelector('.pbar'),
+    fill: wrap?.querySelector('.pbar span'),
+    phase: document.getElementById('p-phase'),
+    left: document.getElementById('p-left')
+  };
+}
+
 async function api(step, payload, message) {
   const loading = document.getElementById('loading');
   document.getElementById('loading-text').textContent = message;
+  const ui = progressUi();
+  const total = expectedSeconds(step, payload);
+  const phases = PHASES[step] || [];
+  const started = Date.now();
+  const tick = (done) => {
+    const t = (Date.now() - started) / 1000;
+    let p = t < total ? (t / total) * 0.9 : 0.9 + 0.08 * (1 - Math.exp(-(t - total) / total));
+    if (done) p = 1;
+    const pct = Math.round(p * 100);
+    if (ui.fill) ui.fill.style.width = pct + '%';
+    if (ui.bar) ui.bar.setAttribute('aria-valuenow', String(pct));
+    if (ui.phase && phases.length) ui.phase.textContent = phases[Math.min(phases.length - 1, Math.floor((Math.min(t, total) / total) * phases.length))];
+    if (ui.left) {
+      const leftSec = Math.ceil(total - t);
+      ui.left.textContent = done ? 'Færdig' : leftSec > 60 ? `ca. ${Math.ceil(leftSec / 60)} min. tilbage` : leftSec > 3 ? `ca. ${leftSec} sek. tilbage` : 'Næsten færdig…';
+    }
+  };
+  tick(false);
+  const timer = setInterval(() => tick(false), 400);
   loading.hidden = false;
   state.error = '';
   try {
     const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ step, ...payload }) });
     const data = await res.json().catch(() => ({ error: 'Serveren svarede ikke som ventet.' }));
     if (!res.ok || data.error) throw new Error(data.error || 'Noget gik galt.');
+    rememberSeconds(step, (Date.now() - started) / 1000);
+    clearInterval(timer);
+    tick(true);
+    await new Promise((r) => setTimeout(r, 250));
     return data;
   } finally {
+    clearInterval(timer);
     loading.hidden = true;
   }
 }
@@ -114,6 +180,7 @@ const ICON_PATHS = {
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6.5 7-6.5s7 2.5 7 6.5M16 4.5a3.5 3.5 0 0 1 0 7M22 21c0-3-1.6-5.2-4-6"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   rocket: '<path d="M5 15c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.9A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/>',
   star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3z"/>',
   pillars: '<path d="M3 21h18M4 9h16M12 3 3 9h18L12 3zM6 9v12M10 9v12M14 9v12M18 9v12"/>',
@@ -251,8 +318,9 @@ function renderStart() {
     if (!state.useDescription && !state.url) return showError(new Error('Skriv adressen på dit website.'));
     if (state.useDescription && state.description.length < 20) return showError(new Error('Skriv lidt mere om forretningen.'));
     try {
-      state.profile = await api('profile', state.useDescription ? { description: state.description } : { url: state.url }, 'Analyserer website, brand, produkter og tone of voice…');
-      state.calendar = null; state.packages = {}; state.selectedId = null;
+      state.profile = await api('profile', state.useDescription ? { description: state.description } : { url: state.url }, 'Analyserer dit website');
+      state.calendar = null; state.packages = {}; state.selectedId = null; state.edit = {};
+      state.platforms = platformsFromSignals(state.profile);
       setView('profile');
     } catch (err) { showError(err); }
   };
@@ -366,76 +434,141 @@ function brandCard(p) {
   );
 }
 
+function platformsFromSignals(p) {
+  const sig = p && p.signaler;
+  const ids = new Set((sig?.kanaler || []).map((k) => k.id));
+  const ads = sig?.annoncering || [];
+  const out = new Set();
+  if (ids.has('facebook') || ids.has('instagram') || ads.includes('Meta-pixel')) out.add('meta');
+  if (ids.has('instagram') || ids.has('tiktok')) out.add('stories');
+  if (ads.includes('Google Ads-tag')) out.add('google');
+  if (ids.has('snapchat') || ads.includes('Snap-pixel')) out.add('snapchat');
+  if (ids.has('nyhedsbrev')) out.add('nyhedsbrev');
+  const list = PLATFORMS.map((x) => x.id).filter((id) => out.has(id));
+  return list.length ? list : ['meta', 'google', 'nyhedsbrev'];
+}
+
+const NOW_STATUS = {
+  rammer: ['ok', 'Forsiden rammer konteksten'],
+  delvist: ['half', 'Forsiden rammer delvist'],
+  mangler: ['miss', 'Forsiden rammer ikke konteksten']
+};
+
+function nowCheck(p) {
+  const n = p.nuTjek;
+  if (!n || !NOW_STATUS[n.status]) return null;
+  const [cls, label] = NOW_STATUS[n.status];
+  return el('section', { class: `card now-check ${cls}` },
+    el('div', { class: 'now-head' }, el('span', { class: 'now-dot' }), el('div', {}, el('div', { class: 'eyebrow-dark' }, 'Lige nu-tjek'), el('h2', {}, label))),
+    el('div', { class: 'now-grid' },
+      n.forsideTaler ? el('div', {}, el('div', { class: 'label' }, 'Forsiden taler om'), el('p', {}, txt(n.forsideTaler))) : null,
+      n.relevantNu ? el('div', {}, el('div', { class: 'label' }, 'Relevant for jer lige nu'), el('p', {}, txt(n.relevantNu))) : null),
+    n.forslag ? el('div', { class: 'now-tip' }, icon('bulb', 16), el('span', {}, el('b', {}, 'Hurtig gevinst: '), txt(n.forslag))) : null
+  );
+}
+
+function foundOnSite(p) {
+  const sig = p.signaler || {};
+  const kanaler = arr(sig.kanaler);
+  const ads = arr(sig.annoncering);
+  const args = arr(p.argumenter);
+  if (!kanaler.length && !ads.length && !args.length) return null;
+  return el('section', { class: 'card found' },
+    el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('search', 20, 'ic title-ic'), 'Fundet på sitet'),
+    el('p', { class: 'muted', style: 'margin:0 0 14px;font-size:14px' }, 'Bruges til at foreslå kanaler og gøre budskaberne konkrete.'),
+    kanaler.length ? [el('div', { class: 'label' }, 'Kanaler I allerede har'), el('div', { class: 'chips', style: 'margin-bottom:12px' }, ...kanaler.map((k) => el('span', { class: 'chip', title: k.kilde }, icon('check', 13), txt(k.navn))))] : null,
+    ads.length ? [el('div', { class: 'label' }, 'Annoncering, der ser ud til at være i brug'), el('div', { class: 'chips', style: 'margin-bottom:12px' }, ...ads.map((a) => el('span', { class: 'chip soft' }, txt(a))))] : null,
+    args.length ? [el('div', { class: 'label' }, 'Argumenter, copyen kan bruge'), el('ul', { class: 'carriers' }, ...args.map((a) => el('li', {}, icon('check', 16), el('span', {}, txt(a)))))] : null,
+    sig.tagManager && !ads.length ? el('p', { class: 'muted', style: 'font-size:13px;margin:10px 0 0' }, 'Sitet bruger Google Tag Manager, så annonceringspixels kan være skjult for analysen.') : null
+  );
+}
+
+function editSection(key, ic, title, summary, editor, opts = {}) {
+  const open = !!state.edit[key];
+  return el('section', { class: `card esec${open ? ' open' : ''}${opts.className ? ' ' + opts.className : ''}` },
+    el('div', { class: 'esec-head' },
+      el('h2', { class: 'card-title', style: 'margin:0' }, icon(ic, 20, 'ic title-ic'), title),
+      el('button', { type: 'button', class: 'btn small ghost', 'aria-expanded': String(open), onclick: () => { state.edit[key] = !open; render(); } }, open ? 'Færdig' : 'Ret')),
+    open ? el('div', { class: 'esec-body' }, editor()) : el('div', { class: 'esec-sum' }, summary)
+  );
+}
+
+const KOEB_LABEL = { spontan: 'Spontant køb (0-7 dage)', planlagt: 'Planlagt køb (2-6 uger)', arrangement: 'Arrangement (2-6 måneder)', b2b: 'B2B med budget (3-12 måneder)' };
+const KUNDER_LABEL = { private: 'B2C', virksomheder: 'B2B', begge: 'B2C og B2B' };
+
 function renderProfile() {
   const p = state.profile;
   p.produkter = arr(p.produkter);
   p.kundetyper = arr(p.kundetyper);
-  brandOf(p);
+  const b = brandOf(p);
   const addInput = el('input', { type: 'text', placeholder: 'Tilføj produkt eller ydelse', 'aria-label': 'Tilføj produkt eller ydelse' });
   const addProduct = () => { const v = addInput.value.trim(); if (v) { p.produkter.push(v); render(); } };
 
   const go = async () => {
     try {
-      state.calendar = await api('calendar', { profile: p }, 'Udvælger relevante kontekster… Det kan tage op til et par minutter.');
-      state.packages = {}; state.votes = {}; state.suggestDone = false; state.suggestOpen = false; state.pillarFilter = ''; state.onlyBrand = false;
       p.brand.soejler = p.brand.soejler.filter((x) => txt(x.navn).trim());
+      state.calendar = await api('calendar', { profile: p }, 'Laver din kontekstkalender');
+      state.packages = {}; state.votes = {}; state.suggestDone = false; state.suggestOpen = false; state.pillarFilter = ''; state.onlyBrand = false; state.moreOpen = false; state.channelsOpen = false;
       const items = arr(state.calendar.oejeblikke);
       state.selectedId = (items.find((m) => m.dato && m.id !== 'loenningsdag') || items[0] || {}).id || null;
       setView('calendar');
     } catch (err) { showError(err); }
   };
 
+  const pillars = b.soejler.filter((x) => txt(x.navn).trim());
   return el('div', { class: 'wrap', style: 'padding-bottom:64px' },
     el('h1', { class: 'page-title' }, 'Sådan forstår vi ', !state.useDescription && state.url ? state.url.replace(/^https?:\/\//, '').replace(/\/$/, '') : txt(p.navn)),
-    el('p', { class: 'muted', style: 'margin:0 0 32px;font-size:18px;max-width:680px' }, txt(p.beskrivelse), ' Tjek analysen, og justér målretningen. Jo skarpere profilen er, jo mere relevante bliver konteksterne og budskaberne.'),
+    el('p', { class: 'muted', style: 'margin:0 0 28px;font-size:18px;max-width:720px' }, txt(p.beskrivelse), ' Ser det rigtigt ud, kan du gå direkte videre. Ellers klik på "Ret" ved det, der skal justeres.'),
     el('div', { class: 'row' },
       el('div', { class: 'grow stack' },
-        brandCard(p),
-        el('section', { class: 'card' },
-          el('h2', { class: 'card-title', style: 'margin:0 0 12px' }, icon('target', 20, 'ic title-ic'), 'Branche'),
-          el('select', { class: 'input sm', style: 'max-width:420px', 'aria-label': 'Branche', onchange: (e) => { p.branche = e.target.value; } },
-            ...BRANCHER.map((b) => el('option', { value: b, selected: p.branche === b }, b)))
+        nowCheck(p),
+        editSection('brand', 'pillars', 'Brand-DNA',
+          [el('div', { class: 'sum-promise' }, txt(b.loefte) || 'Intet brandløfte endnu'),
+            pillars.length ? el('div', { class: 'chips' }, ...pillars.map((x) => pillarTag(x.navn))) : null],
+          () => brandCard(p), { className: 'brand-sum' }),
+        el('div', { class: 'sum-grid' },
+          editSection('segmenter', 'users', 'Målgrupper og segmenter',
+            el('ul', { class: 'sum-list' }, ...p.kundetyper.map((k) => el('li', {}, el('b', {}, txt(k.navn)), k.beskrivelse ? el('span', { class: 'muted' }, ' · ', txt(k.beskrivelse)) : null))),
+            () => [el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:15px' }, 'Hver kontekst får et budskab pr. segment.'),
+              el('div', { class: 'types' }, ...p.kundetyper.map((k) => el('div', { class: 'type' },
+                el('input', { value: txt(k.navn), 'aria-label': 'Segment', oninput: (e) => { k.navn = e.target.value; } }),
+                el('textarea', { 'aria-label': 'Beskrivelse af segment', oninput: (e) => { k.beskrivelse = e.target.value; } }, txt(k.beskrivelse)))))]),
+          editSection('produkter', 'tag', 'Produkter og ydelser',
+            el('div', { class: 'chips' }, ...p.produkter.map((x) => el('span', { class: 'chip' }, x))),
+            () => [el('div', { class: 'chips' }, ...p.produkter.map((x, i) => el('span', { class: 'chip' }, x, el('button', { type: 'button', 'aria-label': `Fjern ${x}`, onclick: () => { p.produkter.splice(i, 1); render(); } }, '×')))),
+              el('div', { class: 'add-chip' }, addInput, el('button', { type: 'button', class: 'btn small ghost', onclick: addProduct }, 'Tilføj'))]),
+          editSection('maal', 'target', 'Målretning',
+            el('ul', { class: 'sum-list' },
+              el('li', {}, el('b', {}, 'Branche: '), txt(p.branche)),
+              el('li', {}, el('b', {}, 'Købsrejse: '), KOEB_LABEL[p.koebsrejse] || txt(p.koebsrejse)),
+              el('li', {}, el('b', {}, 'Marked: '), txt(p.marked), p.omraade && p.marked !== 'hele landet' ? ` (${p.omraade})` : ''),
+              el('li', {}, el('b', {}, 'Kunder: '), KUNDER_LABEL[p.kunder] || txt(p.kunder))),
+            () => [
+              el('div', { class: 'field-label' }, 'Branche'),
+              el('select', { class: 'input sm', style: 'max-width:420px;margin-bottom:16px', 'aria-label': 'Branche', onchange: (e) => { p.branche = e.target.value; } },
+                ...BRANCHER.map((x) => el('option', { value: x, selected: p.branche === x }, x))),
+              el('div', { class: 'field-label' }, 'Købsrejse og lead time'),
+              el('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'Bestemmer, hvor tidligt kommunikationen skal starte før hver kontekst.'),
+              choiceGroup('Købsrejse', 'koebsrejse', [['spontan', 'Spontant', '0-7 dage før'], ['planlagt', 'Planlagt', '2-6 uger før'], ['arrangement', 'Arrangement', '2-6 måneder før'], ['b2b', 'B2B med budget', '3-12 måneder før']]),
+              el('div', { class: 'field-label', style: 'margin-top:16px' }, 'Geografisk målretning'),
+              choiceGroup('Markedsområde', 'marked', [['lokalt', 'Lokalt'], ['regionalt', 'Regionalt'], ['hele landet', 'Hele landet']]),
+              p.marked !== 'hele landet' ? el('div', { style: 'margin-top:12px;max-width:420px' },
+                el('label', { class: 'field-label', for: 'omraade' }, 'By eller landsdel'),
+                el('input', { id: 'omraade', class: 'input', style: 'height:48px;font-size:16px', value: txt(p.omraade), oninput: (e) => { p.omraade = e.target.value; } })) : null,
+              el('div', { class: 'field-label', style: 'margin-top:16px' }, 'Forretningsmodel'),
+              choiceGroup('Kunder', 'kunder', [['private', 'B2C'], ['virksomheder', 'B2B'], ['begge', 'B2C og B2B']])
+            ]),
+          editSection('tone', 'chat', 'Tone of voice',
+            [el('p', { style: 'margin:0' }, txt(p.tone)), p.toneEksempel ? el('p', { class: 'muted', style: 'font-size:14px;margin:8px 0 0' }, 'Fra websitet: "', p.toneEksempel, '"') : null],
+            () => [el('textarea', { 'aria-label': 'Tone of voice', style: 'min-height:80px', oninput: (e) => { p.tone = e.target.value; } }, txt(p.tone)),
+              p.toneEksempel ? el('p', { class: 'muted', style: 'font-size:14px;margin:10px 0 0' }, 'Eksempel fra websitet: "', p.toneEksempel, '"') : null])
         ),
-        el('section', { class: 'card' },
-          el('h2', { class: 'card-title', style: 'margin:0 0 12px' }, icon('tag', 20, 'ic title-ic'), 'Produkter og ydelser'),
-          el('div', { class: 'chips' }, ...p.produkter.map((x, i) => el('span', { class: 'chip' }, x, el('button', { type: 'button', 'aria-label': `Fjern ${x}`, onclick: () => { p.produkter.splice(i, 1); render(); } }, '×')))),
-          el('div', { class: 'add-chip' }, addInput, el('button', { type: 'button', class: 'btn small ghost', onclick: addProduct }, 'Tilføj'))
-        ),
-        el('section', { class: 'card' },
-          el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('users', 20, 'ic title-ic'), 'Målgrupper og segmenter'),
-          el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:15px' }, 'Hver kontekst får et budskab pr. segment. Klik på teksten for at redigere.'),
-          el('div', { class: 'types' }, ...p.kundetyper.map((k) => el('div', { class: 'type' },
-            el('input', { value: txt(k.navn), 'aria-label': 'Segment', oninput: (e) => { k.navn = e.target.value; } }),
-            el('textarea', { 'aria-label': 'Beskrivelse af segment', oninput: (e) => { k.beskrivelse = e.target.value; } }, txt(k.beskrivelse))
-          )))
-        ),
-        el('section', { class: 'card' },
-          el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('clock', 20, 'ic title-ic'), 'Købsrejse og lead time'),
-          el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:15px' }, 'Bestemmer, hvor tidligt kommunikationen skal starte før hver kontekst.'),
-          choiceGroup('Købsrejse', 'koebsrejse', [['spontan', 'Spontant', '0-7 dage før'], ['planlagt', 'Planlagt', '2-6 uger før'], ['arrangement', 'Arrangement', '2-6 måneder før'], ['b2b', 'B2B med budget', '3-12 måneder før']])
-        ),
-        el('section', { class: 'card' },
-          el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('pin', 20, 'ic title-ic'), 'Geografisk målretning'),
-          el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:15px' }, 'Vejr-triggere, ferieperioder og målretning tilpasses det marked, du vælger.'),
-          choiceGroup('Markedsområde', 'marked', [['lokalt', 'Lokalt'], ['regionalt', 'Regionalt'], ['hele landet', 'Hele landet']]),
-          p.marked !== 'hele landet' ? el('div', { style: 'margin-top:12px;max-width:420px' },
-            el('label', { class: 'field-label', for: 'omraade' }, 'By eller landsdel'),
-            el('input', { id: 'omraade', class: 'input', style: 'height:48px;font-size:16px', value: txt(p.omraade), oninput: (e) => { p.omraade = e.target.value; } })) : null
-        ),
-        el('section', { class: 'card' },
-          el('h2', { class: 'card-title', style: 'margin:0 0 12px' }, icon('briefcase', 20, 'ic title-ic'), 'Forretningsmodel'),
-          choiceGroup('Kunder', 'kunder', [['private', 'B2C'], ['virksomheder', 'B2B'], ['begge', 'B2C og B2B']])
-        )
+        foundOnSite(p)
       ),
-      el('aside', { class: 'side stack' },
-        el('div', { class: 'card' },
-          el('h2', { class: 'card-title', style: 'margin:0 0 8px' }, icon('chat', 20, 'ic title-ic'), 'Tone of voice'),
-          el('textarea', { 'aria-label': 'Tone of voice', style: 'min-height:80px', oninput: (e) => { p.tone = e.target.value; } }, txt(p.tone)),
-          p.toneEksempel ? el('p', { class: 'muted', style: 'font-size:14px;margin:10px 0 0' }, 'Eksempel fra websitet: "', p.toneEksempel, '"') : null
-        ),
+      el('aside', { class: 'side stack sticky-side' },
         el('div', { class: 'dark' },
-          el('div', { class: 'display', style: 'font-size:24px;font-weight:700;margin-bottom:6px' }, 'Klar til din kontekstkalender?'),
-          el('p', { style: 'margin:0 0 16px;color:#C7CCD6;font-size:15px' }, 'Vi udvælger de kontekster, hvor dit brand kan dyrkes, og markerer årets brandmomenter.'),
+          el('div', { class: 'display', style: 'font-size:24px;font-weight:700;margin-bottom:6px' }, 'Ser det rigtigt ud?'),
+          el('p', { style: 'margin:0 0 16px;color:#C7CCD6;font-size:15px' }, 'Så laver vi din kontekstkalender for de næste 12 måneder, styret af dit brand. Det tager 1-2 minutter.'),
           el('button', { class: 'btn', style: 'width:100%;background:#fff;color:#15181D', onclick: go }, 'Generér kontekstkalender →'),
           errorBox()
         ),
@@ -464,7 +597,7 @@ function itemButton(m) {
     type: 'button', class: `m-item t-${m.type}${sel ? ' sel' : ''}${big ? ' big' : ''}${dimmed(m) ? ' dim' : ''}`, 'aria-pressed': String(sel),
     onclick: () => { state.selectedId = m.id; render(); }
   }, el('span', { class: 'm-ic' }, icon(contextIcon(m), 18)), el('span', { class: 'm-txt' },
-    (isNew(m) || big) ? el('span', { class: 'badges' }, big ? el('span', { class: 'bm-badge' }, icon('star', 11), 'Brandmoment') : null, isNew(m) ? el('span', { class: 'new-badge' }, 'Nyt forslag') : null) : null,
+    (isNew(m) || big) ? el('span', { class: 'badges' }, big ? el('span', { class: 'bm-badge', title: 'Brandmoment' }, icon('star', 11), el('span', { class: 'bm-txt' }, 'Brandmoment')) : null, isNew(m) ? el('span', { class: 'new-badge' }, 'Nyt forslag') : null) : null,
     el('b', {}, txt(m.navn)), el('span', {}, txt(m.hvornaar)),
     m.soejle ? pillarTag(m.soejle, 'sm') : null));
 }
@@ -536,7 +669,7 @@ function downloadIcs() {
 }
 
 function weatherGuide() {
-  return el('details', { class: 'guide', open: true },
+  return el('details', { class: 'guide' },
     el('summary', {}, 'Sådan bruger du vejr-triggere i dine kampagner'),
     el('p', {}, 'Vejret ændrer, hvad kunderne har brug for og lyst til, ofte fra den ene dag til den anden. Når budskabet matcher vejret lige nu, opleves det som relevant, uden at du skal bruge kundedata. Det kræver bare, at kreativerne er klar, før vejret skifter.'),
     el('ol', {},
@@ -558,10 +691,15 @@ function weatherActivation(s) {
 
 function creativePicker(makePackage) {
   const n = state.platforms.length;
+  const names = PLATFORMS.filter((x) => state.platforms.includes(x.id)).map((x) => x.navn);
+  const fromSite = arr(state.profile?.signaler?.kanaler).length > 0;
   return el('div', { class: 'picker' },
     el('div', { class: 'label', style: 'margin-top:16px' }, 'Kreativt input til kanaler'),
-    el('p', { class: 'muted', style: 'font-size:14px;margin:0 0 10px' }, 'Få kerneidé, kreative vinkler og copy pr. segment, tilpasset hver kanals formater og tegngrænser. Vælg de kanaler, du bruger.'),
-    el('div', { class: 'checks-grid' }, ...PLATFORMS.map((pl) => el('label', { class: 'check' },
+    !state.channelsOpen ? el('div', { class: 'ch-sum' },
+      el('p', { style: 'margin:0;font-size:14px' }, el('b', {}, n ? names.join(', ') : 'Ingen kanaler valgt')),
+      el('p', { class: 'muted', style: 'margin:2px 0 0;font-size:13px' }, fromSite ? 'Valgt ud fra de kanaler, vi fandt på jeres site.' : 'Et godt udgangspunkt for de fleste.'),
+      el('button', { type: 'button', class: 'linkish', style: 'margin:4px 0 0', onclick: () => { state.channelsOpen = true; render(); } }, 'Skift kanaler')
+    ) : el('div', { class: 'checks-grid' }, ...PLATFORMS.map((pl) => el('label', { class: 'check' },
       el('input', { type: 'checkbox', checked: state.platforms.includes(pl.id), onchange: (e) => {
         state.platforms = e.target.checked ? PLATFORMS.map((x) => x.id).filter((id) => id === pl.id || state.platforms.includes(id)) : state.platforms.filter((id) => id !== pl.id);
         render();
@@ -594,10 +732,10 @@ function renderCalendar() {
     if (!state.platforms.length) return showError(new Error('Vælg mindst én kanal.'));
     const key = `${s.id}|${state.platforms.join(',')}`;
     state.packageKey = key;
-    if (state.packages[key]) { state.typeIdx = 0; return setView('package'); }
+    if (state.packages[key]) { state.typeIdx = 0; state.channelTab = ''; return setView('package'); }
     try {
-      state.packages[key] = await api('package', { profile: p, moment: s, platforms: state.platforms }, `Skriver kreative vinkler og copy til ${state.platforms.length} kanal${state.platforms.length > 1 ? 'er' : ''}…`);
-      state.typeIdx = 0;
+      state.packages[key] = await api('package', { profile: p, moment: s, platforms: state.platforms }, `Laver kreativt input til ${state.platforms.length} kanal${state.platforms.length > 1 ? 'er' : ''}`);
+      state.typeIdx = 0; state.channelTab = '';
       setView('package');
     } catch (err) { showError(err); }
   };
@@ -633,13 +771,14 @@ function renderCalendar() {
     el('div', { class: 'legend' },
       ...[['fast', 'calendar', 'Fast dato'], ['saeson', 'leaf', 'Sæson'], ['kontekst', 'clock', 'Tidsskifte'], ['vejr', 'sun', 'Vejr-trigger'], ['b2b', 'briefcase', 'B2B']]
         .map(([t, ic, label]) => el('span', { class: `legend-item t-${t}` }, icon(ic, 14), label)),
-      el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: state.onlyBrand, onchange: (e) => { state.onlyBrand = e.target.checked; render(); } }), icon('star', 14), 'Fremhæv kun brandmomenter'),
+      el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: state.showDetails, onchange: (e) => { state.showDetails = e.target.checked; render(); } }), icon('list', 14), 'Vis detaljer'),
+      el('label', { class: 'toggle', style: 'margin-left:0' }, el('input', { type: 'checkbox', checked: state.onlyBrand, onchange: (e) => { state.onlyBrand = e.target.checked; render(); } }), icon('star', 14), 'Fremhæv kun brandmomenter'),
       state.pillarFilter ? el('button', { type: 'button', class: 'linkish', style: 'margin:0', onclick: () => { state.pillarFilter = ''; render(); } }, `Ryd filter (${state.pillarFilter}) ×`) : null
     ),
     el('div', { class: 'row' },
       el('div', { class: 'grow' },
         monthly ? el('div', { class: 'card monthly', style: 'padding:12px 16px' }, el('span', { class: 'pill t-fast', style: 'display:inline-flex;gap:6px;align-items:center' }, icon('coin', 14), 'Hver måned'), el('span', {}, el('b', {}, txt(monthly.navn)), ' · ', txt(monthly.budskaber?.[0]?.budskab || monthly.tekstforslag))) : null,
-        el('div', { class: 'months-box' },
+        el('div', { class: `months-box${state.showDetails ? '' : ' compact'}` },
           el('div', { class: 'months' }, ...cols.map((c) => el('div', { class: 'month' },
             el('h3', { class: `season-${SEASON(c.idx % 12)[0]}` }, el('span', {}, MONTHS[c.idx % 12], c.idx % 12 === 0 || c.idx === base ? ` ${Math.floor(c.idx / 12)}` : ''), c.idx === base ? el('span', { class: 'now' }, 'Nu') : el('span', { class: 'season-label' }, SEASON(c.idx % 12)[1])),
             c.items.length ? null : el('span', { class: 'empty' }, '–'),
@@ -648,12 +787,12 @@ function renderCalendar() {
         ),
         weather.length ? secHead(state._sec.vejr, 'sec-vejr', 'Vejr-triggere', 'Ingen fast dato. Aktiveres, når vejret ændrer sig i dit marked.') : null,
         weather.length ? el('div', { class: 'card weather', style: 'margin-top:0' },
-          el('div', { class: 'weather-list' }, ...weather.map(itemButton)),
+          el('div', { class: `weather-list${state.showDetails ? '' : ' compact'}` }, ...weather.map(itemButton)),
           weatherGuide()
         ) : null,
         undated.length ? secHead(state._sec.perioder, 'sec-perioder', 'Perioder og nye forslag', 'Kontekster uden fast dato og nye kontekster foreslået af AI.') : null,
         undated.length ? el('div', { class: 'card' },
-          el('div', { class: 'weather-list undated', style: 'margin-top:0' }, ...undated.map(itemButton))
+          el('div', { class: `weather-list undated${state.showDetails ? '' : ' compact'}`, style: 'margin-top:0' }, ...undated.map(itemButton))
         ) : null,
         secHead(state._sec.mangler, 'sec-mangler', 'Mangler der en kontekst?', 'Hjælp med at gøre biblioteket bedre for alle.'),
         suggestForm()
@@ -662,24 +801,29 @@ function renderCalendar() {
         el('div', { class: `detail-head t-${s.type}` }, icon(contextIcon(s), 32, 'ic detail-ic'),
           el('div', {}, el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px' }, el('span', { class: 'pill on-tint' }, TYPE_NAMES[s.type] || s.type), el('span', { class: 'pill on-tint' }, txt(s.geografi))),
             el('h2', {}, txt(s.navn)))),
-        el('p', { class: 'muted' }, txt(s.hvornaar)),
-        (s.soejle || s.prioritet) ? el('div', { class: 'brand-role' },
-          s.soejle ? el('div', {}, el('div', { class: 'label', style: 'margin:0 0 6px' }, 'Dyrker brandsøjlen'), pillarTag(s.soejle)) : null,
-          el('p', {}, isBrandMoment(s) ? [el('b', {}, 'Brandmoment. '), 'En af årets store indsatser: Saml budget og kreativ kraft her.'] : [el('b', {}, 'Taktisk aktivering. '), 'Mindre indsats, der holder den røde tråd mellem brandmomenterne.'])
-        ) : null,
-        isNew(s) ? el('div', { class: 'tip blue' }, el('b', {}, 'Ny kontekst foreslået af AI'), el('p', {}, 'Den står ikke i biblioteket endnu. Synes du, den er relevant, så giv den tommel op. Så kommer den i betragtning til biblioteket.')) : null,
-        el('div', { class: 'label' }, 'Er konteksten relevant for din forretning?'),
-        voteButtons(`k:${s.id}`, (dir) => sendFeedback({ type: 'stem-kontekst', id: s.id, vote: dir, kontekst: isNew(s) ? { navn: s.navn, type: s.type, tidspunkt: s.hvornaar, geografi: /hele landet/i.test(txt(s.geografi)) ? 'national' : 'regional', relevans: s.behov } : null })),
-        el('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 14px' }, PRIVACY_NOTE),
-        el('div', { class: 'timebox' }, el('div', {}, el('b', {}, 'Kampagnestart: '), txt(s.start))),
+        el('p', { class: 'muted', style: 'margin:0 0 10px' }, txt(s.hvornaar)),
+        (s.soejle || s.prioritet) ? el('div', { class: 'role-line' },
+          isBrandMoment(s) ? el('span', { class: 'bm-badge' }, icon('star', 11), el('span', { class: 'bm-txt' }, 'Brandmoment')) : el('span', { class: 'pill' }, 'Taktisk'),
+          s.soejle ? pillarTag(s.soejle) : null) : null,
+        isNew(s) ? el('div', { class: 'tip blue' }, el('b', {}, 'Ny kontekst foreslået af AI'), el('p', {}, 'Den står ikke i biblioteket endnu. Synes du, den er relevant, så giv den tommel op nedenfor.')) : null,
         el('div', { class: 'label' }, 'Kundeindsigt'), el('p', {}, txt(s.behov)),
-        arr(s.produkter).length ? [el('div', { class: 'label' }, 'Relevante produkter'), el('p', {}, arr(s.produkter).join(', '))] : null,
-        el('div', { class: 'label' }, 'Budskab pr. segment'),
-        el('div', { style: 'margin:0 0 14px;display:flex;flex-direction:column;gap:6px' }, ...arr(s.budskaber).map((b) => el('div', {}, el('b', {}, txt(b.kundetype), ': '), txt(b.budskab)))),
-        el('div', { class: 'label' }, 'Anbefalede kanaler'), el('p', {}, arr(s.kanaler).join(', ')),
-        s.type === 'vejr' ? weatherActivation(s) : null,
         el('div', { class: 'dark', style: 'padding:18px' }, el('div', { class: 'eyebrow' }, 'Headline-forslag'), el('div', { class: 'quote' }, txt(s.tekstforslag))),
         s.skaevVinkel ? el('div', { class: 'wild' }, el('div', { class: 'wild-head' }, icon('rocket', 16), 'Skæv vinkel'), el('p', {}, txt(s.skaevVinkel))) : null,
+        el('button', { type: 'button', class: 'more-btn', 'aria-expanded': String(state.moreOpen), onclick: () => { state.moreOpen = !state.moreOpen; render(); } },
+          el('span', {}, state.moreOpen ? 'Færre detaljer' : 'Flere detaljer'), el('small', {}, state.moreOpen ? '' : 'Kampagnestart, budskab pr. segment, produkter, kanaler'), el('i', { class: state.moreOpen ? 'up' : '' })),
+        state.moreOpen ? el('div', { class: 'more' },
+          el('div', { class: 'timebox' }, el('div', {}, el('b', {}, 'Kampagnestart: '), txt(s.start))),
+          (s.soejle || s.prioritet) ? el('p', { style: 'font-size:14px' }, isBrandMoment(s) ? [el('b', {}, 'Brandmoment. '), 'En af årets store indsatser: Saml budget og kreativ kraft her.'] : [el('b', {}, 'Taktisk aktivering. '), 'Mindre indsats, der holder den røde tråd mellem brandmomenterne.']) : null,
+          el('div', { class: 'label' }, 'Budskab pr. segment'),
+          el('div', { style: 'margin:0 0 14px;display:flex;flex-direction:column;gap:6px' }, ...arr(s.budskaber).map((b) => el('div', {}, el('b', {}, txt(b.kundetype), ': '), txt(b.budskab)))),
+          arr(s.produkter).length ? [el('div', { class: 'label' }, 'Relevante produkter'), el('p', {}, arr(s.produkter).join(', '))] : null,
+          el('div', { class: 'label' }, 'Anbefalede kanaler'), el('p', {}, arr(s.kanaler).join(', ')),
+          s.type === 'vejr' ? weatherActivation(s) : null
+        ) : null,
+        el('div', { class: 'vote-row' },
+          el('span', {}, 'Relevant for jer?'),
+          voteButtons(`k:${s.id}`, (dir) => sendFeedback({ type: 'stem-kontekst', id: s.id, vote: dir, kontekst: isNew(s) ? { navn: s.navn, type: s.type, tidspunkt: s.hvornaar, geografi: /hele landet/i.test(txt(s.geografi)) ? 'national' : 'regional', relevans: s.behov } : null }))),
+        el('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, PRIVACY_NOTE),
         creativePicker(makePackage),
         errorBox()
       ) : null
@@ -799,14 +943,32 @@ function renderPackage() {
       el('b', { style: 'font-size:14px;margin-right:4px' }, 'Copy til segment'),
       ...types.map((t, i) => el('button', { class: 'tab', role: 'tab', 'aria-selected': String(i === state.typeIdx), onclick: () => { state.typeIdx = i; render(); } }, txt(t.kundetype)))
     ) : el('div', { style: 'height:24px' }),
-    el('div', { class: 'platforms' },
-      k.meta && platform('Meta feed', 'Facebook og Instagram', field('Primær tekst', k.meta?.primaer, 125), field('Overskrift', k.meta?.overskrift, 40), field('Knap', k.meta?.knap), direction('Kreativ retning', k.meta?.retning)),
-      k.stories && platform('Stories og Reels', 'Instagram og Facebook · 9:16', field('Hook, første 2 sekunder', k.stories?.hook, 40), list('Tekst på skærmen', k.stories?.skaerm), direction('Kreativ retning', k.stories?.retning)),
-      k.google && platform('Google Søgning', 'Responsiv søgeannonce', list('Overskrifter', k.google?.overskrifter, 30), list('Beskrivelser', k.google?.beskrivelser, 90), direction('Søgeord at byde på', arr(k.google?.soegeord).join(', '))),
-      k.display && platform('Display', 'Responsive bannere', field('Kort overskrift', k.display?.kort, 30), field('Lang overskrift', k.display?.lang, 90), field('Beskrivelse', k.display?.beskrivelse, 90), direction('Kreativ retning', k.display?.retning)),
-      k.snapchat && platform('Snapchat', 'Snap Ads · 9:16', field('Overskrift', k.snapchat?.overskrift, 34), direction('Kreativ retning', k.snapchat?.retning)),
-      k.nyhedsbrev && platform('Nyhedsbrev', `Udsendes: ${txt(s.start)}`, field('Emnelinje', k.nyhedsbrev?.emne, 50), field('Preheader', k.nyhedsbrev?.preheader, 90), direction('Indholdsidé', k.nyhedsbrev?.ide))
-    ),
+    (() => {
+      const cards = [
+      ['meta', k.meta && platform('Meta feed', 'Facebook og Instagram', field('Primær tekst', k.meta?.primaer, 125), field('Overskrift', k.meta?.overskrift, 40), field('Knap', k.meta?.knap), direction('Kreativ retning', k.meta?.retning))],
+      ['stories', k.stories && platform('Stories og Reels', 'Instagram og Facebook · 9:16', field('Hook, første 2 sekunder', k.stories?.hook, 40), list('Tekst på skærmen', k.stories?.skaerm), direction('Kreativ retning', k.stories?.retning))],
+      ['google', k.google && platform('Google Søgning', 'Responsiv søgeannonce', list('Overskrifter', k.google?.overskrifter, 30), list('Beskrivelser', k.google?.beskrivelser, 90), direction('Søgeord at byde på', arr(k.google?.soegeord).join(', ')))],
+      ['display', k.display && platform('Display', 'Responsive bannere', field('Kort overskrift', k.display?.kort, 30), field('Lang overskrift', k.display?.lang, 90), field('Beskrivelse', k.display?.beskrivelse, 90), direction('Kreativ retning', k.display?.retning))],
+      ['snapchat', k.snapchat && platform('Snapchat', 'Snap Ads · 9:16', field('Overskrift', k.snapchat?.overskrift, 34), direction('Kreativ retning', k.snapchat?.retning))],
+      ['nyhedsbrev', k.nyhedsbrev && platform('Nyhedsbrev', `Udsendes: ${txt(s.start)}`, field('Emnelinje', k.nyhedsbrev?.emne, 50), field('Preheader', k.nyhedsbrev?.preheader, 90), direction('Indholdsidé', k.nyhedsbrev?.ide))]
+      ].filter(([id, node]) => node);
+      if (!cards.length) return null;
+      const focus = arr(pkg.kanalfokus?.kanaler).join(' ').toLowerCase();
+      const ids = cards.map(([id]) => id);
+      if (state.channelTab !== 'alle' && !ids.includes(state.channelTab)) {
+        state.channelTab = ids.find((id) => focus.includes((PLATFORMS.find((x) => x.id === id)?.navn || '').toLowerCase().split(' ')[0])) || ids[0];
+      }
+      const shown = state.channelTab === 'alle' ? cards : cards.filter(([id]) => id === state.channelTab);
+      return [
+        cards.length > 1 ? el('div', { class: 'ch-tabs', role: 'tablist', 'aria-label': 'Kanal' },
+          ...cards.map(([id]) => {
+            const pl = PLATFORMS.find((x) => x.id === id) || { navn: id, ic: 'feed' };
+            return el('button', { type: 'button', role: 'tab', class: 'ch-tab', 'aria-selected': String(state.channelTab === id), onclick: () => { state.channelTab = id; render(); } }, icon(pl.ic, 16), pl.navn);
+          }),
+          el('button', { type: 'button', role: 'tab', class: 'ch-tab all', 'aria-selected': String(state.channelTab === 'alle'), onclick: () => { state.channelTab = 'alle'; render(); } }, 'Vis alle')) : null,
+        el('div', { class: `platforms${shown.length === 1 ? ' single' : ''}` }, ...shown.map(([, node]) => node))
+      ];
+    })(),
     el('div', { class: 'card', style: 'margin-top:24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap' },
       el('div', {}, el('b', {}, 'Var det kreative input brugbart?'), el('p', { class: 'muted', style: 'margin:2px 0 0;font-size:13px' }, PRIVACY_NOTE)),
       voteButtons(`i:${state.packageKey}`, (dir) => sendFeedback({ type: 'stem-input', vote: dir, kontekst: s.navn, kernebudskab: pkg.kernebudskab, vinkler: arr(pkg.vinkler).map((v) => txt(v.navn)) }), ['Brugbart', 'Ikke brugbart'])
