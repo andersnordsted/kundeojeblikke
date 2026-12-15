@@ -334,9 +334,15 @@ function renderStart() {
   return el('div', {},
     el('section', { class: 'hero wrap' },
       el('div', { class: 'hero-text' },
-        el('div', { class: 'badge' }, 'Gratis idéværktøj til marketing- og contentteams'),
+        el('div', { class: 'badge' }, 'Gratis inspirationsværktøj til marketingfolk'),
         el('h1', {}, 'Ram kunden, når det betyder noget.'),
-        el('p', { class: 'lead' }, 'Få en kontekstkalender for de næste 12 måneder. Den kobler danske kontekster, fra lønningsdag til første frost, til dit brand, dine produkter og segmenter. Du får idéer, kreative vinkler, også de skæve, og copy-udkast til de kanaler, du bruger. Brug det som afsæt for årsplanen eller næste brainstorm.'),
+        el('p', { class: 'lead' }, 'Kontekstkalenderen kobler dit brand med de danske øjeblikke, der betyder noget for dine kunder. Indtast dit website, og få et år med idéer: hvornår I skal være til stede, hvad I skal sige, og hvordan det lyder i hver kanal.'),
+        el('div', { class: 'formula', 'aria-label': 'Brand plus kontekst giver marketing' },
+          el('div', { class: 'f-item f-brand' }, icon('pillars', 18), el('span', {}, el('b', {}, 'Brand'), el('small', {}, 'Hvem I er'))),
+          el('span', { class: 'f-op', 'aria-hidden': 'true' }, '+'),
+          el('div', { class: 'f-item f-ctx' }, icon('calendar', 18), el('span', {}, el('b', {}, 'Kontekst'), el('small', {}, 'Hvornår det er relevant'))),
+          el('span', { class: 'f-op', 'aria-hidden': 'true' }, '='),
+          el('div', { class: 'f-item f-mkt' }, icon('bulb', 18), el('span', {}, el('b', {}, 'Marketing'), el('small', {}, 'Idéer og copy pr. kanal')))),
         el('form', { onsubmit: submit, class: 'hero-form' },
           state.useDescription
             ? el('div', {}, el('label', { class: 'field-label', for: 'desc' }, 'Beskriv forretningen, produkterne og målgruppen'), desc, el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn big', type: 'submit' }, 'Analysér forretningen →')))
@@ -353,27 +359,27 @@ function renderStart() {
     el('section', { class: 'band' },
       el('div', { class: 'wrap' },
         el('div', { class: 'eyebrow-dark' }, 'Det får du'),
-        el('h2', { class: 'section-title' }, 'Fra kontekst til kampagne, samlet ét sted'),
+        el('h2', { class: 'section-title' }, 'Brand, kontekst og marketing. Koblet sammen.'),
         el('div', { class: 'features' },
-          feature('calendar', 't-fast', 'Kontekstkalender styret af dit brand', 'Danske kontekster koblet til dine brandsøjler, med 4-6 brandmomenter at samle indsatsen om, kampagnestart og budskab pr. segment.'),
-          feature('thermo', 't-vejr', 'Vejr-triggere', 'Kontekster, der aktiveres af vejret i dit marked, med guide til, hvordan du gør kreativerne klar og slår dem til.'),
-          feature('bulb', 't-kontekst', 'Kreativt input til kanaler', 'Kerneidé, kreative vinkler og copy til Meta, Google, Snapchat, display og nyhedsbrev, inden for kanalernes tegngrænser.')
+          feature('pillars', 't-fast', 'Dit brand som rød tråd', 'Vi finder brandløfte og brandsøjler på dit website. De styrer, hvilke kontekster du får, og hvordan du taler.'),
+          feature('calendar', 't-saeson', 'Et år med kontekster', 'Faste datoer, sæsoner, tidsskift og vejr-triggere, udvalgt til din forretning, med årets brandmomenter markeret.'),
+          feature('bulb', 't-kontekst', 'Idéer til hver kanal', 'Kerneidé, skæve vinkler og copy-udkast til Meta, Google, Snapchat, display og nyhedsbrev. Klar til briefen eller brainstormen.')
         )
       )
     ),
     el('section', { class: 'wrap steps-section' },
       el('div', { class: 'eyebrow-dark' }, 'Sådan virker det'),
       el('div', { class: 'steps-row' },
-        ...[['Indtast dit website', 'Vi analyserer produkter, målgrupper og tone of voice.', 'search'],
-          ['Tilpas brand-DNA, målretning og segmentering', 'Justér brandløfte og brandsøjler, segmenter, købsrejse og geografi, så brandet bliver den røde tråd.', 'users'],
-          ['Få din kontekstkalender', 'Relevante kontekster med kampagnestart, budskab pr. segment og kreativt input til de kanaler, du vælger.', 'calendar']]
+        ...[['Indtast dit website', 'Vi læser forsiden og finder brand, produkter, målgrupper, tone og kanaler.', 'search'],
+          ['Tjek brand og målretning', 'Ser analysen rigtig ud, går du direkte videre. Ellers retter du den på et øjeblik.', 'users'],
+          ['Få et år med idéer', 'Kontekstkalender med brandmomenter, skæve vinkler og kreativt input til de kanaler, du vælger.', 'calendar']]
           .map(([h, p, ic], i) => el('div', { class: 'step-card' }, el('div', { class: 'step-top' }, el('span', { class: 'num' }, i + 1), icon(ic, 22, 'ic muted-ic')), el('h3', {}, h), el('p', {}, p)))
       )
     ),
     el('section', { class: 'dark', style: 'border-radius:0' },
       el('div', { class: 'wrap', style: 'padding-top:56px;padding-bottom:56px;display:flex;flex-wrap:wrap;gap:32px;align-items:center' },
-        el('h2', { style: 'flex:1 1 420px;margin:0;font-size:36px;line-height:1.1' }, 'Kontekstrelevante budskaber året rundt'),
-        el('p', { style: 'flex:1 1 420px;margin:0;font-size:18px;color:#C7CCD6' }, 'Tidspunkt, sted, sæson og vejr er kontekstdata, som alle virksomheder har adgang til. Brugt rigtigt giver de budskaber, der føles relevante for kunden lige nu, uden en eneste kundeliste.')
+        el('h2', { style: 'flex:1 1 420px;margin:0;font-size:36px;line-height:1.1' }, 'Relevans kræver ikke kundedata'),
+        el('p', { style: 'flex:1 1 420px;margin:0;font-size:18px;color:#C7CCD6' }, 'Tidspunkt, sted, sæson og vejr er kontekstdata, som alle har adgang til. Kobl dem til dit brand, og du får budskaber, der føles relevante for kunden lige nu, og som bygger brandet over tid.')
       )
     )
   );

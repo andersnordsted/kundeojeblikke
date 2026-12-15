@@ -348,3 +348,14 @@ select.input{appearance:auto}
 .privacy-line{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--muted);margin:10px 0 0;max-width:560px}
 .privacy-line svg{color:var(--green);flex-shrink:0;margin-top:2px}
 .privacy-line a{color:var(--blue)}
+/* ---------- Formel på forsiden ---------- */
+.formula{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.f-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.f-item span{display:flex;flex-direction:column;line-height:1.2}
+.f-item b{font-size:15px}
+.f-item small{font-size:12px;color:var(--muted)}
+.f-item svg{flex-shrink:0}
+.f-brand svg{color:var(--p1)}.f-ctx svg{color:var(--blue)}.f-mkt svg{color:#B45309}
+.f-mkt{background:var(--ink);border-color:var(--ink)}.f-mkt b{color:#fff}.f-mkt small{color:#A9B0BD}.f-mkt svg{color:#FCD34D}
+.f-op{font-weight:700;font-size:20px;color:var(--muted);padding:0 2px}
+@media (max-width:640px){.formula{gap:4px;flex-wrap:nowrap}.f-item{padding:8px 9px;gap:6px}.f-item small{display:none}.f-op{font-size:15px;padding:0}}
