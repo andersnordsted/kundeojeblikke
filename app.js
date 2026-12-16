@@ -40,12 +40,13 @@ function setView(view) {
 }
 
 // Forventet ventetid pr. trin i sekunder. Justeres løbende ud fra de faktiske tider i browseren.
-const EXPECTED = { profile: 32, calendar: 85, package: 20, page: 30, landing: 22, brief: 30, competitors: 25 };
+const EXPECTED = { personalize: 22, profile: 32, calendar: 85, package: 20, page: 30, landing: 22, brief: 30, competitors: 25 };
 const PHASES = {
   profile: ['Henter websitet…', 'Læser udvalgte undersider…', 'Læser brand, produkter og tone of voice…', 'Finder kanaler og argumenter på sitet…', 'Tjekker forsiden mod konteksten lige nu…', 'Samler profilen…'],
   calendar: ['Finder danske kontekster de næste 12 måneder…', 'Kobler konteksterne til brandsøjlerne…', 'Beregner kampagnestart ud fra købsrejsen…', 'Skriver budskaber pr. segment…', 'Finder skæve vinkler…', 'Samler kalenderen…'],
   brief: ['Samler indsigt og kerneidé…', 'Formulerer mål og KPI\'er…', 'Lægger tidsplan ud fra kampagnestart…', 'Skriver kanalernes roller…'],
   page: ['Henter siden…', 'Læser sidens budskaber og struktur…', 'Matcher siden med kontekstkalenderen…', 'Formulerer konkrete ændringer…', 'Laver før og efter…'],
+  personalize: ['Finder jeres signaler…', 'Bygger regler pr. segment…', 'Planlægger kontrolgruppe…'],
   competitors: ['Læser konkurrenternes websites…', 'Sammenligner budskaber…', 'Finder jeres ledige pladser…'],
   landing: ['Skitserer landingssiden…', 'Vælger produkter og argumenter…', 'Skriver hero og SEO…'],
   package: ['Formulerer kerneidéen…', 'Finder skæve idéer…', 'Tilpasser copy til hver kanal…', 'Tjekker tegngrænser…']
@@ -514,12 +515,14 @@ function foundOnSite(p) {
   const ads = arr(sig.annoncering);
   const args = arr(p.argumenter);
   const temaer = arr(p.indholdstemaer);
-  if (!kanaler.length && !ads.length && !args.length && !temaer.length) return null;
+  const data = arr(sig.data);
+  if (!kanaler.length && !ads.length && !args.length && !temaer.length && !data.length) return null;
   return el('section', { class: 'card found' },
     el('h2', { class: 'card-title', style: 'margin:0 0 4px' }, icon('search', 20, 'ic title-ic'), 'Fundet på sitet'),
     el('p', { class: 'muted', style: 'margin:0 0 14px;font-size:14px' }, 'Bruges til at foreslå kanaler og gøre budskaberne konkrete.'),
     kanaler.length ? [el('div', { class: 'label' }, 'Kanaler I allerede har'), el('div', { class: 'chips', style: 'margin-bottom:12px' }, ...kanaler.map((k) => el('span', { class: 'chip', title: k.kilde }, icon('check', 13), txt(k.navn))))] : null,
     ads.length ? [el('div', { class: 'label' }, 'Annoncering, der ser ud til at være i brug'), el('div', { class: 'chips', style: 'margin-bottom:12px' }, ...ads.map((a) => el('span', { class: 'chip soft' }, txt(a))))] : null,
+    data.length ? [el('div', { class: 'label' }, 'Datakilder, I kan aktivere'), el('div', { class: 'chips', style: 'margin-bottom:12px' }, ...data.map((d) => el('span', { class: 'pill data' }, icon('check', 12), txt(d.navn))))] : null,
     temaer.length ? [el('div', { class: 'label' }, 'Temaer, I allerede skriver om'), el('div', { class: 'chips', style: 'margin-bottom:12px' }, ...temaer.map((t) => el('span', { class: 'chip soft' }, txt(t))))] : null,
     args.length ? [el('div', { class: 'label' }, 'Argumenter, copyen kan bruge'), el('ul', { class: 'carriers' }, ...args.map((a) => el('li', {}, icon('check', 16), el('span', {}, txt(a)))))] : null,
     sig.tagManager && !ads.length ? el('p', { class: 'muted', style: 'font-size:13px;margin:10px 0 0' }, 'Sitet bruger Google Tag Manager, så annonceringspixels kan være skjult for analysen.') : null
@@ -2133,6 +2136,104 @@ function socialResult(pkg, id, seg, m) {
     card || el('p', { class: 'muted' }, 'Ingen copy til denne kanal.'));
 }
 
+// ---------- Personalisering ----------
+
+const VALUE_LABEL = { hoej: 'Høj værdi', mellem: 'Mellem værdi', lav: 'Lav værdi' };
+
+async function runPersonalization(r, m) {
+  try {
+    const res = await api('personalize', {
+      profile: state.profile,
+      moment: { ...m, funnel: r.funnel },
+      pakke: { kernebudskab: r.pkg?.kernebudskab, kundetyper: arr(r.pkg?.kundetyper).map((k) => txt(k.kundetype)) },
+      kanaler: r.channels.map((id) => CHANNELS.find((x) => x.id === id)?.navn).filter(Boolean)
+    }, 'Laver personaliseringsplan');
+    const f = arr(res.fundet).join(' ').toLowerCase();
+    const has = (k) => {
+      const kilde = txt(k.kilde).toLowerCase();
+      if (!k.kraeverLogin) return true;
+      if (/login|konto/.test(f)) return true;
+      return (/mail|nyhedsbrev/.test(kilde) && /nyhedsbrev|mailsystem/.test(f)) || (/webshop|køb|ordre/.test(kilde) && /onlinekøb/.test(f))
+        || (/booking/.test(kilde) && /booking/.test(f)) || (/klub|loyal|medlem/.test(kilde) && /kundeklub/.test(f)) || (/app/.test(kilde) && /\bapp\b/.test(f));
+    };
+    r.pers = res;
+    r.persHas = Object.fromEntries(arr(res.signaler).map((x) => [x.id, has(x)]));
+    track('personalisering');
+    render();
+  } catch (err) { showError(err); }
+}
+
+function persRulesCsv(r, m) {
+  const q = (v) => `"${txt(v).replace(/"/g, '""')}"`;
+  const sig = Object.fromEntries(arr(r.pers.signaler).map((x) => [x.id, x]));
+  const rows = [['Prioritet', 'Segment', 'Hvis', 'Når', 'Budskab', 'Kanal', 'Signal', 'Kilde', 'Aktiv'],
+    ...arr(r.pers.regler).map((x, i) => [i + 1, x.segment, x.hvis, x.naar, x.budskab, x.kanal, sig[x.signalId]?.navn || '', sig[x.signalId]?.kilde || '', !x.signalId || r.persHas[x.signalId] ? 'Ja' : 'Nej'])];
+  downloadFile(`personalisering-${m.id}.csv`, '\ufeff' + rows.map((row) => row.map(q).join(';')).join('\r\n'), 'text/csv');
+}
+
+function personalizationView(r, m) {
+  const p = r.pers;
+  const fundet = arr(state.profile?.signaler?.data).map((x) => txt(x.navn));
+  const intro = el('section', { class: 'card pers-intro' },
+    el('div', { class: 'step-eyebrow' }, 'Personalisering'),
+    el('h2', { style: 'margin:2px 0 6px' }, 'Samme kampagne. Den rigtige version til hver kunde.'),
+    el('p', { class: 'muted', style: 'margin:0 0 14px' }, 'Planen viser, hvilke af jeres egne kundedata og kontekstsignaler der kan aktiveres, som hvis/så-regler, I kan sætte op i jeres mailsystem, CDP eller annonceplatform. Værktøjet ser og gemmer aldrig jeres data.'),
+    el('div', { class: 'label', style: 'margin:0 0 6px' }, 'Fundet på jeres website'),
+    fundet.length ? el('div', { class: 'chips' }, ...fundet.map((x) => el('span', { class: 'pill data' }, icon('check', 12), x)))
+      : el('p', { class: 'muted', style: 'margin:0;font-size:14px' }, 'Vi fandt ingen login, app eller kundeklub på forsiden. Planen viser derfor også, hvad I kan gøre uden kendte kunder.'));
+  if (!p) return el('div', { class: 'stack' }, intro,
+    el('section', { class: 'card', style: 'text-align:center;padding:32px' },
+      el('button', { class: 'btn big', onclick: () => runPersonalization(r, m) }, 'Lav personaliseringsplan ', icon('arrow', 18)),
+      el('p', { class: 'muted', style: 'margin:10px 0 0;font-size:13px' }, 'Tager cirka 20 sekunder. Bygger på kampagnens kerneidé, segmenter, mål og kanaler.')));
+
+  const sig = Object.fromEntries(arr(p.signaler).map((x) => [x.id, x]));
+  const active = (x) => !x.signalId || !sig[x.signalId] || r.persHas[x.signalId];
+  const copy = async () => {
+    const t = arr(p.regler).map((x, i) => `${i + 1}. ${txt(x.segment)}: HVIS ${txt(x.hvis)} OG ${txt(x.naar)} SÅ "${txt(x.budskab)}" i ${txt(x.kanal)}`).join('\n')
+      + `\n\nKontrolgruppe: ${txt(p.kontrolgruppe?.andel)}. ${txt(p.kontrolgruppe?.hvordan)} KPI: ${txt(p.kontrolgruppe?.kpi)}`;
+    try { await navigator.clipboard.writeText(`${m.navn}: personaliseringsplan\n\n${t}`); alert('Reglerne er kopieret.'); } catch { alert('Kopiering blev blokeret af browseren.'); }
+  };
+  return el('div', { class: 'stack' }, intro,
+    el('section', { class: 'card' },
+      el('h3', { class: 'card-title', style: 'margin:0 0 4px;font-size:18px' }, icon('list', 18, 'ic title-ic'), 'Jeres signaler'),
+      el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:14px' }, 'Fjern fluebenet ved det, I ikke har. Reglerne nedenfor tilpasser sig.'),
+      el('div', { class: 'sig-list' }, ...arr(p.signaler).map((x) => el('label', { class: `sig${r.persHas[x.id] ? ' on' : ''}` },
+        el('input', { type: 'checkbox', checked: !!r.persHas[x.id], onchange: (e) => { r.persHas[x.id] = e.target.checked; render(); } }),
+        el('span', {}, el('b', {}, txt(x.navn)), el('small', {}, `${txt(x.kilde)}${x.kraeverLogin ? ' · kræver kendt kunde' : ''}`), el('span', { class: 'sig-brug' }, txt(x.brug))))))),
+    el('section', { class: 'card' },
+      el('div', { class: 'pers-head' },
+        el('h3', { class: 'card-title', style: 'margin:0;font-size:18px' }, icon('target', 18, 'ic title-ic'), 'Regler i prioriteret rækkefølge'),
+        el('div', { style: 'display:flex;gap:8px' }, el('button', { class: 'btn ghost small', onclick: () => persRulesCsv(r, m) }, icon('download', 15), 'CSV'), el('button', { class: 'btn ghost small', onclick: copy }, 'Kopiér'))),
+      el('p', { class: 'muted', style: 'margin:4px 0 14px;font-size:14px' }, 'Kunden får den første regel, der passer. Den sidste er standardvisningen til alle andre.'),
+      el('ol', { class: 'rules' }, ...arr(p.regler).map((x, i) => {
+        const on = active(x);
+        return el('li', { class: `rule${on ? '' : ' off'}${!x.signalId ? ' fallback' : ''}` },
+          el('span', { class: 'rule-n' }, String(i + 1)),
+          el('div', { class: 'rule-body' },
+            el('div', { class: 'rule-top' }, el('b', {}, txt(x.segment)), x.vaerdi && x.signalId ? el('span', { class: `val v-${x.vaerdi}` }, VALUE_LABEL[x.vaerdi]) : null, el('span', { class: 'pill' }, txt(x.kanal))),
+            el('div', { class: 'rule-logic' },
+              el('span', {}, el('em', {}, 'Hvis '), txt(x.hvis)),
+              x.naar ? el('span', {}, el('em', {}, 'Når '), txt(x.naar)) : null),
+            el('div', { class: 'rule-msg' }, el('em', {}, 'Så vis '), `"${txt(x.budskab)}"`),
+            on ? null : el('p', { class: 'rule-need' }, `Kræver: ${txt(sig[x.signalId]?.navn)}. Indtil da får segmentet standardvisningen.`)));
+      }))),
+    arr(p.udenData).length ? el('section', { class: 'card' },
+      el('h3', { class: 'card-title', style: 'margin:0 0 4px;font-size:18px' }, icon('sun', 18, 'ic title-ic'), 'Personalisering uden kundedata'),
+      el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:14px' }, 'Virker for alle besøgende, også dem I ikke kender.'),
+      el('ul', { class: 'carriers' }, ...arr(p.udenData).map((x) => el('li', {}, icon('sparkle', 15), el('span', {}, el('b', {}, txt(x.signal) + ': '), txt(x.ide)))))) : null,
+    el('div', { class: 'pers-grid' },
+      el('section', { class: 'card ctrl' },
+        el('h3', { class: 'card-title', style: 'margin:0 0 8px;font-size:18px' }, icon('chart', 18, 'ic title-ic'), 'Bevis effekten'),
+        el('div', { class: 'ctrl-n' }, txt(p.kontrolgruppe?.andel)), el('div', { class: 'muted', style: 'font-size:13px;margin-bottom:8px' }, 'i kontrolgruppe'),
+        el('p', { style: 'margin:0 0 8px' }, txt(p.kontrolgruppe?.hvordan)),
+        el('p', { style: 'margin:0;font-size:14px' }, el('b', {}, 'Sammenlign: '), txt(p.kontrolgruppe?.kpi)),
+        el('p', { class: 'muted', style: 'margin:10px 0 0;font-size:13px' }, 'Registrér resultatet under Mål og del, så beregner værktøjet, om forskellen er statistisk sikker.')),
+      arr(p.privatliv).length ? el('section', { class: 'card' },
+        el('h3', { class: 'card-title', style: 'margin:0 0 8px;font-size:18px' }, icon('check', 18, 'ic title-ic'), 'Hensyn til kunden'),
+        el('ul', { class: 'carriers' }, ...arr(p.privatliv).map((x) => el('li', {}, icon('check', 15), el('span', {}, txt(x)))))) : null),
+    el('button', { class: 'linkish', style: 'margin:0', onclick: () => { r.pers = null; runPersonalization(r, m); } }, 'Lav en ny plan'));
+}
+
 function renderCampaign() {
   const c = state.campaign;
   const m = campaignMoment();
@@ -2171,7 +2272,7 @@ function renderCampaign() {
   const ids = r.channels.filter((id) => id === 'website' || (pkg && arr(pkg.kundetyper).some((k) => k[id])));
   const focus = arr(pkg?.kanalfokus?.kanaler).join(' ').toLowerCase();
   const isFocus = (id) => { const nm = (CHANNELS.find((x) => x.id === id)?.navn || '').toLowerCase(); return focus && (focus.includes(nm) || focus.includes(nm.split(' ')[0])); };
-  if (!ids.includes(c.tab)) c.tab = ids.find(isFocus) || ids[0];
+  if (!ids.includes(c.tab) && c.tab !== 'personalisering') c.tab = ids.find(isFocus) || ids[0];
   const copyAll = async () => {
     const parts = [];
     if (pkg) parts.push(packageRows(pkg).filter(([, , v]) => txt(v)).map(([a, b, v]) => `${a}${b ? ' · ' + b : ''}: ${v}`).join('\n'));
@@ -2209,10 +2310,13 @@ function renderCampaign() {
           return el('button', { type: 'button', class: `camp-nav-item${c.tab === id ? ' on' : ''}`, 'aria-current': c.tab === id ? 'true' : null, onclick: () => { c.tab = id; render(); } },
             icon(ch.ic, 18), el('span', {}, ch.navn), isFocus(id) ? el('span', { class: 'focus-dot', title: 'Prioritér ved begrænset budget' }, icon('star', 12)) : null);
         }),
+        pkg ? el('div', { class: 'camp-nav-sep' }, 'Aktivering') : null,
+        pkg ? el('button', { type: 'button', class: `camp-nav-item pers${c.tab === 'personalisering' ? ' on' : ''}`, 'aria-current': c.tab === 'personalisering' ? 'true' : null, onclick: () => { c.tab = 'personalisering'; render(); } },
+          icon('users', 18), el('span', {}, 'Personalisering'), r.pers ? el('span', { class: 'focus-dot', style: 'color:#00a37a' }, icon('check', 12)) : el('span', { class: 'new-pill' }, 'Ny')) : null,
         pkg?.kanalfokus ? el('p', { class: 'camp-focus' }, icon('star', 13), el('span', {}, el('b', {}, 'Kanalfokus: '), txt(pkg.kanalfokus.begrundelse))) : null),
       el('div', { class: 'camp-content' },
-        c.tab === 'website' ? websiteSection(r, c) : pkg ? socialResult(pkg, c.tab, c.seg || 0, m) : null,
-        arr(pkg?.brandbaerer).length ? el('section', { class: 'card', style: 'margin-top:16px' },
+        c.tab === 'personalisering' ? personalizationView(r, m) : c.tab === 'website' ? websiteSection(r, c) : pkg ? socialResult(pkg, c.tab, c.seg || 0, m) : null,
+        c.tab !== 'personalisering' && arr(pkg?.brandbaerer).length ? el('section', { class: 'card', style: 'margin-top:16px' },
           el('h3', { class: 'card-title', style: 'margin:0 0 4px;font-size:17px' }, icon('pillars', 18, 'ic title-ic'), 'Skal gå igen i alle kanaler'),
           el('ul', { class: 'carriers', style: 'margin-top:10px' }, ...arr(pkg.brandbaerer).map((x) => el('li', {}, icon('check', 16), el('span', {}, txt(x)))))) : null)),
     el('div', { class: 'camp-next' },
