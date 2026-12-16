@@ -40,10 +40,11 @@ function setView(view) {
 }
 
 // Forventet ventetid pr. trin i sekunder. Justeres løbende ud fra de faktiske tider i browseren.
-const EXPECTED = { profile: 32, calendar: 85, package: 20 };
+const EXPECTED = { profile: 32, calendar: 85, package: 20, page: 30 };
 const PHASES = {
   profile: ['Henter websitet…', 'Læser udvalgte undersider…', 'Læser brand, produkter og tone of voice…', 'Finder kanaler og argumenter på sitet…', 'Tjekker forsiden mod konteksten lige nu…', 'Samler profilen…'],
   calendar: ['Finder danske kontekster de næste 12 måneder…', 'Kobler konteksterne til brandsøjlerne…', 'Beregner kampagnestart ud fra købsrejsen…', 'Skriver budskaber pr. segment…', 'Finder skæve vinkler…', 'Samler kalenderen…'],
+  page: ['Henter siden…', 'Læser sidens budskaber og struktur…', 'Matcher siden med kontekstkalenderen…', 'Formulerer konkrete ændringer…', 'Laver før og efter…'],
   package: ['Formulerer kerneidéen…', 'Finder skæve idéer…', 'Tilpasser copy til hver kanal…', 'Tjekker tegngrænser…']
 };
 
@@ -129,7 +130,7 @@ function updateSteps() {
   const steps = document.getElementById('steps');
   steps.hidden = state.view === 'start';
   const order = ['profile', 'calendar', 'package'];
-  const cur = order.indexOf(state.view);
+  const cur = order.indexOf(state.view === 'page' ? 'calendar' : state.view);
   steps.querySelectorAll('li').forEach((li, i) => {
     li.className = i < cur ? 'done' : i === cur ? 'current' : '';
     if (i === cur) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
@@ -791,10 +792,11 @@ function renderCalendar() {
       sec.kal = ++n;
       if (weather.length) sec.vejr = ++n;
       if (undated.length) sec.perioder = ++n;
+      sec.side = ++n;
       sec.mangler = ++n;
       state._sec = sec;
       return [
-        jumpNav([thread && [sec.traad, 'sec-traad', 'Rød tråd'], [sec.kal, 'sec-kal', 'Kalender'], weather.length && [sec.vejr, 'sec-vejr', 'Vejr-triggere'], undated.length && [sec.perioder, 'sec-perioder', 'Perioder og nye forslag'], [sec.mangler, 'sec-mangler', 'Mangler der noget?']]),
+        jumpNav([thread && [sec.traad, 'sec-traad', 'Rød tråd'], [sec.kal, 'sec-kal', 'Kalender'], weather.length && [sec.vejr, 'sec-vejr', 'Vejr-triggere'], undated.length && [sec.perioder, 'sec-perioder', 'Perioder og nye forslag'], [sec.side, 'sec-side', 'Tjek en side'], [sec.mangler, 'sec-mangler', 'Mangler der noget?']]),
         el('p', { class: 'how-to' }, icon('bulb', 16), el('span', {}, el('b', {}, 'Sådan bruger du siden: '), 'Klik på en kontekst i kalenderen for at se indsigt, budskaber og en skæv vinkel. Vælg derefter kanaler, og få kreativt input. Brug det som afsæt for årsplanen eller en brainstorm med teamet.')),
         thread ? [secHead(sec.traad, 'sec-traad', 'Årets røde tråd', 'Brandet styrer, konteksterne er anledningen. Klik på en brandsøjle for at se dens kontekster.'), thread, contentGaps(items)] : contentGaps(items),
         secHead(sec.kal, 'sec-kal', 'Kalenderen', 'Årets kontekster måned for måned. Brandmomenter er markeret med stjerne.')
@@ -826,6 +828,8 @@ function renderCalendar() {
         undated.length ? el('div', { class: 'card' },
           el('div', { class: `weather-list undated${state.showDetails ? '' : ' compact'}`, style: 'margin-top:0' }, ...undated.map(itemButton))
         ) : null,
+        secHead(state._sec.side, 'sec-side', 'Tjek en side på jeres website', 'Få konkrete forslag til, hvordan en kategori-, landings- eller produktside kan bruge konteksten de næste 3 måneder.'),
+        pageCheckCard(),
         secHead(state._sec.mangler, 'sec-mangler', 'Mangler der en kontekst?', 'Hjælp med at gøre biblioteket bedre for alle.'),
         suggestForm()
       ),
@@ -1012,10 +1016,158 @@ function renderPackage() {
 
 // ---------- Render ----------
 
+// ---------- Sideanalyse ----------
+
+// Viser domæner med æ, ø og å i stedet for xn--formen (punycode).
+function punyDecode(label) {
+  if (!/^xn--/i.test(label)) return label;
+  const input = label.slice(4).toLowerCase();
+  const base = 36, tMin = 1, tMax = 26, skew = 38, damp = 700;
+  let n = 128, i = 0, bias = 72;
+  const basic = input.lastIndexOf('-');
+  const out = basic > 0 ? input.slice(0, basic).split('') : [];
+  const adapt = (delta, num, first) => {
+    delta = first ? Math.floor(delta / damp) : delta >> 1;
+    delta += Math.floor(delta / num);
+    let k = 0;
+    while (delta > ((base - tMin) * tMax) >> 1) { delta = Math.floor(delta / (base - tMin)); k += base; }
+    return k + Math.floor(((base - tMin + 1) * delta) / (delta + skew));
+  };
+  try {
+    for (let idx = basic > 0 ? basic + 1 : 0; idx < input.length;) {
+      const oldi = i;
+      for (let w = 1, k = base; ; k += base) {
+        const c = input.charCodeAt(idx++);
+        const digit = c - 48 < 10 ? c - 22 : c - 97 < 26 ? c - 97 : base;
+        if (digit >= base) return label;
+        i += digit * w;
+        const t = k <= bias ? tMin : k >= bias + tMax ? tMax : k - bias;
+        if (digit < t) break;
+        w *= base - t;
+      }
+      bias = adapt(i - oldi, out.length + 1, oldi === 0);
+      n += Math.floor(i / (out.length + 1));
+      i %= out.length + 1;
+      out.splice(i++, 0, String.fromCodePoint(n));
+    }
+    return out.join('');
+  } catch { return label; }
+}
+
+function prettyUrl(u) {
+  const raw = String(u || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+  const [host, ...rest] = raw.split('/');
+  let path = rest.length ? '/' + rest.join('/') : '';
+  try { path = decodeURI(path); } catch {}
+  return host.split('.').map(punyDecode).join('.') + path;
+}
+
+function ctxIconByName(navn) {
+  const n = txt(navn).trim().toLowerCase();
+  const m = arr(state.calendar?.oejeblikke).find((x) => txt(x.navn).trim().toLowerCase() === n);
+  return contextIcon(m || { navn, id: '' });
+}
+
+function siteOrigin() {
+  return state.profile?.url ? prettyUrl(state.profile.url).split('/')[0] : '';
+}
+
+async function runPageCheck(url) {
+  const value = String(url || '').trim();
+  if (!value) { state.pageError = 'Skriv adressen på den side, du vil tjekke.'; render(); return; }
+  state.pageError = '';
+  try {
+    const kontekster = arr(state.calendar?.oejeblikke).map((m) => ({ navn: m.navn, hvornaar: m.hvornaar, dato: m.dato, soejle: m.soejle, prioritet: m.prioritet }));
+    const result = await api('page', { profile: state.profile, url: value, kontekster }, 'Tjekker siden');
+    state.pageResult = result;
+    state.pageHistory = [result, ...arr(state.pageHistory).filter((r) => r.url !== result.url)].slice(0, 5);
+    setView('page');
+  } catch (err) {
+    state.pageError = err.message || String(err);
+    render();
+    document.getElementById('sec-side')?.scrollIntoView({ block: 'start' });
+  }
+}
+
+function pageCheckCard() {
+  const domain = siteOrigin();
+  const input = el('input', { id: 'page-url', class: 'input', type: 'text', inputmode: 'url', autocomplete: 'off', placeholder: domain ? `${domain}/kategori/vinterjakker` : 'dinvirksomhed.dk/kategori/vinterjakker', value: state.pageDraft || '', 'aria-label': 'Adresse på siden', oninput: (e) => { state.pageDraft = e.target.value; } });
+  return el('section', { class: 'card page-check' },
+    el('form', { class: 'page-form', onsubmit: (e) => { e.preventDefault(); runPageCheck(input.value); } },
+      input,
+      el('button', { class: 'btn' }, 'Tjek siden →')),
+    domain ? el('p', { class: 'muted', style: 'font-size:13px;margin:8px 0 0' }, `Siden skal ligge på ${domain}.`) : null,
+    state.pageError ? el('div', { class: 'error', role: 'alert', style: 'margin-top:12px' }, state.pageError) : null,
+    el('div', { class: 'pc-gets' },
+      ...[['calendar', 'De mest relevante kontekster for siden'], ['bulb', 'Før og efter på overskriften'], ['list', 'Prioriterede ændringer, du kan lave i jeres CMS']]
+        .map(([ic, t]) => el('span', {}, icon(ic, 15), t))),
+    arr(state.pageHistory).length ? el('div', { class: 'pc-history' }, el('span', { class: 'muted' }, 'Tidligere tjek:'),
+      ...arr(state.pageHistory).map((r) => el('button', { type: 'button', class: 'linkish', style: 'margin:0', onclick: () => { state.pageResult = r; setView('page'); } }, prettyUrl(r.url)))) : null
+  );
+}
+
+function pageAsText(r) {
+  const lines = [`Kontekst-tjek: ${r.url}`, `Sidetype: ${r.sidetype}`, '', r.opsummering, '', 'MEST RELEVANTE KONTEKSTER'];
+  arr(r.kontekster).forEach((k) => lines.push(`- ${k.navn} (${k.hvornaar}): ${k.hvorfor}`));
+  if (r.foerEfter) lines.push('', 'FØR OG EFTER', `Før: ${r.foerEfter.foer}`, `Efter: ${r.foerEfter.efter}`, `Underrubrik: ${r.foerEfter.underrubrik}`, `Kontekst: ${r.foerEfter.kontekst}`);
+  lines.push('', 'ÆNDRINGER');
+  arr(r.aendringer).forEach((a, i) => lines.push(`${i + 1}. ${a.omraade} (${a.kontekst})`, `   Nu: ${a.nu}`, `   Forslag: ${a.forslag}`, `   Mål: ${a.maal}`));
+  lines.push('', 'PLAN');
+  arr(r.plan).forEach((p) => lines.push(`- ${p.periode}: ${p.fokus}`));
+  return lines.join('\n');
+}
+
+function renderPage() {
+  const r = state.pageResult;
+  const short = prettyUrl(r.url);
+  const copy = async () => { try { await navigator.clipboard.writeText(pageAsText(r)); alert('Kontekst-tjekket er kopieret.'); } catch { alert('Kopiering blev blokeret af browseren.'); } };
+  const fe = r.foerEfter || {};
+  return el('div', { class: 'wrap', style: 'padding-bottom:64px' },
+    el('button', { class: 'linkish', style: 'margin:0 0 16px', onclick: () => setView('calendar') }, '← Tilbage til kontekstkalenderen'),
+    el('div', { class: 'page-head' },
+      el('div', {},
+        el('div', { class: 'chips', style: 'margin-bottom:10px' }, el('span', { class: 'pill' }, icon('search', 13), ' Kontekst-tjek'), r.sidetype ? el('span', { class: 'pill' }, txt(r.sidetype)) : null),
+        el('h1', { class: 'page-title', style: 'margin:0 0 8px;overflow-wrap:anywhere' }, short),
+        el('p', { class: 'muted', style: 'margin:0;font-size:18px;max-width:760px' }, txt(r.opsummering))),
+      el('button', { class: 'btn ghost', onclick: copy }, 'Kopiér tjekket')),
+
+    secHead(1, 'pg-ctx', 'Mest relevante kontekster for siden', 'De næste 3 måneder, valgt ud fra jeres kontekstkalender.'),
+    el('div', { class: 'pg-ctx' }, ...arr(r.kontekster).map((k) => el('section', { class: 'card pg-ctx-card' },
+      el('div', { class: 'pg-ctx-top' }, el('span', { class: 'm-ic' }, icon(ctxIconByName(k.navn), 18)), el('div', {}, el('b', {}, txt(k.navn)), el('div', { class: 'muted', style: 'font-size:13px' }, txt(k.hvornaar)))),
+      el('p', {}, txt(k.hvorfor))))),
+
+    (fe.foer || fe.efter) ? [
+      secHead(2, 'pg-fe', 'Før og efter', fe.kontekst ? `Den vigtigste ændring, bygget på konteksten "${fe.kontekst}".` : 'Den vigtigste ændring.'),
+      el('div', { class: 'fe' },
+        el('section', { class: 'fe-before' }, el('div', { class: 'eyebrow-dark' }, 'Før'), el('div', { class: 'fe-h' }, txt(fe.foer) || '–')),
+        el('div', { class: 'fe-arrow', 'aria-hidden': 'true' }, '→'),
+        el('section', { class: 'fe-after' }, el('div', { class: 'eyebrow' }, 'Efter'), el('div', { class: 'fe-h' }, txt(fe.efter)), fe.underrubrik ? el('p', {}, txt(fe.underrubrik)) : null))
+    ] : null,
+
+    secHead((fe.foer || fe.efter) ? 3 : 2, 'pg-chg', 'Konkrete ændringer', 'I prioriteret rækkefølge. De fleste kan laves i jeres CMS uden udviklere.'),
+    el('ol', { class: 'chg' }, ...arr(r.aendringer).map((a, i) => el('li', { class: 'card chg-item' },
+      el('span', { class: 'chg-num' }, String(i + 1)),
+      el('div', { class: 'chg-body' },
+        el('div', { class: 'chips', style: 'margin-bottom:8px' }, el('span', { class: 'pill' }, txt(a.omraade)), a.kontekst ? el('span', { class: 'chip soft' }, icon(ctxIconByName(a.kontekst), 13), txt(a.kontekst)) : null),
+        el('p', { class: 'chg-forslag' }, txt(a.forslag)),
+        a.nu ? el('p', { class: 'chg-nu' }, el('b', {}, 'Nu: '), txt(a.nu)) : null,
+        a.maal ? el('p', { class: 'chg-maal' }, icon('target', 14), el('span', {}, el('b', {}, 'Mål: '), txt(a.maal))) : null)))),
+
+    arr(r.plan).length ? [
+      secHead((fe.foer || fe.efter) ? 4 : 3, 'pg-plan', 'Plan for siden', 'Sådan skifter sidens fokus de næste måneder.'),
+      el('div', { class: 'plan' }, ...arr(r.plan).map((p) => el('div', { class: 'plan-step' }, el('span', { class: 'plan-dot' }), el('b', {}, txt(p.periode)), el('p', {}, txt(p.fokus)))))
+    ] : null,
+
+    el('h2', { class: 'card-title', style: 'margin:40px 0 12px' }, icon('search', 20, 'ic title-ic'), 'Tjek en anden side'),
+    pageCheckCard(),
+    el('p', { class: 'muted', style: 'font-size:13px;margin-top:16px' }, 'Brug tjekket som inspiration og afsæt. Gennemgå forslagene, før noget ændres på sitet.')
+  );
+}
+
 function render() {
   updateSteps();
-  const views = { start: renderStart, profile: renderProfile, calendar: renderCalendar, package: renderPackage };
-  if ((state.view !== 'start' && !state.profile) || ((state.view === 'calendar' || state.view === 'package') && !state.calendar)) state.view = 'start';
+  const views = { start: renderStart, profile: renderProfile, calendar: renderCalendar, package: renderPackage, page: renderPage };
+  if ((state.view !== 'start' && !state.profile) || ((state.view === 'calendar' || state.view === 'package') && !state.calendar) || (state.view === 'page' && !state.pageResult)) state.view = 'start';
   app.replaceChildren(views[state.view]());
 }
 
