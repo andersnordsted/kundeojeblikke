@@ -565,6 +565,47 @@ Returnér JSON: {"sidetype": string, "opsummering": string, "kontekster": [{"nav
   return result;
 }
 
+// ---------- Ny kampagnelandingsside ----------
+
+const LANDING_SCHEMA = S({
+  sidenavn: str, urlForslag: str, formaal: str,
+  hero: S({ overskrift: str, underrubrik: str, knap: str, billede: str }),
+  sektioner: { type: 'array', items: S({ titel: str, indhold: str, type: str }) },
+  produkter: strArr,
+  tillid: strArr,
+  interneLinks: { type: 'array', items: S({ tekst: str, til: str }) },
+  seo: S({ titel: str, beskrivelse: str }),
+  levetid: str
+});
+
+async function makeLanding({ profile, moment, kernebudskab, sider }) {
+  if (!profile || !moment) throw new Error('Vælg en kontekst først.');
+  const brand = brandText(profile);
+  const m = moment;
+  const host = (() => { try { return new URL(profile.url).hostname; } catch { return ''; } })();
+  const existing = (Array.isArray(sider) ? sider : []).slice(0, 8).map((x) => `- ${String(x.navn || '').slice(0, 40)}: ${String(x.url || '').slice(0, 160)}`).join('\n');
+  const system = `${BASE_RULES}
+Du skitserer en NY kampagnelandingsside til én kontekst: "${String(m.navn || '').slice(0, 80)}" (${String(m.hvornaar || '').slice(0, 80)}${m.kampagnestart ? `, kampagnestart ${String(m.kampagnestart).slice(0, 40)}` : ''}).
+Kundeindsigt: ${String(m.behov || '').slice(0, 300)}
+${kernebudskab ? `Kampagnens kerneidé: "${String(kernebudskab).slice(0, 120)}". Siden er der, hvor annoncerne lander, så den skal bære præcis samme idé.` : ''}
+${brand.tekst}
+Siden skal kunne bygges af et marketingteam i et almindeligt CMS. Brug kun produkter, der står i profilen, og kun argumenter fra "argumenter" som tillidsskabere. Opfind ingen priser, rabatter eller tal.
+- "sidenavn": arbejdsnavn, 2-5 ord.
+- "urlForslag": kort sti på ${host || 'sitet'}, fx "/vinterloeb", kun små bogstaver, tal og bindestreger.
+- "formaal": hvad siden skal få den besøgende til, 1 sætning.
+- "hero": "overskrift" højst 60 tegn, "underrubrik" højst 120 tegn, "knap" højst 25 tegn, "billede": kort retning for hero-billedet.
+- "sektioner": 3-5 sektioner under hero i rækkefølge. "type" er én af: Produkter, Guide, Inspiration, Tillid, FAQ, Fællesskab, Butikker. "indhold": hvad sektionen indeholder (1-2 sætninger, konkret).
+- "produkter": 3-6 produkter eller kategorier fra profilen, der skal fremhæves.
+- "tillid": 2-4 argumenter fra profilen.
+- "interneLinks": 2-4 links fra landingssiden til eksisterende sider. "til" skal være en adresse fra listen over eksisterende sider, ellers sitets forside.
+- "seo": "titel" højst 60 tegn, "beskrivelse" højst 155 tegn.
+- "levetid": hvornår siden går live, og hvornår den tages ned eller laves om (1 sætning, ud fra kampagnestart og kontekstens dato).`;
+  const user = `Virksomhedens profil: ${JSON.stringify({ navn: profile.navn, branche: profile.branche, beskrivelse: profile.beskrivelse, produkter: profile.produkter, kundetyper: profile.kundetyper, tone: profile.tone, argumenter: profile.argumenter, url: profile.url })}${existing ? `\nEksisterende sider:\n${existing}` : ''}`;
+  const result = await askAI(system, user, 3500, LANDING_SCHEMA);
+  result.urlForslag = String(result.urlForslag || '').toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa').replace(/\s+/g, '-').replace(/[^a-z0-9/-]/g, '').replace(/-+/g, '-').replace(/^([^/])/, '/$1').slice(0, 60);
+  return result;
+}
+
 // ---------- Kampagnebrief ----------
 
 const BRIEF_SCHEMA = S({
@@ -614,7 +655,7 @@ export default async function handler(req, res) {
   let step = 'ukendt';
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    step = ['profile', 'calendar', 'package', 'page', 'brief'].includes(body.step) ? body.step : 'ukendt';
+    step = ['profile', 'calendar', 'package', 'page', 'landing', 'brief'].includes(body.step) ? body.step : 'ukendt';
     let result;
     const host = String(req.headers?.host || '').replace(/[^a-z0-9.:-]/gi, '');
     const botUrl = process.env.BOT_INFO_URL || (host ? `https://${host}/bot.html` : 'https://kundeojeblikke-tau.vercel.app/bot.html');
@@ -623,6 +664,7 @@ export default async function handler(req, res) {
       else if (body.step === 'calendar') result = await makeCalendar(body);
       else if (body.step === 'package') result = await makePackage(body);
       else if (body.step === 'page') result = await makePageCheck(body, botUrl);
+      else if (body.step === 'landing') result = await makeLanding(body);
       else if (body.step === 'brief') result = await makeBrief(body);
       else throw new Error('Ukendt trin.');
     });
