@@ -40,12 +40,13 @@ function setView(view) {
 }
 
 // Forventet ventetid pr. trin i sekunder. Justeres løbende ud fra de faktiske tider i browseren.
-const EXPECTED = { profile: 32, calendar: 85, package: 20, page: 30, landing: 22, brief: 30 };
+const EXPECTED = { profile: 32, calendar: 85, package: 20, page: 30, landing: 22, brief: 30, competitors: 25 };
 const PHASES = {
   profile: ['Henter websitet…', 'Læser udvalgte undersider…', 'Læser brand, produkter og tone of voice…', 'Finder kanaler og argumenter på sitet…', 'Tjekker forsiden mod konteksten lige nu…', 'Samler profilen…'],
   calendar: ['Finder danske kontekster de næste 12 måneder…', 'Kobler konteksterne til brandsøjlerne…', 'Beregner kampagnestart ud fra købsrejsen…', 'Skriver budskaber pr. segment…', 'Finder skæve vinkler…', 'Samler kalenderen…'],
   brief: ['Samler indsigt og kerneidé…', 'Formulerer mål og KPI\'er…', 'Lægger tidsplan ud fra kampagnestart…', 'Skriver kanalernes roller…'],
   page: ['Henter siden…', 'Læser sidens budskaber og struktur…', 'Matcher siden med kontekstkalenderen…', 'Formulerer konkrete ændringer…', 'Laver før og efter…'],
+  competitors: ['Læser konkurrenternes websites…', 'Sammenligner budskaber…', 'Finder jeres ledige pladser…'],
   landing: ['Skitserer landingssiden…', 'Vælger produkter og argumenter…', 'Skriver hero og SEO…'],
   package: ['Formulerer kerneidéen…', 'Finder skæve idéer…', 'Tilpasser copy til hver kanal…', 'Tjekker tegngrænser…']
 };
@@ -346,7 +347,7 @@ function renderStart() {
     if (state.useDescription && state.description.length < 20) return showError(new Error('Skriv lidt mere om forretningen.'));
     try {
       state.profile = await api('profile', state.useDescription ? { description: state.description } : { url: state.url }, 'Analyserer dit website');
-      state.calendar = null; state.packages = {}; state.selectedId = null; state.edit = {};
+      state.calendar = null; state.packages = {}; state.selectedId = null; state.edit = {}; state.competitors = null; state.sharpenDirty = false;
       state.platforms = platformsFromSignals(state.profile);
       track('profil');
       setView('profile');
@@ -551,6 +552,7 @@ function renderProfile() {
     try {
       p.brand.soejler = p.brand.soejler.filter((x) => txt(x.navn).trim());
       state.calendar = await api('calendar', { profile: p }, 'Laver din kontekstkalender');
+      state.sharpenDirty = false; state.campaignResults = {}; state.campaign = null;
       track('kalender'); state.share = null; state.shared = null; state.shareId = null; state.effekt = []; state.effectForm = null; state.benchmark = null; state.benchmarkFailed = false; state.briefs = {}; state.forecast = null; state.forecastFailed = false;
       state.packages = {}; state.votes = {}; state.suggestDone = false; state.suggestOpen = false; state.pillarFilter = ''; state.onlyBrand = false; state.moreOpen = false; state.channelsOpen = false;
       const items = arr(state.calendar.oejeblikke);
@@ -614,7 +616,8 @@ function renderProfile() {
             () => [el('textarea', { 'aria-label': 'Tone of voice', style: 'min-height:80px', oninput: (e) => { p.tone = e.target.value; } }, txt(p.tone)),
               p.toneEksempel ? el('p', { class: 'muted', style: 'font-size:14px;margin:10px 0 0' }, 'Eksempel fra websitet: "', p.toneEksempel, '"') : null])
         ),
-        foundOnSite(p)
+        foundOnSite(p),
+        sharpenSection(p)
       ),
       el('aside', { class: 'side stack sticky-side' },
         el('div', { class: 'dark' },
@@ -627,6 +630,87 @@ function renderProfile() {
       )
     )
   );
+}
+
+// ---------- Gør forslagene skarpere (frivilligt) ----------
+
+const MONTHS_SHORT = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const SEASON_LEVELS = { 0: ['–', 'Ikke angivet'], 1: ['Lav', 'Lavsæson'], 2: ['Mellem', 'Mellemsæson'], 3: ['Høj', 'Højsæson'] };
+
+function sharpenCount(e) {
+  if (!e) return 0;
+  return [arr(e.saeson).some((v) => v), txt(e.maal).trim(), txt(e.datoer).trim(), txt(e.aldrig).trim(), e.budget || txt(e.ressourcer).trim(), txt(e.differentiering).trim()].filter(Boolean).length;
+}
+
+function sharpenSection(p) {
+  const e = p.ekstra = p.ekstra || { saeson: Array(12).fill(0) };
+  if (!Array.isArray(e.saeson) || e.saeson.length !== 12) e.saeson = Array(12).fill(0);
+  const open = state.sharpenOpen;
+  const n = sharpenCount(e);
+  const changed = () => { if (state.calendar) state.sharpenDirty = true; };
+  const area = (id, label, hint, key, ph) => el('div', { class: 'sh-field' },
+    el('label', { class: 'field-label', for: id }, label), hint ? el('p', { class: 'sh-hint' }, hint) : null,
+    el('textarea', { id, placeholder: ph, maxlength: 400, oninput: (ev) => { e[key] = ev.target.value; changed(); } }, txt(e[key])));
+  const comp = state.competitors || { urls: arr(e.konkurrentUrls).length ? [...e.konkurrentUrls] : [''] };
+  state.competitors = comp;
+  const runComp = async () => {
+    const urls = comp.urls.map((u) => u.trim()).filter(Boolean);
+    if (!urls.length) { comp.error = 'Skriv mindst én adresse.'; return render(); }
+    comp.error = '';
+    try {
+      const r = await api('competitors', { profile: p, urls }, 'Analyserer konkurrenter');
+      comp.result = r;
+      e.konkurrentUrls = urls;
+      e.differentiering = [txt(r.differentiering), arr(r.ledigePladser).length ? `Ledige pladser: ${arr(r.ledigePladser).join('; ')}.` : ''].join(' ').trim();
+      changed();
+      track('konkurrenter');
+      render();
+    } catch (err) { comp.error = err.message; render(); }
+  };
+  return el('section', { class: `card sharpen${open ? ' open' : ''}` },
+    el('button', { type: 'button', class: 'sh-head', 'aria-expanded': String(!!open), onclick: () => { state.sharpenOpen = !open; render(); } },
+      el('span', { class: 'sh-ic' }, icon('target', 20)),
+      el('span', { class: 'sh-title' }, el('b', {}, 'Gør forslagene skarpere'), el('small', {}, n ? `${n} af 6 udfyldt. Alt er frivilligt.` : 'Frivilligt. Det, websitet ikke kan fortælle: sæson, mål, egne datoer, ressourcer og konkurrenter.')),
+      el('span', { class: 'sh-chev', 'aria-hidden': 'true' }, open ? '–' : '+')),
+    open ? el('div', { class: 'sh-body' },
+      state.sharpenDirty ? el('div', { class: 'tip', style: 'margin:0 0 16px' }, el('p', { style: 'margin:0' }, 'Generér kontekstkalenderen igen for at bruge ændringerne.')) : null,
+      el('div', { class: 'sh-field' },
+        el('div', { class: 'field-label' }, 'Jeres sæson'),
+        el('p', { class: 'sh-hint' }, 'Klik på hver måned for at skifte mellem lav, mellem og høj. Så lægges brandmomenter og kampagnestart efter jeres efterspørgsel.'),
+        el('div', { class: 'season', role: 'group', 'aria-label': 'Sæson pr. måned' }, ...MONTHS_SHORT.map((mn, i) => {
+          const v = e.saeson[i] || 0;
+          return el('button', { type: 'button', class: `sz sz-${v}`, 'aria-label': `${mn}: ${SEASON_LEVELS[v][1]}`, onclick: () => { e.saeson[i] = (v + 1) % 4; changed(); render(); } },
+            el('span', { class: 'sz-bar', style: `height:${[6, 14, 26, 40][v]}px` }), el('b', {}, mn), el('small', {}, SEASON_LEVELS[v][0]));
+        }))),
+      area('sh-maal', 'Årets mål og fokus', 'Hvad skal sælge mere, hvad lanceres, hvad er nyt?', 'maal', 'Fx: Flere bookinger i lavsæsonen og lancering af ny rute til Bergen i maj.'),
+      area('sh-datoer', 'Egne datoer og begivenheder', 'Jubilæer, events, udsalg og lanceringer. Skriv dato og navn.', 'datoer', 'Fx: 1. april 25-års jubilæum. 15.-17. august sommerfestival om bord.'),
+      el('div', { class: 'sh-field' },
+        el('label', { class: 'field-label', for: 'sh-aldrig' }, 'Det gør vi aldrig'),
+        el('input', { id: 'sh-aldrig', class: 'input', style: 'height:46px', maxlength: 300, placeholder: 'Fx: Vi deltager ikke i Black Friday og giver ikke rabatter.', value: txt(e.aldrig), oninput: (ev) => { e.aldrig = ev.target.value; changed(); } })),
+      el('div', { class: 'sh-field' },
+        el('div', { class: 'field-label' }, 'Ressourcer'),
+        el('p', { class: 'sh-hint' }, 'Mediebudget pr. måned og hvad I selv kan producere.'),
+        el('div', { class: 'chips', style: 'margin-bottom:10px' }, ...[['lille', 'Under 10.000 kr.'], ['mellem', '10.000-50.000 kr.'], ['stort', 'Over 50.000 kr.']].map(([v, l]) =>
+          el('button', { type: 'button', class: `chip pick${e.budget === v ? ' on' : ''}`, 'aria-pressed': String(e.budget === v), onclick: () => { e.budget = e.budget === v ? '' : v; changed(); render(); } }, l))),
+        el('input', { class: 'input', style: 'height:46px', 'aria-label': 'Hvad kan I producere', maxlength: 300, placeholder: 'Fx: Vi er 2 i marketing, laver ikke video, og har ét nyhedsbrev om måneden.', value: txt(e.ressourcer), oninput: (ev) => { e.ressourcer = ev.target.value; changed(); } })),
+      el('div', { class: 'sh-field' },
+        el('div', { class: 'field-label' }, 'Konkurrenter'),
+        el('p', { class: 'sh-hint' }, 'Op til 3 websites. Vi læser forsiderne og finder, hvor I kan skille jer ud. Kun en kort opsummering bruges videre.'),
+        ...comp.urls.map((u, i) => el('div', { class: 'web-add', style: 'margin-top:6px' },
+          el('input', { class: 'input', 'aria-label': `Konkurrent ${i + 1}`, placeholder: 'konkurrent.dk', value: u, oninput: (ev) => { comp.urls[i] = ev.target.value; } }),
+          comp.urls.length > 1 ? el('button', { type: 'button', class: 'btn ghost small', 'aria-label': 'Fjern', onclick: () => { comp.urls.splice(i, 1); render(); } }, '×') : null)),
+        el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px' },
+          comp.urls.length < 3 ? el('button', { type: 'button', class: 'btn ghost small', onclick: () => { comp.urls.push(''); render(); } }, '+ Tilføj konkurrent') : null,
+          el('button', { type: 'button', class: 'btn small', onclick: runComp }, comp.result || e.differentiering ? 'Analysér igen' : 'Analysér konkurrenter')),
+        comp.error ? el('div', { class: 'error', style: 'margin-top:10px' }, comp.error) : null,
+        comp.result ? el('div', { class: 'comp-res' },
+          ...arr(comp.result.konkurrenter).map((k) => el('div', { class: 'comp-card' }, el('b', {}, txt(k.navn)), el('p', {}, txt(k.positionering)), el('div', { class: 'chips' }, ...arr(k.budskaber).map((b) => el('span', { class: 'pill' }, txt(b)))))),
+          el('div', { class: 'comp-diff' }, el('div', { class: 'label', style: 'margin-top:0' }, 'Det kan I eje'), el('p', {}, txt(comp.result.differentiering)),
+            arr(comp.result.ledigePladser).length ? el('ul', { class: 'carriers' }, ...arr(comp.result.ledigePladser).map((x) => el('li', {}, icon('sparkle', 15), el('span', {}, txt(x))))) : null),
+          ...arr(comp.result.fejl).map((f) => el('p', { class: 'muted', style: 'font-size:13px;margin:6px 0 0' }, `${prettyUrl(f.url)}: ${f.fejl}`)))
+          : e.differentiering ? el('div', { class: 'comp-diff' }, el('div', { class: 'label', style: 'margin-top:0' }, 'Det kan I eje'), el('p', {}, txt(e.differentiering))) : null),
+      el('p', { class: 'privacy-line', style: 'margin-top:4px' }, icon('check', 14), el('span', {}, 'Skriv aldrig persondata, kundelister eller fortrolige tal. Teksten bruges kun til at lave forslagene og gemmes ikke, medmindre I deler kalenderen.'))
+    ) : null);
 }
 
 // ---------- 3. Kalender ----------

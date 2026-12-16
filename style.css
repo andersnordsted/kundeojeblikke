@@ -747,3 +747,29 @@ ol.chg{padding:0;margin:0}
 @media(max-width:900px){.features.six,.steps-row{grid-template-columns:1fr}}
 @media (max-width:640px){.formula.flow{flex-wrap:wrap}}
 .formula.flow{gap:6px}
+/* gør forslagene skarpere */
+.sharpen{padding:0;overflow:hidden;border:1.5px dashed #b9c9e6}
+.sharpen.open{border-style:solid;border-color:#9db9e8}
+.sh-head{display:flex;align-items:center;gap:14px;width:100%;padding:18px 22px;background:#f5f8ff;border:0;font:inherit;text-align:left;cursor:pointer}
+.sh-ic{width:42px;height:42px;border-radius:12px;background:var(--blue);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.sh-title{flex:1;display:flex;flex-direction:column;gap:2px}
+.sh-title b{font-size:17px}
+.sh-title small{color:var(--muted);font-size:14px;line-height:1.4}
+.sh-chev{font-size:24px;font-weight:300;color:var(--muted);width:28px;text-align:center}
+.sh-body{padding:20px 22px 22px}
+.sh-field{margin-bottom:20px}
+.sh-field textarea{min-height:70px}
+.sh-hint{margin:-2px 0 8px;font-size:13.5px;color:var(--muted)}
+.season{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.sz{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:92px;padding:6px 2px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;cursor:pointer}
+.sz-bar{width:60%;border-radius:4px;background:#d9dee8}
+.sz b{font-size:12px;text-transform:capitalize}
+.sz small{font-size:10.5px;color:var(--muted)}
+.sz-1 .sz-bar{background:#9db9e8}.sz-2 .sz-bar{background:#4f86e0}.sz-3 .sz-bar{background:#1d4ed8}
+.sz-3{border-color:#1d4ed8;background:#f0f6ff}
+.comp-res{margin-top:14px;display:grid;gap:10px}
+.comp-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.comp-card p{margin:4px 0 8px;font-size:14px;color:var(--muted)}
+.comp-diff{background:#f0fbf7;border:1px solid #bfe9da;border-radius:12px;padding:14px;margin-top:10px}
+.comp-diff p{margin:0 0 8px}
+@media (max-width:640px){.season{grid-template-columns:repeat(6,minmax(0,1fr))}.sh-head{padding:16px}.sh-body{padding:16px}}
