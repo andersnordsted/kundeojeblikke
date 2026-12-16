@@ -362,15 +362,12 @@ function renderStart() {
   return el('div', {},
     el('section', { class: 'hero wrap' },
       el('div', { class: 'hero-text' },
-        el('div', { class: 'badge' }, 'Gratis marketingredskab til brand, kontekst, content og effekt'),
+        el('div', { class: 'badge' }, 'Gratis AI-marketingredskab til alle typer virksomheder'),
         el('h1', {}, 'Ram kunden, når det betyder noget.'),
-        el('p', { class: 'lead' }, 'Kontekst365 kobler dit brand med de danske øjeblikke, der betyder noget for dine kunder. Indtast dit website, og få et år med idéer, content og planer, og mål bagefter, hvad der virker.'),
-        el('div', { class: 'formula', 'aria-label': 'Brand plus kontekst giver marketing' },
-          el('div', { class: 'f-item f-brand' }, icon('pillars', 18), el('span', {}, el('b', {}, 'Brand'), el('small', {}, 'Hvem I er'))),
-          el('span', { class: 'f-op', 'aria-hidden': 'true' }, '+'),
-          el('div', { class: 'f-item f-ctx' }, icon('calendar', 18), el('span', {}, el('b', {}, 'Kontekst'), el('small', {}, 'Hvornår det er relevant'))),
-          el('span', { class: 'f-op', 'aria-hidden': 'true' }, '='),
-          el('div', { class: 'f-item f-mkt' }, icon('bulb', 18), el('span', {}, el('b', {}, 'Marketing'), el('small', {}, 'Content, plan og effekt')))),
+        el('p', { class: 'lead' }, 'Indtast dit website. Kontekst365 finder jeres brand, bygger et år med de øjeblikke, der betyder noget for netop jeres kunder, og laver kampagner til annoncer, nyhedsbrev og jeres website, med en plan for at måle, hvad der virker.'),
+        el('ol', { class: 'formula flow', 'aria-label': 'Sådan arbejder Kontekst365' },
+          ...[['pillars', 'f-brand', 'Brand', 'Hvem I er'], ['calendar', 'f-ctx', 'Kontekst', 'Hvornår'], ['rocket', 'f-camp', 'Kampagne', 'Alle kanaler'], ['target', 'f-mkt', 'Effekt', 'Hvad virker']]
+            .flatMap(([ic, cls, h, sub], i) => [i ? el('li', { class: 'f-op', 'aria-hidden': 'true' }, '→') : null, el('li', { class: `f-item ${cls}` }, icon(ic, 18), el('span', {}, el('b', {}, h), el('small', {}, sub)))]).filter(Boolean)),
         el('form', { onsubmit: submit, class: 'hero-form' },
           state.useDescription
             ? el('div', {}, el('label', { class: 'field-label', for: 'desc' }, 'Beskriv forretningen, produkterne og målgruppen'), desc, el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn big', type: 'submit' }, 'Analysér forretningen →')))
@@ -387,21 +384,25 @@ function renderStart() {
     el('section', { class: 'band' },
       el('div', { class: 'wrap' },
         el('div', { class: 'eyebrow-dark' }, 'Det får du'),
-        el('h2', { class: 'section-title' }, 'Relevant marketing, 365 dage om året.'),
-        el('div', { class: 'features' },
-          feature('pillars', 't-fast', 'Dit brand som rød tråd', 'Vi finder brandløfte og brandsøjler på dit website. De styrer, hvilke kontekster du får, og hvordan du taler.'),
-          feature('calendar', 't-saeson', 'Et år med kontekster', 'Faste datoer, sæsoner, tidsskift og vejr-triggere, udvalgt til din forretning, med årets brandmomenter markeret.'),
-          feature('bulb', 't-kontekst', 'Content til hver kanal', 'Kerneidé, skæve vinkler, copy-udkast og kampagnebrief til Meta, Google, Snapchat, display og nyhedsbrev.'),
-          feature('target', 't-b2b', 'Effekt, der kan måles', 'Måleplan, UTM-links og effektlog viser, om kontekstvinklen virker. Med benchmark fra jeres branche.')
+        el('h2', { class: 'section-title' }, 'Fra brand til målbar kampagne. Hele året.'),
+        el('p', { class: 'section-lead' }, 'Virker for webshops, butikker, klinikker, rejser, restauranter, B2B og organisationer. Værktøjet tilpasser sprog, kanaler og forslag til jeres forretning.'),
+        el('div', { class: 'features six' },
+          feature('pillars', 't-fast', 'Brandet som rød tråd', 'Brandløfte og brandsøjler fundet på jeres website. De styrer, hvilke kontekster I får, og hvordan I taler.'),
+          feature('calendar', 't-saeson', 'Et år med jeres kontekster', 'Højtider, ferier, sæsoner, vejr og branchens egne højdepunkter, udvalgt fordi de giver mening for netop jeres kunder.'),
+          feature('clock', 't-vejr', 'Det skal I nu', 'Live-radar med kampagnestart ud fra jeres købsrejse, vejrprognose fra DMI og påmindelser direkte i kalenderen.'),
+          feature('rocket', 't-kontekst', 'Kampagner med et klart mål', 'Vælg kendskab, overvejelse, konvertering eller loyalitet, og få kerneidé, skæve idéer og copy til Meta, Google, display, Snapchat og nyhedsbrev.'),
+          feature('globe', 't-web', 'Jeres website som kanal', 'Konkrete ændringer til op til 3 sider, før og efter på overskriften, og en skitse til en ny kampagnelandingsside.'),
+          feature('target', 't-b2b', 'Effekt og samarbejde', 'Måleplan, UTM-links og effektlog med benchmark fra branchen. Del kalenderen, print workshopark, og lav kampagnebrief.')
         )
       )
     ),
     el('section', { class: 'wrap steps-section' },
       el('div', { class: 'eyebrow-dark' }, 'Sådan virker det'),
       el('div', { class: 'steps-row' },
-        ...[['Indtast dit website', 'Vi læser forsiden og finder brand, produkter, målgrupper, tone og kanaler.', 'search'],
-          ['Tjek brand og målretning', 'Ser analysen rigtig ud, går du direkte videre. Ellers retter du den på et øjeblik.', 'users'],
-          ['Planlæg, skab og mål', 'Kontekstkalender, content og kampagnebriefs, og en effektlog, der viser, hvad der virker.', 'calendar']]
+        ...[['Profil', 'Vi læser jeres website og finder brand, forretning, målgrupper, tone og kanaler. I retter, hvis noget er skævt.', 'search'],
+          ['Vælg kontekst', 'Se året, og hvad der haster nu. Vælg den kontekst, I vil lave kampagne til.', 'calendar'],
+          ['Kampagne', 'Vælg mål og kanaler, inkl. jeres website, og få én samlet kampagne med samme kerneidé.', 'rocket'],
+          ['Mål og del', 'Måleplan, UTM-links og kampagnebrief. Registrér resultatet, og se om det virkede.', 'target']]
           .map(([h, p, ic], i) => el('div', { class: 'step-card' }, el('div', { class: 'step-top' }, el('span', { class: 'num' }, i + 1), icon(ic, 22, 'ic muted-ic')), el('h3', {}, h), el('p', {}, p)))
       )
     ),
