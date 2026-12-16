@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<style>
+.approved summary{display:flex;justify-content:space-between;align-items:center;gap:16px;cursor:pointer;list-style:none}
+.approved summary::-webkit-details-marker{display:none}
+.approved[open] summary .btn{visibility:hidden}
+</style>
 </head>
 <body>
 <header class="top wrap">
@@ -19,6 +24,20 @@
 const root = document.getElementById('admin');
 let key = sessionStorage.getItem('adminKey') || '';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const STAT_ROWS = [['profil', 'Profiler lavet'], ['kalender', 'Kalendere lavet'], ['pakke', 'Kreativt input'], ['sidetjek', 'Sidetjek'], ['brief', 'Kampagnebriefs'], ['delt', 'Kalendere delt'], ['delt-aabnet', 'Delte links åbnet'], ['workshop', 'Workshopark åbnet'], ['ics', 'Kalendereksport'], ['effekt', 'Resultater registreret']];
+function statTable(stat) {
+  const months = stat.slice().reverse();
+  if (!months.some((m) => Object.keys(m.tal || {}).length)) return '<p class="muted" style="margin:0">Ingen data endnu.</p>';
+  const head = months.map((m) => `<th style="text-align:right">${esc(m.maaned)}</th>`).join('');
+  const rows = STAT_ROWS.map(([k, label]) => `<tr><td>${esc(label)}</td>${months.map((m) => `<td style="text-align:right">${Number((m.tal || {})[k] || 0)}</td>`).join('')}</tr>`).join('');
+  const profiler = months.reduce((a, m) => a + Number((m.tal || {}).profil || 0), 0);
+  const kal = months.reduce((a, m) => a + Number((m.tal || {}).kalender || 0), 0);
+  const pak = months.reduce((a, m) => a + Number((m.tal || {}).pakke || 0), 0);
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) + ' %' : '–');
+  return `<table class="admin-table"><thead><tr><th>Hændelse</th>${head}</tr></thead><tbody>${rows}</tbody></table>
+  <p class="muted" style="margin:12px 0 0;font-size:14px">Seneste 6 måneder: ${pct(kal, profiler)} af profilerne bliver til en kalender, og der laves kreativt input i ${pct(pak, kal)} af kalenderne.</p>`;
+}
+const GEO_LABEL = { national: 'Hele landet', regional: 'Regionalt', lokal: 'Lokalt' };
 const TYPE = { fast: 'Fast dato', saeson: 'Sæson', vejr: 'Vejr-trigger', kontekst: 'Tidsskifte', b2b: 'B2B' };
 
 function login(msg) {
@@ -44,31 +63,96 @@ async function load() {
   try { render(await call('GET')); } catch (err) { if (/adgangskode/i.test(err.message)) { sessionStorage.removeItem('adminKey'); key = ''; } login(err.message); }
 }
 
-function render({ forslag, godkendte, stemmer }) {
+function render(data) {
+  const { forslag, godkendte, stemmer } = data;
   const votes = {};
   for (const [k, n] of Object.entries(stemmer || {})) { const [id, d] = k.split('|'); votes[id] = votes[id] || { op: 0, ned: 0 }; votes[id][d] = Number(n); }
   const voteRows = Object.entries(votes).sort((a, b) => (b[1].op - b[1].ned) - (a[1].op - a[1].ned));
+  const opt = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
+  const TYPES = [['saeson', 'Sæson eller periode'], ['fast', 'Fast dato'], ['vejr', 'Vejr-trigger'], ['kontekst', 'Tidsskifte eller adfærd'], ['b2b', 'B2B']];
+  const GEOS = [['national', 'Hele landet'], ['regional', 'Regionalt'], ['lokal', 'Lokalt']];
+  const warn = (l) => l && l.length ? `<div class="tip" style="margin:0 0 12px"><b>Ligner noget, der findes</b><p>${l.map((m) => `${esc(m.navn)} (${m.kilde === 'biblioteket' ? 'i biblioteket' : 'godkendt'}${m.tidspunkt ? ': ' + esc(m.tidspunkt) : ''})`).join('<br>')}</p><p>Afvis forslaget, hvis det er en dublet.</p></div>` : '';
   root.innerHTML = `
   <h1 class="page-title">Forslag til nye kontekster (${forslag.length})</h1>
-  <p class="muted" style="margin:0 0 16px">Godkendte kontekster bruges straks i alle nye kontekstkalendere.</p>
-  <div class="card" style="overflow-x:auto">${forslag.length ? `<table class="admin-table"><thead><tr><th>Kontekst</th><th>Hvornår</th><th>Relevans</th><th>Branche</th><th>Kilde</th><th></th></tr></thead><tbody>
-    ${forslag.sort((a, b) => String(b.tid).localeCompare(String(a.tid))).map((f) => `<tr><td><b>${esc(f.navn)}</b><br><span class="muted">${esc(TYPE[f.type] || f.type)} · ${esc(f.geografi)}</span></td><td>${esc(f.tidspunkt)}</td><td>${esc(f.relevans)}</td><td>${esc(f.branche)}</td><td>${f.kilde === 'ai' ? 'AI + bruger' : 'Bruger'}</td>
-    <td style="white-space:nowrap"><button class="btn small" data-a="approve" data-id="${esc(f.id)}">Godkend</button> <button class="btn small ghost" data-a="reject" data-id="${esc(f.id)}">Afvis</button></td></tr>`).join('')}
-  </tbody></table>` : '<p class="muted" style="margin:0">Ingen forslag lige nu.</p>'}</div>
+  <p class="muted" style="margin:0 0 16px">Ret navn, tidspunkt og beskrivelse, så de er korrekte, før du godkender. Godkendte kontekster bruges straks i alle nye kontekstkalendere.</p>
+  <div class="stack">${forslag.length ? forslag.sort((a, b) => String(b.tid).localeCompare(String(a.tid))).map((f) => `
+    <form class="card" data-id="${esc(f.id)}">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+        <span class="muted" style="font-size:14px">${f.kilde === 'ai' ? 'Foreslået af AI, vurderet relevant af en bruger' : 'Foreslået af en bruger'} · ${esc(f.branche)}</span>
+      </div>
+      ${warn(f.ligner)}
+      <div class="form-grid" style="margin-top:0">
+        <label><span>Navn</span><input class="input sm" name="navn" value="${esc(f.navn)}"></label>
+        <label><span>Type</span><select class="input sm" name="type">${opt(TYPES, f.type)}</select></label>
+        <label><span>Hvornår eller hvad udløser den?</span><input class="input sm" name="tidspunkt" value="${esc(f.tidspunkt)}"></label>
+        <label><span>Geografi</span><select class="input sm" name="geografi">${opt(GEOS, f.geografi)}</select></label>
+        <label class="full"><span>Hvorfor er den relevant?</span><textarea name="relevans">${esc(f.relevans)}</textarea></label>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn" data-a="approve">Godkend med rettelser</button>
+        <button class="btn ghost" type="button" data-a="reject">Afvis</button>
+      </div>
+    </form>`).join('') : '<div class="card"><p class="muted" style="margin:0">Ingen forslag lige nu.</p></div>'}</div>
 
   <h2 style="margin:40px 0 12px">Godkendte kontekster (${godkendte.length})</h2>
-  <div class="card" style="overflow-x:auto">${godkendte.length ? `<table class="admin-table"><tbody>
-    ${godkendte.map((g) => `<tr><td><b>${esc(g.navn)}</b><br><span class="muted">${esc(TYPE[g.type] || g.type)} · ${esc(g.geografi)}</span></td><td>${esc(g.tidspunkt)}</td><td>${esc(g.relevans)}</td><td><button class="btn small ghost" data-a="remove" data-id="${esc(g.id)}">Fjern</button></td></tr>`).join('')}
-  </tbody></table>` : '<p class="muted" style="margin:0">Ingen endnu.</p>'}</div>
+  <p class="muted" style="margin:0 0 16px">Klik på en kontekst for at rette den. Rettelser bruges straks i nye kontekstkalendere.</p>
+  <div class="stack">${godkendte.length ? godkendte.sort((a, b) => String(a.navn).localeCompare(String(b.navn), 'da')).map((g) => `
+    <details class="card approved">
+      <summary>
+        <span><b>${esc(g.navn)}</b><br><span class="muted" style="font-size:14px">${esc(TYPE[g.type] || g.type)} · ${esc(GEO_LABEL[g.geografi] || g.geografi)}${g.tidspunkt ? ' · ' + esc(g.tidspunkt) : ''}</span>
+        ${g.ligner && g.ligner.length ? `<br><span style="color:#8A3C05;font-size:13px;font-weight:600">Ligner ${g.ligner.map((m) => esc(m.navn)).join(', ')} i biblioteket</span>` : ''}</span>
+        <span class="btn small ghost" aria-hidden="true">Ret</span>
+      </summary>
+      <form data-edit="${esc(g.id)}" style="margin-top:16px">
+        <div class="form-grid" style="margin-top:0">
+          <label><span>Navn</span><input class="input sm" name="navn" value="${esc(g.navn)}"></label>
+          <label><span>Type</span><select class="input sm" name="type">${opt(TYPES, g.type)}</select></label>
+          <label><span>Hvornår eller hvad udløser den?</span><input class="input sm" name="tidspunkt" value="${esc(g.tidspunkt)}"></label>
+          <label><span>Geografi</span><select class="input sm" name="geografi">${opt(GEOS, g.geografi)}</select></label>
+          <label class="full"><span>Hvorfor er den relevant?</span><textarea name="relevans">${esc(g.relevans)}</textarea></label>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn">Gem ændringer</button>
+          <button class="btn ghost" type="button" data-a="remove" data-id="${esc(g.id)}">Fjern fra biblioteket</button>
+        </div>
+      </form>
+    </details>`).join('') : '<div class="card"><p class="muted" style="margin:0">Ingen endnu.</p></div>'}</div>
+
+  <h2 style="margin:40px 0 12px">Brug af værktøjet</h2>
+  <p class="muted" style="margin:0 0 16px">Anonyme tællere pr. måned. Ingen cookies, IP-adresser eller id'er.</p>
+  <div class="card" style="overflow-x:auto">${statTable(data.statistik || [])}</div>
 
   <h2 style="margin:40px 0 12px">Stemmer på kontekster, alle brancher</h2>
   <div class="card" style="overflow-x:auto">${voteRows.length ? `<table class="admin-table"><thead><tr><th>Kontekst-id</th><th>Relevant</th><th>Ikke relevant</th></tr></thead><tbody>
     ${voteRows.map(([id, v]) => `<tr><td>${esc(id)}</td><td>${v.op}</td><td>${v.ned}</td></tr>`).join('')}
   </tbody></table>` : '<p class="muted" style="margin:0">Ingen stemmer endnu.</p>'}</div>
   <p style="margin-top:24px"><button class="linkish" id="lo">Log ud</button></p>`;
-  root.querySelectorAll('[data-a]').forEach((b) => b.onclick = async () => {
+  root.querySelectorAll('form[data-id]').forEach((form) => {
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('[data-a="approve"]'); btn.disabled = true;
+      const fd = new FormData(form);
+      const rettelser = Object.fromEntries(['navn', 'type', 'tidspunkt', 'geografi', 'relevans'].map((k) => [k, String(fd.get(k) || '').trim()]));
+      try { await call('POST', { action: 'approve', id: form.dataset.id, rettelser }); load(); } catch (err) { alert(err.message); btn.disabled = false; }
+    };
+    form.querySelector('[data-a="reject"]').onclick = async (e) => {
+      e.target.disabled = true;
+      try { await call('POST', { action: 'reject', id: form.dataset.id }); load(); } catch (err) { alert(err.message); e.target.disabled = false; }
+    };
+  });
+  root.querySelectorAll('form[data-edit]').forEach((form) => {
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button:not([type])'); btn.disabled = true; btn.textContent = 'Gemmer…';
+      const fd = new FormData(form);
+      const rettelser = Object.fromEntries(['navn', 'type', 'tidspunkt', 'geografi', 'relevans'].map((k) => [k, String(fd.get(k) || '').trim()]));
+      try { await call('POST', { action: 'update', id: form.dataset.edit, rettelser }); load(); } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = 'Gem ændringer'; }
+    };
+  });
+  root.querySelectorAll('button[data-a="remove"]').forEach((b) => b.onclick = async () => {
+    if (!confirm('Fjern konteksten fra biblioteket?')) return;
     b.disabled = true;
-    try { await call('POST', { action: b.dataset.a, id: b.dataset.id }); load(); } catch (err) { alert(err.message); b.disabled = false; }
+    try { await call('POST', { action: 'remove', id: b.dataset.id }); load(); } catch (err) { alert(err.message); b.disabled = false; }
   });
   document.getElementById('lo').onclick = () => { sessionStorage.removeItem('adminKey'); key = ''; login(); };
 }

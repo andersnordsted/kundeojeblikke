@@ -528,7 +528,7 @@ function renderProfile() {
     try {
       p.brand.soejler = p.brand.soejler.filter((x) => txt(x.navn).trim());
       state.calendar = await api('calendar', { profile: p }, 'Laver din kontekstkalender');
-      track('kalender'); state.share = null; state.shared = null; state.shareId = null; state.briefs = {}; state.forecast = null; state.forecastFailed = false;
+      track('kalender'); state.share = null; state.shared = null; state.shareId = null; state.effekt = []; state.effectForm = null; state.benchmark = null; state.benchmarkFailed = false; state.briefs = {}; state.forecast = null; state.forecastFailed = false;
       state.packages = {}; state.votes = {}; state.suggestDone = false; state.suggestOpen = false; state.pillarFilter = ''; state.onlyBrand = false; state.moreOpen = false; state.channelsOpen = false;
       const items = arr(state.calendar.oejeblikke);
       state.selectedId = (items.find((m) => m.dato && m.id !== 'loenningsdag') || items[0] || {}).id || null;
@@ -935,6 +935,7 @@ function creativePicker(makePackage) {
 function renderCalendar() {
   const items = arr(state.calendar.oejeblikke);
   loadForecast();
+  loadBenchmark();
   const now = new Date();
   const base = now.getFullYear() * 12 + now.getMonth();
   const cols = Array.from({ length: 12 }, (_, i) => ({ idx: base + i, items: [] }));
@@ -994,11 +995,12 @@ function renderCalendar() {
       sec.kal = ++n;
       if (weather.length) sec.vejr = ++n;
       if (undated.length) sec.perioder = ++n;
+      sec.effekt = ++n;
       sec.side = ++n;
       sec.mangler = ++n;
       state._sec = sec;
       return [
-        jumpNav([rd && [sec.nu, 'sec-nu', 'Det skal I nu'], thread && [sec.traad, 'sec-traad', 'Rød tråd'], [sec.kal, 'sec-kal', 'Kalender'], weather.length && [sec.vejr, 'sec-vejr', 'Vejr-triggere'], undated.length && [sec.perioder, 'sec-perioder', 'Perioder og nye forslag'], [sec.side, 'sec-side', 'Tjek en side'], [sec.mangler, 'sec-mangler', 'Mangler der noget?']]),
+        jumpNav([rd && [sec.nu, 'sec-nu', 'Det skal I nu'], thread && [sec.traad, 'sec-traad', 'Rød tråd'], [sec.kal, 'sec-kal', 'Kalender'], weather.length && [sec.vejr, 'sec-vejr', 'Vejr-triggere'], undated.length && [sec.perioder, 'sec-perioder', 'Perioder og nye forslag'], [sec.effekt, 'sec-effekt', 'Effekt'], [sec.side, 'sec-side', 'Tjek en side'], [sec.mangler, 'sec-mangler', 'Mangler der noget?']]),
         el('p', { class: 'how-to' }, icon('bulb', 16), el('span', {}, el('b', {}, 'Sådan bruger du siden: '), 'Klik på en kontekst i kalenderen for at se indsigt, budskaber og en skæv vinkel. Vælg derefter kanaler, og få kreativt input. Brug det som afsæt for årsplanen eller en brainstorm med teamet.')),
         rd ? [secHead(sec.nu, 'sec-nu', 'Det skal I nu', 'Kontekster, hvor kampagnen skal i gang inden for 30 dage, beregnet ud fra jeres købsrejse.'), rd] : null,
         thread ? [secHead(sec.traad, 'sec-traad', 'Årets røde tråd', 'Brandet styrer, konteksterne er anledningen. Klik på en brandsøjle for at se dens kontekster.'), thread, contentGaps(items)] : contentGaps(items),
@@ -1032,6 +1034,8 @@ function renderCalendar() {
         undated.length ? el('div', { class: 'card' },
           el('div', { class: `weather-list undated${state.showDetails ? '' : ' compact'}`, style: 'margin-top:0' }, ...undated.map(itemButton))
         ) : null,
+        secHead(state._sec.effekt, 'sec-effekt', 'Effekt af jeres tiltag', 'Registrér resultaterne af jeres tests, og se om kontekstvinklen faktisk skaber værdi.'),
+        effectSection(),
         secHead(state._sec.side, 'sec-side', 'Tjek en side på jeres website', 'Få konkrete forslag til, hvordan en kategori-, landings- eller produktside kan bruge konteksten de næste 3 måneder.'),
         pageCheckCard(),
         secHead(state._sec.mangler, 'sec-mangler', 'Mangler der en kontekst?', 'Hjælp med at gøre biblioteket bedre for alle.'),
@@ -1050,6 +1054,7 @@ function renderCalendar() {
         el('div', { class: 'label' }, 'Kundeindsigt'), el('p', {}, txt(s.behov)),
         el('div', { class: 'dark', style: 'padding:18px' }, el('div', { class: 'eyebrow' }, 'Headline-forslag'), el('div', { class: 'quote' }, txt(s.tekstforslag))),
         s.skaevVinkel ? el('div', { class: 'wild' }, el('div', { class: 'wild-head' }, icon('rocket', 16), 'Skæv vinkel'), el('p', {}, txt(s.skaevVinkel))) : null,
+        effectLine(s),
         (() => {
           if (s.type !== 'vejr') return null;
           const wx = weatherHit(s);
@@ -1118,6 +1123,224 @@ function packageRows(pkg) {
   return rows.filter((row) => txt(row[2]).trim());
 }
 
+// ---------- Effektmåling ----------
+
+function normCdf(z) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp((-z * z) / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
+
+function evaluate(a, b) {
+  const n1 = Number(a?.n), x1 = Number(a?.x), n2 = Number(b?.n), x2 = Number(b?.x);
+  if (![n1, x1, n2, x2].every((v) => Number.isFinite(v) && v >= 0) || n1 <= 0 || n2 <= 0 || x1 > n1 || x2 > n2) return null;
+  const p1 = x1 / n1, p2 = x2 / n2;
+  const lift = p2 > 0 ? (p1 - p2) / p2 : null;
+  const pool = (x1 + x2) / (n1 + n2);
+  const se = Math.sqrt(pool * (1 - pool) * (1 / n1 + 1 / n2));
+  const z = se > 0 ? (p1 - p2) / se : 0;
+  const pValue = se > 0 ? 2 * (1 - normCdf(Math.abs(z))) : 1;
+  const dom = pValue < 0.05 && p1 > p2 ? 'sikker-bedre' : pValue < 0.05 && p1 < p2 ? 'sikker-daarligere' : pValue < 0.2 ? 'tendens' : 'usikker';
+  return { p1, p2, lift, pValue, dom, nok: n1 >= 100 && n2 >= 100 && x1 + x2 >= 10 };
+}
+
+const VERDICT = { 'sikker-bedre': 'Sikker forbedring', 'sikker-daarligere': 'Kontrollen klarede sig bedre', tendens: 'Tendens, men ikke sikker endnu', usikker: 'Ingen sikker forskel' };
+const MAAL = {
+  klikrate: ['Klikrate', 'Visninger', 'Klik'], konvertering: ['Konverteringsrate', 'Besøg', 'Køb eller leads'],
+  aabningsrate: ['Åbningsrate', 'Modtagere', 'Åbninger'], andet: ['Succesrate', 'Antal i alt', 'Succeser']
+};
+const KONTROL = { generisk: 'Generisk version i samme periode (anbefalet)', 'sidste-aar': 'Samme periode sidste år', foer: 'Perioden før (mindst præcist)', andet: 'Andet' };
+const EFFECT_KANALER = ['Meta', 'Stories og Reels', 'Google Søgning', 'Display', 'Snapchat', 'Nyhedsbrev', 'Website', 'SMS', 'Butik', 'Andet'];
+
+const pct = (v, d = 1) => `${(v * 100).toFixed(d).replace('.', ',')} %`;
+const signedPct = (v) => (v == null ? '–' : `${v >= 0 ? '+' : ''}${Math.round(v * 100)} %`);
+
+function ctxKey(m) { return m.id && !String(m.id).startsWith('ny-') ? m.id : `ny-${utmSlug(m.navn)}`; }
+
+function loadBenchmark() {
+  if (state.benchmark || state.benchmarkLoading || state.benchmarkFailed) return;
+  state.benchmarkLoading = true;
+  fetch(`/api/effect?benchmark=${encodeURIComponent(txt(state.profile?.branche))}`).then((r) => r.ok ? r.json() : Promise.reject())
+    .then((d) => { state.benchmark = d; })
+    .catch(() => { state.benchmarkFailed = true; })
+    .finally(() => { state.benchmarkLoading = false; if (state.view === 'calendar' && Object.keys(state.benchmark?.kontekster || {}).length) render(); });
+}
+
+function effectLine(m) {
+  const bm = state.benchmark?.kontekster?.[ctxKey(m)];
+  const own = arr(state.effekt).filter((e) => e.kontekstId === m.id || e.kontekst === m.navn);
+  if (!bm && !own.length) return null;
+  return el('div', { class: 'eff-line' },
+    bm ? el('p', {}, icon('target', 15), el('span', {}, el('b', {}, 'Målt i jeres branche: '), `${signedPct(bm.snitLoeft)} i snit hos ${bm.n} virksomheder${bm.sikre ? `, heraf ${bm.sikre} med sikker forbedring` : ''}.`)) : null,
+    own.length ? el('p', {}, icon('check', 15), el('span', {}, el('b', {}, 'Jeres resultat: '), own.map((e) => `${signedPct(e.loeft)} på ${e.kanal} (${VERDICT[e.dom]?.toLowerCase()})`).join('; '), '.')) : null);
+}
+
+function effectSection() {
+  const list = arr(state.effekt);
+  const f = state.effectForm;
+  const items = arr(state.calendar?.oejeblikke);
+  const good = list.filter((e) => e.dom === 'sikker-bedre').length;
+  const lifts = list.map((e) => e.loeft).filter((v) => typeof v === 'number' && Number.isFinite(v));
+  const avg = lifts.length ? lifts.reduce((a, b) => a + b, 0) / lifts.length : null;
+  return el('section', { class: 'card eff' },
+    list.length ? el('div', { class: 'eff-sum' },
+      el('div', {}, el('b', {}, String(list.length)), el('span', {}, list.length === 1 ? 'test registreret' : 'tests registreret')),
+      el('div', {}, el('b', {}, String(good)), el('span', {}, 'med sikker forbedring')),
+      el('div', {}, el('b', {}, signedPct(avg)), el('span', {}, 'gennemsnitligt løft'))) : el('p', { style: 'margin:0 0 12px;font-size:15px' }, 'Har I testet en kontekstvinkel mod en generisk version? Indtast tallene, så beregner vi løftet, og om forskellen er statistisk sikker. Det tager et minut.'),
+    list.length ? el('div', { class: 'eff-list' }, ...list.map(effectCard)) : null,
+    state.shareId && list.length ? el('p', { class: 'muted', style: 'font-size:13px;margin:12px 0 0' }, 'Resultaterne er gemt på kalenderens anonyme link. ', el('button', { class: 'linkish', style: 'margin:0', onclick: () => shareCalendar() }, 'Vis linket'), ' Gem det, så I kan vende tilbage.') : null,
+    f?.open ? effectForm(items) : el('button', { class: 'btn', style: 'margin-top:14px', onclick: () => { state.effectForm = { open: true, kontekstId: state.selectedId }; render(); } }, '+ Registrér et resultat'),
+    f?.message ? el('div', { class: 'share-box', style: 'margin-top:14px' },
+      el('p', { style: 'margin:0 0 8px' }, el('b', {}, 'Gemt. '), 'Resultaterne ligger på et anonymt link. Gem linket, så I kan vende tilbage og tilføje flere resultater.'),
+      el('div', { class: 'share-row' }, el('input', { class: 'input', readonly: true, value: f.message, onfocus: (e) => e.target.select(), 'aria-label': 'Link til resultaterne' }),
+        el('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(f.message); alert('Linket er kopieret.'); } catch { alert('Markér linket, og kopiér det selv.'); } } }, 'Kopiér link'))) : null
+  );
+}
+
+function effectCard(e) {
+  const [label] = MAAL[e.maal] || MAAL.andet;
+  const r = evaluate(e.a, e.b) || {};
+  return el('div', { class: `eff-card ${e.dom}` },
+    el('div', { class: 'eff-top' },
+      el('div', {}, el('b', {}, txt(e.kontekst)), el('span', { class: 'muted' }, ` · ${txt(e.kanal)}${e.periode ? ' · ' + txt(e.periode) : ''}`)),
+      state.shareId ? el('button', { class: 'pillar-x', 'aria-label': 'Slet resultat', title: 'Slet', onclick: () => removeEffect(e.id) }, '×') : null),
+    el('div', { class: 'eff-nums' },
+      el('div', {}, el('span', {}, 'Kontekstversion'), el('b', {}, r.p1 != null ? pct(r.p1, 2) : '–')),
+      el('div', {}, el('span', {}, KONTROL[e.kontrol]?.split(' (')[0] || 'Kontrol'), el('b', {}, r.p2 != null ? pct(r.p2, 2) : '–')),
+      el('div', {}, el('span', {}, 'Løft'), el('b', { class: 'eff-lift' }, signedPct(e.loeft)))),
+    el('p', { class: 'eff-verdict' }, el('b', {}, VERDICT[e.dom] || ''), ` · ${label}. `, e.dom === 'sikker-bedre' || e.dom === 'sikker-daarligere' ? `Forskellen er statistisk signifikant (p = ${e.pVaerdi < 0.001 ? '< 0,001' : e.pVaerdi.toFixed(3).replace('.', ',')}), så det er usandsynligt, at den skyldes tilfældigheder.` : !e.nok ? 'For få tal til et sikkert svar. Lad testen køre længere, eller saml flere perioder.' : 'Forskellen kan skyldes tilfældigheder.'),
+    e.kontrol === 'foer' ? el('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, 'Sammenlignet med perioden før. Sæsonen kan forklare en del af forskellen.') : null,
+    e.note ? el('p', { class: 'muted', style: 'font-size:13px;margin:4px 0 0' }, txt(e.note)) : null);
+}
+
+function effectForm(items) {
+  const f = state.effectForm;
+  f.maal = f.maal || 'klikrate';
+  f.kanal = f.kanal || 'Meta';
+  f.kontrol = f.kontrol || 'generisk';
+  f.a = f.a || {}; f.b = f.b || {};
+  const [, nLabel, xLabel] = MAAL[f.maal];
+  const r = evaluate(f.a, f.b);
+  const upd = (fn) => (e) => { fn(e.target.value); render(); };
+  const numInput = (obj, k, label) => el('label', {}, el('span', {}, label), el('input', { class: 'input sm', type: 'number', min: '0', inputmode: 'numeric', value: obj[k] ?? '', onchange: upd((v) => { obj[k] = v === '' ? undefined : Number(v); }) }));
+  const submit = async () => {
+    if (!r) { f.error = 'Udfyld tallene for begge varianter. Klik eller køb kan ikke være flere end visninger eller besøg.'; return render(); }
+    const m = items.find((x) => x.id === f.kontekstId);
+    const entry = { kontekstId: m ? m.id : '', kontekst: m ? m.navn : txt(f.andenKontekst), kanal: f.kanal, maal: f.maal, kontrol: f.kontrol, periode: f.periode, note: f.note, a: f.a, b: f.b };
+    if (!entry.kontekst) { f.error = 'Vælg en kontekst.'; return render(); }
+    f.busy = true; f.error = ''; render();
+    try {
+      const res = await fetch('/api/effect', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: state.shareId, profile: state.profile, calendar: state.calendar, branche: state.profile?.branche, entry, del: !!f.del }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) throw new Error(data.error || 'Resultatet kunne ikke gemmes.');
+      state.effekt = data.effekt;
+      const firstTime = !state.shareId || data.created;
+      state.shareId = data.id;
+      state.shareUdloeber = data.udloeber;
+      if (state.shared) state.shared.udloeber = data.udloeber;
+      state.effectForm = firstTime ? { open: false, message: `${location.origin}/?del=${data.id}` } : null;
+      track('effekt');
+      render();
+    } catch (err) { f.busy = false; f.error = err.message; render(); }
+  };
+  return el('div', { class: 'eff-form' },
+    el('div', { class: 'form-grid', style: 'margin-top:0' },
+      el('label', {}, el('span', {}, 'Kontekst'), el('select', { class: 'input sm', onchange: upd((v) => { f.kontekstId = v; }) },
+        ...items.map((m) => el('option', { value: m.id, selected: f.kontekstId === m.id }, txt(m.navn))), el('option', { value: '__anden', selected: f.kontekstId === '__anden' }, 'Anden kontekst…'))),
+      f.kontekstId === '__anden' ? el('label', {}, el('span', {}, 'Navn på konteksten'), el('input', { class: 'input sm', value: f.andenKontekst || '', onchange: upd((v) => { f.andenKontekst = v; }) })) : null,
+      el('label', {}, el('span', {}, 'Kanal'), el('select', { class: 'input sm', onchange: upd((v) => { f.kanal = v; }) }, ...EFFECT_KANALER.map((k) => el('option', { value: k, selected: f.kanal === k }, k)))),
+      el('label', {}, el('span', {}, 'Hvad måler I?'), el('select', { class: 'input sm', onchange: upd((v) => { f.maal = v; }) }, ...Object.entries(MAAL).map(([k, [l]]) => el('option', { value: k, selected: f.maal === k }, l)))),
+      el('label', {}, el('span', {}, 'Hvad sammenligner I med?'), el('select', { class: 'input sm', onchange: upd((v) => { f.kontrol = v; }) }, ...Object.entries(KONTROL).map(([k, l]) => el('option', { value: k, selected: f.kontrol === k }, l)))),
+      el('label', {}, el('span', {}, 'Periode (valgfri)'), el('input', { class: 'input sm', placeholder: 'Fx uge 44-45', value: f.periode || '', onchange: upd((v) => { f.periode = v; }) }))),
+    f.kontrol === 'foer' ? el('p', { class: 'content-line gap', style: 'margin:12px 0 0' }, icon('bulb', 15), 'Før/efter påvirkes af sæsonen. Brug hellere en generisk version i samme periode, hvis I kan.') : null,
+    el('div', { class: 'eff-inputs' },
+      el('div', { class: 'eff-var ctx' }, el('b', {}, 'Kontekstversion'), numInput(f.a, 'n', nLabel), numInput(f.a, 'x', xLabel)),
+      el('div', { class: 'eff-var' }, el('b', {}, 'Kontrol'), numInput(f.b, 'n', nLabel), numInput(f.b, 'x', xLabel))),
+    r ? el('div', { class: `eff-preview ${r.dom}` },
+      el('span', {}, `${pct(r.p1, 2)} mod ${pct(r.p2, 2)}`), el('b', {}, signedPct(r.lift)), el('span', {}, VERDICT[r.dom], !r.nok ? ' · få tal' : '')) : null,
+    el('label', { class: 'field-label', style: 'margin-top:12px' }, 'Note (valgfri)'),
+    el('input', { class: 'input sm', placeholder: 'Fx hvilken annonce der blev testet. Skriv ikke persondata.', value: f.note || '', onchange: upd((v) => { f.note = v; }) }),
+    el('label', { class: 'check eff-share' }, el('input', { type: 'checkbox', checked: !!f.del, onchange: (e) => { f.del = e.target.checked; } }),
+      el('span', {}, el('b', {}, 'Del resultatet anonymt i branchens benchmark. '), 'Kun branche, kontekst, kanal og løft gemmes, aldrig navn eller website. Tal vises først, når mindst 3 virksomheder har bidraget.')),
+    f.error ? el('div', { class: 'error', role: 'alert', style: 'margin-top:12px' }, f.error) : null,
+    el('div', { style: 'display:flex;gap:10px;margin-top:14px;flex-wrap:wrap' },
+      el('button', { class: 'btn', disabled: !!f.busy, onclick: submit }, f.busy ? 'Gemmer…' : 'Gem resultat'),
+      el('button', { class: 'btn ghost', onclick: () => { state.effectForm = null; render(); } }, 'Annullér')),
+    el('p', { class: 'muted', style: 'font-size:12px;margin:10px 0 0' }, 'Resultaterne gemmes på kalenderens anonyme link i 400 dage. Alle med linket kan se og tilføje resultater.')
+  );
+}
+
+async function removeEffect(entryId) {
+  if (!confirm('Slet resultatet?')) return;
+  try {
+    const res = await fetch('/api/effect', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'remove', id: state.shareId, entryId }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw new Error(data.error || 'Resultatet kunne ikke slettes.');
+    state.effekt = data.effekt;
+    render();
+  } catch (err) { alert(err.message); }
+}
+
+// ---------- Måleplan og UTM ----------
+
+const UTM = {
+  meta: ['facebook', 'paid-social'], stories: ['instagram', 'paid-social'], google: ['google', 'cpc'],
+  display: ['google', 'display'], snapchat: ['snapchat', 'paid-social'], nyhedsbrev: ['nyhedsbrev', 'email']
+};
+
+function utmSlug(v) {
+  return txt(v).toLowerCase().replace(/æ/g, 'ae').replace(/ø/g, 'oe').replace(/å/g, 'aa').normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
+}
+
+function utmUrl(base, platform, campaign, content) {
+  let u;
+  try { u = new URL(/^https?:\/\//i.test(base) ? base : `https://${base}`); } catch { return ''; }
+  const [source, medium] = UTM[platform] || ['andet', 'other'];
+  u.searchParams.set('utm_source', source);
+  u.searchParams.set('utm_medium', medium);
+  u.searchParams.set('utm_campaign', campaign);
+  u.searchParams.set('utm_content', content);
+  const host = u.hostname.split('.').map(punyDecode).join('.');
+  return u.toString().replace(u.hostname, host);
+}
+
+function measurePlan(pkg, m) {
+  const mp = pkg.maaleplan || {};
+  const ev = parseDate(m.dato);
+  const campaign = `${utmSlug(m.navn)}-${(ev || new Date()).getFullYear()}`;
+  if (state.utmBase === undefined || state.utmBaseFor !== state.packageKey) { state.utmBase = state.profile?.url || ''; state.utmBaseFor = state.packageKey; }
+  const plats = state.packageKey.split('|')[1]?.split(',').filter((id) => UTM[id]) || [];
+  const rows = plats.flatMap((id) => {
+    const pl = PLATFORMS.find((x) => x.id === id) || { navn: id };
+    return [['kontekst', 'Kontekstversion'], ['kontrol', 'Kontrol (generisk)']].map(([c, label]) => ({ pl: pl.navn, label, url: utmUrl(state.utmBase, id, campaign, c) }));
+  });
+  const copy = async (t) => { try { await navigator.clipboard.writeText(t); alert('Kopieret.'); } catch { alert('Kopiering blev blokeret af browseren.'); } };
+  return el('div', { class: 'stack' },
+    (mp.hypotese || mp.design) ? el('section', { class: 'card mplan' },
+      el('div', { class: 'mplan-grid' },
+        mp.hypotese ? el('div', {}, el('div', { class: 'label' }, 'Hypotese'), el('p', { class: 'mplan-h' }, txt(mp.hypotese))) : null,
+        el('div', { class: 'mplan-facts' },
+          mp.kpi ? el('div', {}, el('span', {}, 'Primær KPI'), el('b', {}, txt(mp.kpi))) : null,
+          mp.succes ? el('div', {}, el('span', {}, 'Succes'), el('b', {}, txt(mp.succes))) : null,
+          mp.varighed ? el('div', {}, el('span', {}, 'Testperiode'), el('b', {}, txt(mp.varighed))) : null)),
+      mp.design ? el('div', { class: 'mplan-design' }, icon('target', 16), el('span', {}, el('b', {}, 'Testdesign: '), txt(mp.design))) : null,
+      el('p', { class: 'muted', style: 'font-size:13px;margin:10px 0 0' }, 'Kontekster er sæsonbetonede. Sammenlign derfor med en kontrol i samme periode, ikke med perioden før. Ellers måler I sæsonen og ikke idéen.')) : null,
+    rows.length ? el('section', { class: 'card' },
+      el('h3', { class: 'card-title', style: 'margin:0 0 4px;font-size:18px' }, icon('download', 18, 'ic title-ic'), 'UTM-links til GA4'),
+      el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:14px' }, `Brug ét link til kontekstversionen og ét til kontrollen. Så kan I se resultatet i GA4 under kampagnen "${campaign}".`),
+      el('label', { class: 'field-label', for: 'utm-base' }, 'Landingsside'),
+      el('input', { id: 'utm-base', class: 'input', style: 'height:44px;margin-bottom:12px', value: state.utmBase, placeholder: 'https://www.dinvirksomhed.dk/kampagne', onchange: (e) => { state.utmBase = e.target.value; render(); } }),
+      el('div', { class: 'utm-list' }, ...rows.map((r) => el('div', { class: 'utm-row' },
+        el('div', { class: 'utm-meta' }, el('b', {}, r.pl), el('span', { class: r.label.startsWith('Kontekst') ? 'utm-tag ctx' : 'utm-tag' }, r.label)),
+        el('code', {}, r.url || 'Skriv en gyldig adresse'),
+        r.url ? el('button', { type: 'button', class: 'btn small ghost', onclick: () => copy(r.url) }, 'Kopiér') : null))),
+      el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin-top:12px' },
+        el('button', { type: 'button', class: 'btn ghost', onclick: () => copy(rows.map((r) => `${r.pl} · ${r.label}\n${r.url}`).join('\n\n')) }, 'Kopiér alle links'),
+        el('button', { type: 'button', class: 'btn', onclick: () => { state.effectForm = { kontekstId: m.id, open: true }; setView('calendar'); setTimeout(() => document.getElementById('sec-effekt')?.scrollIntoView({ block: 'start' }), 50); } }, 'Registrér resultatet, når testen er kørt →'))) : null
+  );
+}
+
 function renderPackage() {
   const s = selected();
   const pkg = state.packages[state.packageKey];
@@ -1156,9 +1379,10 @@ function renderPackage() {
       if (wild) sec.wild = ++n;
       if (brandRow) sec.brand = ++n;
       sec.copy = ++n;
+      sec.maal = ++n;
       state._psec = sec;
       return [
-        jumpNav([[sec.ide, 'p-ide', 'Idéen'], wild && [sec.wild, 'p-wild', 'Ud af boksen'], brandRow && [sec.brand, 'p-brand', 'Brand og kanalfokus'], [sec.copy, 'p-copy', 'Copy pr. kanal']]),
+        jumpNav([[sec.ide, 'p-ide', 'Idéen'], wild && [sec.wild, 'p-wild', 'Ud af boksen'], brandRow && [sec.brand, 'p-brand', 'Brand og kanalfokus'], [sec.copy, 'p-copy', 'Copy pr. kanal'], [sec.maal, 'p-maal', 'Mål effekten']]),
         secHead(sec.ide, 'p-ide', 'Idéen', 'Kerneidé og kreative vinkler. Brug dem som afsæt for briefen eller brainstormen.')
       ];
     })(),
@@ -1221,6 +1445,8 @@ function renderPackage() {
         el('div', { class: `platforms${shown.length === 1 ? ' single' : ''}` }, ...shown.map(([, node]) => node))
       ];
     })(),
+    secHead(state._psec.maal, 'p-maal', 'Mål effekten', 'Sådan finder I ud af, om kontekstvinklen faktisk skaber værdi.'),
+    measurePlan(pkg, s),
     el('div', { class: 'card', style: 'margin-top:24px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap' },
       el('div', {}, el('b', {}, 'Var det kreative input brugbart?'), el('p', { class: 'muted', style: 'margin:2px 0 0;font-size:13px' }, PRIVACY_NOTE)),
       voteButtons(`i:${state.packageKey}`, (dir) => sendFeedback({ type: 'stem-input', vote: dir, kontekst: s.navn, kernebudskab: pkg.kernebudskab, vinkler: arr(pkg.vinkler).map((v) => txt(v.navn)) }), ['Brugbart', 'Ikke brugbart'])
@@ -1383,15 +1609,18 @@ function renderPage() {
 // ---------- Deling ----------
 
 async function shareCalendar() {
-  if (state.shared && state.shareId) {
-    state.share = { url: `${location.origin}/?del=${state.shareId}`, udloeber: state.shared.udloeber };
-    return render();
+  if (state.shareId) {
+    state.share = { url: `${location.origin}/?del=${state.shareId}`, udloeber: state.shareUdloeber || state.shared?.udloeber || new Date(Date.now() + 90 * 864e5).toISOString() };
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
   }
   try {
     const res = await fetch('/api/share', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profile: state.profile, calendar: state.calendar }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.error) throw new Error(data.error || 'Kalenderen kunne ikke deles lige nu.');
     state.share = { url: `${location.origin}/?del=${data.id}`, udloeber: data.udloeber };
+    state.shareId = data.id; state.shareUdloeber = data.udloeber;
     track('delt');
     render();
   } catch (err) { alert(err.message); }
@@ -1409,6 +1638,8 @@ async function openShared(id) {
     state.calendar = data.calendar;
     state.shared = { udloeber: data.udloeber };
     state.shareId = id;
+    state.shareUdloeber = data.udloeber;
+    state.effekt = arr(data.effekt);
     state.platforms = platformsFromSignals(state.profile);
     const items = arr(state.calendar.oejeblikke);
     state.selectedId = (items.find((m) => m.dato && m.id !== 'loenningsdag') || items[0] || {}).id || null;
