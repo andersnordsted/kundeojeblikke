@@ -64,7 +64,7 @@ export const DICT = {
   'Se året, og hvad der haster nu. Vælg den kontekst, I vil lave kampagne til.': 'See the year and what is urgent now. Choose the context you want a campaign for.',
   'Vælg mål og kanaler, inkl. jeres website, og få én samlet kampagne med samme kerneidé.': 'Choose goal and channels, including your website, and get one campaign with a single core idea.',
   'Måleplan, UTM-links og kampagnebrief. Registrér resultatet, og se om det virkede.': 'Measurement plan, UTM links and campaign brief. Log the result and see if it worked.',
-  'Relevans kræver ikke kundedata': 'Relevance doesn\'t require customer data',
+  'Se det virke live ': 'See it work live ', 'Relevans kræver ikke kundedata': 'Relevance doesn\'t require customer data',
   'Tidspunkt, sted, sæson og vejr er kontekstdata, som alle har adgang til. Kobl dem til dit brand, og du får budskaber, der føles relevante for kunden lige nu, og som bygger brandet over tid.': 'Time, place, season and weather are context data that everyone has access to. Link them to your brand, and you get messages that feel relevant to the customer right now and build the brand over time.',
   // Profil
   'Brand-DNA': 'Brand DNA', 'Fundamentet for hele kalenderen': 'The foundation for the whole calendar',
@@ -160,6 +160,8 @@ export const DICT = {
   'Send kalenderen til kollegaer, eller tag den med til workshoppen.': 'Send the calendar to colleagues, or bring it to the workshop.', 'Del link til kalenderen': 'Share link to the calendar', 'Til Outlook eller Google Kalender': 'To Outlook or Google Calendar', 'Næste kontekst': 'Next context',
   'Gå tilbage til kalenderen, og lav den næste kampagne.': 'Go back to the calendar and create the next campaign.', 'Til kontekstkalenderen': 'To the context calendar',
   // Personalisering
+  '3 · Aktivering': '3 · Activation', 'Skal kampagnen personaliseres?': 'Should the campaign be personalised?', 'Lav en personaliseringsplan': 'Create a personalisation plan',
+  'Hvis/så-regler, der giver hvert segment sin egen version ud fra jeres egne kundedata og kontekst, plus en kontrolgruppe, der beviser effekten. Kræver mindst én annoncekanal eller nyhedsbrev.': 'If/then rules that give each segment its own version based on your own customer data and context, plus a control group that proves the impact. Requires at least one ad channel or newsletter.',
   'Høj værdi': 'High value', 'Mellem værdi': 'Medium value', 'Lav værdi': 'Low value', 'Personalisering': 'Personalisation', 'Samme kampagne. Den rigtige version til hver kunde.': 'Same campaign. The right version for every customer.',
   'Planen viser, hvilke af jeres egne kundedata og kontekstsignaler der kan aktiveres, som hvis/så-regler, I kan sætte op i jeres mailsystem, CDP eller annonceplatform. Værktøjet ser og gemmer aldrig jeres data.': 'The plan shows which of your own customer data and context signals can be activated, as if/then rules you can set up in your email platform, CDP or ad platform. The tool never sees or stores your data.',
   'Fundet på jeres website': 'Found on your website', 'Vi fandt ingen login, app eller kundeklub på forsiden. Planen viser derfor også, hvad I kan gøre uden kendte kunder.': 'We found no login, app or loyalty club on the homepage. So the plan also shows what you can do without known customers.',

@@ -457,7 +457,8 @@ function renderStart() {
     el('section', { class: 'dark', style: 'border-radius:0' },
       el('div', { class: 'wrap', style: 'padding-top:56px;padding-bottom:56px;display:flex;flex-wrap:wrap;gap:32px;align-items:center' },
         el('h2', { style: 'flex:1 1 420px;margin:0;font-size:36px;line-height:1.1' }, 'Relevans kræver ikke kundedata'),
-        el('p', { style: 'flex:1 1 420px;margin:0;font-size:18px;color:#C7CCD6' }, 'Tidspunkt, sted, sæson og vejr er kontekstdata, som alle har adgang til. Kobl dem til dit brand, og du får budskaber, der føles relevante for kunden lige nu, og som bygger brandet over tid.')
+        el('div', { style: 'flex:1 1 420px' }, el('p', { style: 'margin:0 0 16px;font-size:18px;color:#C7CCD6' }, 'Tidspunkt, sted, sæson og vejr er kontekstdata, som alle har adgang til. Kobl dem til dit brand, og du får budskaber, der føles relevante for kunden lige nu, og som bygger brandet over tid.'),
+          el('a', { href: '/live.html', class: 'btn', style: 'background:#fff;color:#15181D;display:inline-flex;gap:8px' }, 'Se det virke live ', icon('arrow', 16)))
       )
     )
   );
@@ -1955,7 +1956,7 @@ function suggestedPage() {
 function startCampaign(m) {
   if (!m) return;
   const prev = state.campaign && state.campaign.id === m.id ? state.campaign : null;
-  state.campaign = prev || { id: m.id, channels: [...state.platforms, ...(state.profile?.url ? ['website'] : [])], webUrls: suggestedPage() ? [suggestedPage()] : [], landing: false, funnel: suggestFunnel(m), addUrl: '', phase: 'setup', tab: '', seg: 0 };
+  state.campaign = prev || { id: m.id, channels: [...state.platforms, ...(state.profile?.url ? ['website'] : [])], webUrls: suggestedPage() ? [suggestedPage()] : [], landing: false, personalize: true, funnel: suggestFunnel(m), addUrl: '', phase: 'setup', tab: '', seg: 0 };
   if (!prev && state.campaignResults?.[m.id]) state.campaign.phase = 'result';
   setView('campaign');
 }
@@ -2032,10 +2033,16 @@ async function runCampaign() {
       const pageJobs = urls.map((url) => postGenerate('page', { profile: state.profile, url, moment, kontekster }).then((d) => ({ url, data: d }), (err) => ({ url, error: err.message })));
       const landingJob = landing ? pkgJob.then((pkg) => postGenerate('landing', { profile: state.profile, moment, kernebudskab: pkg?.kernebudskab || m.tekstforslag, sider: state.profile?.sider }))
         .then((d) => ({ data: d }), (err) => ({ error: err.message })) : Promise.resolve(null);
-      const [pkg, pages, land] = await Promise.all([pkgJob, Promise.all(pageJobs), landingJob]);
+      const persJob = c.personalize && social.length ? pkgJob.then((pkg) => pkg ? postGenerate('personalize', {
+        profile: state.profile, moment: { ...m, funnel: c.funnel },
+        pakke: { kernebudskab: pkg.kernebudskab, kundetyper: arr(pkg.kundetyper).map((k) => txt(k.kundetype)) },
+        kanaler: c.channels.map((id) => CHANNELS.find((x) => x.id === id)?.navn).filter(Boolean)
+      }) : null).catch(() => null) : Promise.resolve(null);
+      const [pkg, pages, land, pers] = await Promise.all([pkgJob, Promise.all(pageJobs), landingJob, persJob]);
       if (pages.some((x) => x.data)) done('page');
-      return { pkg, pages, landing: land?.data || null, landingError: land?.error || '' };
-    }, chained ? EXPECTED.landing : 0);
+      if (pers) done('personalize');
+      return { pkg, pages, landing: land?.data || null, landingError: land?.error || '', pers: pers || null, persHas: pers ? persDefaults(pers) : null };
+    }, Math.max(chained ? EXPECTED.landing : 0, c.personalize && social.length ? EXPECTED.personalize : 0));
     state.campaignResults = state.campaignResults || {};
     state.campaignResults[m.id] = { ...result, channels: [...c.channels], funnel: c.funnel };
     if (result.pkg) { state.packageKey = `${m.id}|${social.join(',')}`; state.packages[state.packageKey] = result.pkg; }
@@ -2046,6 +2053,7 @@ async function runCampaign() {
     c.seg = 0;
     if (result.pkg) track('pakke');
     if (result.pages.some((x) => x.data)) track('sidetjek');
+    if (result.pers) track('personalisering');
     render();
     window.scrollTo(0, 0);
   } catch (err) {
@@ -2198,6 +2206,14 @@ async function runPersonalization(r, m) {
       pakke: { kernebudskab: r.pkg?.kernebudskab, kundetyper: arr(r.pkg?.kundetyper).map((k) => txt(k.kundetype)) },
       kanaler: r.channels.map((id) => CHANNELS.find((x) => x.id === id)?.navn).filter(Boolean)
     }, 'Laver personaliseringsplan');
+    r.pers = res;
+    r.persHas = persDefaults(res);
+    track('personalisering');
+    render();
+  } catch (err) { showError(err); }
+}
+
+function persDefaults(res) {
     const f = arr(res.fundet).join(' ').toLowerCase();
     const has = (k) => {
       const kilde = txt(k.kilde).toLowerCase();
@@ -2206,11 +2222,7 @@ async function runPersonalization(r, m) {
       return (/mail|nyhedsbrev/.test(kilde) && /nyhedsbrev|mailsystem/.test(f)) || (/webshop|køb|ordre/.test(kilde) && /onlinekøb/.test(f))
         || (/booking/.test(kilde) && /booking/.test(f)) || (/klub|loyal|medlem/.test(kilde) && /kundeklub/.test(f)) || (/app/.test(kilde) && /\bapp\b/.test(f));
     };
-    r.pers = res;
-    r.persHas = Object.fromEntries(arr(res.signaler).map((x) => [x.id, has(x)]));
-    track('personalisering');
-    render();
-  } catch (err) { showError(err); }
+    return Object.fromEntries(arr(res.signaler).map((x) => [x.id, has(x)]));
 }
 
 function persRulesCsv(r, m) {
@@ -2306,6 +2318,12 @@ function renderCampaign() {
           el('h2', { style: 'margin:2px 0 4px' }, 'Hvor skal kampagnen ud?'),
           el('p', { class: 'muted', style: 'margin:0 0 16px' }, 'Alle kanaler får den samme kerneidé, tilpasset formatet. Vælg Website for at optimere sider på jeres site eller få en ny kampagnelandingsside.'),
           channelTiles(c),
+          el('div', { class: 'step-eyebrow', style: 'margin-top:28px' }, '3 · Aktivering'),
+          el('h2', { style: 'margin:2px 0 4px' }, 'Skal kampagnen personaliseres?'),
+          el('label', { class: `web-landing pers-opt${c.personalize ? ' on' : ''}`, style: 'margin-top:10px' },
+            el('input', { type: 'checkbox', checked: c.personalize, onchange: (e) => { c.personalize = e.target.checked; render(); } }),
+            el('span', { class: 'ch-tile-ic' }, icon('users', 20)),
+            el('span', {}, el('b', {}, 'Lav en personaliseringsplan'), el('small', {}, 'Hvis/så-regler, der giver hvert segment sin egen version ud fra jeres egne kundedata og kontekst, plus en kontrolgruppe, der beviser effekten. Kræver mindst én annoncekanal eller nyhedsbrev.'))),
           c.error ? el('div', { class: 'error', role: 'alert', style: 'margin-top:14px' }, c.error) : null,
           el('div', { class: 'camp-go' },
             el('span', { class: 'muted' }, n ? `${n} kanal${n > 1 ? 'er' : ''} valgt` : 'Ingen kanaler valgt'),
