@@ -513,6 +513,17 @@ function modelText(profile) {
   return `Forretningstype: ${f || 'ukendt'}.${k ? ` Det, kunden skal gøre: ${k}.` : ''} Tilpas sprog, call to action, sideelementer og KPI'er til netop denne forretning (fx "Book" eller "Bestil tid" frem for "Køb", afgange og ledige tider frem for lager, henvendelser frem for ordrer). Brug aldrig webshop-begreber som kurv, fragt eller retur, medmindre de står i profilen.`;
 }
 
+const FUNNEL = {
+  kendskab: { navn: 'Kendskab (toppen af tragten)', tekst: 'Målet er at blive set og husket af nye kunder, der ikke kender eller tænker på virksomheden endnu. Fokus på brandet, en stærk og genkendelig idé og bred rækkevidde. Bløde call to actions (fx "Se mere", "Oplev"). Ingen hårde salgsbudskaber. KPI\'er: rækkevidde, visninger af video, ad recall, søgninger på brandnavnet.' },
+  overvejelse: { navn: 'Overvejelse (midten af tragten)', tekst: 'Målet er at få kunder, der kender behovet, til at vælge netop denne virksomhed. Fokus på at forklare, inspirere og bevise: argumenter, produkter eller ydelser, guides og sammenligninger. Call to actions, der inviterer til at undersøge mere. KPI\'er: klikrate, tid på siden, besøg på produkt- eller ydelsessider, tilmeldinger.' },
+  konvertering: { navn: 'Konvertering (bunden af tragten)', tekst: 'Målet er, at kunden handler nu. Fokus på det konkrete tilbud, tidsfrist i konteksten, argumenter der fjerner tvivl, og et tydeligt, handlingsorienteret call to action. Prioritér kanaler med købsintention (fx søgning, retargeting, nyhedsbrev). KPI\'er: konverteringsrate, antal køb, bookinger eller leads, pris pr. konvertering.' },
+  loyalitet: { navn: 'Loyalitet (eksisterende kunder)', tekst: 'Målet er at få eksisterende kunder til at komme igen, købe mere eller anbefale virksomheden. Tal til dem som kendte kunder, brug fællesskab, fordele og personlig relevans uden persondata i budskabet. Prioritér egne kanaler (nyhedsbrev, sociale medier, website). KPI\'er: genkøb, åbne- og klikrate, andel tilbagevendende kunder, anbefalinger.' }
+};
+function funnelText(moment) {
+  const f = FUNNEL[moment && moment.funnel];
+  return f ? `KAMPAGNENS ROLLE I TRAGTEN: ${f.navn}. ${f.tekst} Kerneidé, copy, call to action, kanalfokus og måleplan skal passe til netop dette mål.` : '';
+}
+
 async function makePackage({ profile, moment, platforms }) {
   const valid = Array.isArray(platforms) ? platforms.filter((id) => PLATFORM_SPECS[id]) : [];
   const chosen = valid.length ? valid : Object.keys(PLATFORM_SPECS);
@@ -523,6 +534,7 @@ async function makePackage({ profile, moment, platforms }) {
   const brand = brandText(profile);
   const system = `${BASE_RULES}
 ${modelText(profile)}
+${funnelText(moment)}
 Du laver kreativt input til én kontekst i en kontekstkalender: en kerneidé, kreative vinkler og copy tilpasset hver valgt kanal. Ikke færdigt design.
 Målgruppen for dit output er marketingprofessionelle: vær konkret, skarp og brug branchens sprog.
 Overhold tegngrænserne nøje. Skriv i virksomhedens tone of voice.
@@ -604,7 +616,8 @@ Kundeindsigt: ${String(m.behov || '').slice(0, 300)}
 ${m.soejle ? `Brandsøjle: ${String(m.soejle).slice(0, 40)}.` : ''} ${m.kernebudskab ? `Kampagnens kerneidé: "${String(m.kernebudskab).slice(0, 120)}". Siden skal bære samme idé som de øvrige kanaler.` : ''}
 Alle ændringer og før og efter skal handle om denne kontekst. "kontekster": konteksten selv først og derefter højst 2 andre kontekster fra kalenderen, som siden også kan bruges til. "plan": 3-4 faser omkring konteksten (fx forberedelse, kampagnestart, peak, efter), med datoer eller uger.` : '';
   const system = `${BASE_RULES}
-${modelText(profile)}${focus}
+${modelText(profile)}
+${funnelText(moment)}${focus}
 Du laver et kontekst-tjek af én bestemt side på virksomhedens website: hvordan siden kan blive mere relevant ved at bruge kontekst (tidspunkt, sæson, vejr, geografi og faste begivenheder) uden persondata.
 Målgruppen er marketing- og CX-folk: vær konkret, praktisk og prioriteret. Forslagene skal kunne laves af et marketingteam uden udviklere, eller med en simpel regel i et CMS.
 I dag er det ${dato}. Tænk i de næste 3 måneder.
@@ -644,6 +657,7 @@ async function makeLanding({ profile, moment, kernebudskab, sider }) {
   const existing = (Array.isArray(sider) ? sider : []).slice(0, 8).map((x) => `- ${String(x.navn || '').slice(0, 40)}: ${String(x.url || '').slice(0, 160)}`).join('\n');
   const system = `${BASE_RULES}
 ${modelText(profile)}
+${funnelText(moment)}
 Du skitserer en NY kampagnelandingsside til én kontekst: "${String(m.navn || '').slice(0, 80)}" (${String(m.hvornaar || '').slice(0, 80)}${m.kampagnestart ? `, kampagnestart ${String(m.kampagnestart).slice(0, 40)}` : ''}).
 Kundeindsigt: ${String(m.behov || '').slice(0, 300)}
 ${kernebudskab ? `Kampagnens kerneidé: "${String(kernebudskab).slice(0, 120)}". Siden er der, hvor annoncerne lander, så den skal bære præcis samme idé.` : ''}
@@ -683,6 +697,7 @@ async function makeBrief({ profile, moment, pakke, platforms }) {
   const kanalNavne = (Array.isArray(platforms) ? platforms : []).filter((id) => PLATFORM_SPECS[id]).map((id) => (PLATFORM_SPECS[id].tekst.match(/\(([^)]+)\)/) || [, id])[1]);
   const system = `${BASE_RULES}
 ${modelText(profile)}
+${funnelText(moment)}
 Du skriver en kampagnebrief til én kontekst, som et marketingteam eller et bureau kan arbejde direkte ud fra. Klassisk briefformat, skarpt og konkret, på dansk.
 ${brand.tekst ? brand.tekst + '\nKerneidéen skal udtrykke brandsøjlen gennem konteksten.' : ''}
 Bruger der en eksisterende kerneidé fra det kreative input, så byg videre på den.
