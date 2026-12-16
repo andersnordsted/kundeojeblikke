@@ -40,12 +40,13 @@ function setView(view) {
 }
 
 // Forventet ventetid pr. trin i sekunder. Justeres løbende ud fra de faktiske tider i browseren.
-const EXPECTED = { profile: 32, calendar: 85, package: 20, page: 30, brief: 30 };
+const EXPECTED = { profile: 32, calendar: 85, package: 20, page: 30, landing: 22, brief: 30 };
 const PHASES = {
   profile: ['Henter websitet…', 'Læser udvalgte undersider…', 'Læser brand, produkter og tone of voice…', 'Finder kanaler og argumenter på sitet…', 'Tjekker forsiden mod konteksten lige nu…', 'Samler profilen…'],
   calendar: ['Finder danske kontekster de næste 12 måneder…', 'Kobler konteksterne til brandsøjlerne…', 'Beregner kampagnestart ud fra købsrejsen…', 'Skriver budskaber pr. segment…', 'Finder skæve vinkler…', 'Samler kalenderen…'],
   brief: ['Samler indsigt og kerneidé…', 'Formulerer mål og KPI\'er…', 'Lægger tidsplan ud fra kampagnestart…', 'Skriver kanalernes roller…'],
   page: ['Henter siden…', 'Læser sidens budskaber og struktur…', 'Matcher siden med kontekstkalenderen…', 'Formulerer konkrete ændringer…', 'Laver før og efter…'],
+  landing: ['Skitserer landingssiden…', 'Vælger produkter og argumenter…', 'Skriver hero og SEO…'],
   package: ['Formulerer kerneidéen…', 'Finder skæve idéer…', 'Tilpasser copy til hver kanal…', 'Tjekker tegngrænser…']
 };
 
@@ -91,11 +92,11 @@ async function postGenerate(step, payload) {
 }
 
 // Viser progress bar mens én eller flere forespørgsler kører samtidig.
-async function withProgress(steps, message, task) {
+async function withProgress(steps, message, task, extra = 0) {
   const loading = document.getElementById('loading');
   document.getElementById('loading-text').textContent = message;
   const ui = progressUi();
-  const total = Math.max(...steps.map(([st, pl]) => expectedSeconds(st, pl))) + (steps.length > 1 ? 4 : 0);
+  const total = Math.max(...steps.map(([st, pl]) => expectedSeconds(st, pl))) + (steps.length > 1 ? 4 : 0) + extra;
   const phases = steps.flatMap(([st]) => PHASES[st] || []);
   const started = Date.now();
   const tick = (done) => {
@@ -1321,7 +1322,7 @@ function measurePlan(pkg, m) {
   const mp = pkg.maaleplan || {};
   const ev = parseDate(m.dato);
   const campaign = `${utmSlug(m.navn)}-${(ev || new Date()).getFullYear()}`;
-  if (state.utmBase === undefined || state.utmBaseFor !== state.packageKey) { state.utmBase = (campaignResult()?.channels.includes('website') && campaignResult()?.webUrl) || state.profile?.url || ''; state.utmBaseFor = state.packageKey; }
+  if (state.utmBase === undefined || state.utmBaseFor !== state.packageKey) { state.utmBase = campaignLanding() || state.profile?.url || ''; state.utmBaseFor = state.packageKey; }
   const plats = state.packageKey.split('|')[1]?.split(',').filter((id) => UTM[id]) || [];
   const rows = plats.flatMap((id) => {
     const pl = PLATFORMS.find((x) => x.id === id) || { navn: id };
@@ -1794,7 +1795,7 @@ function renderBrief() {
 
 const CHANNELS = [
   ...PLATFORMS,
-  { id: 'website', navn: 'Website', note: 'Optimér en side på sitet til konteksten', ic: 'globe' }
+  { id: 'website', navn: 'Website', note: 'Optimér op til 3 sider, og få evt. en ny kampagnelandingsside', ic: 'globe' }
 ];
 
 function suggestedPage() {
@@ -1806,7 +1807,7 @@ function suggestedPage() {
 function startCampaign(m) {
   if (!m) return;
   const prev = state.campaign && state.campaign.id === m.id ? state.campaign : null;
-  state.campaign = prev || { id: m.id, channels: [...state.platforms, ...(state.profile?.url ? ['website'] : [])], webUrl: suggestedPage(), phase: 'setup', tab: '', seg: 0 };
+  state.campaign = prev || { id: m.id, channels: [...state.platforms, ...(state.profile?.url ? ['website'] : [])], webUrls: suggestedPage() ? [suggestedPage()] : [], landing: false, addUrl: '', phase: 'setup', tab: '', seg: 0 };
   if (!prev && state.campaignResults?.[m.id]) state.campaign.phase = 'result';
   setView('campaign');
 }
@@ -1814,36 +1815,70 @@ function startCampaign(m) {
 function campaignMoment() { return arr(state.calendar?.oejeblikke).find((x) => x.id === state.campaign?.id); }
 function campaignResult() { return state.campaignResults?.[state.campaign?.id]; }
 
+const MAX_PAGES = 3;
+function pageName(url) {
+  const hit = arr(state.profile?.sider).find((x) => x.url === url);
+  if (hit) return txt(hit.navn);
+  try { const u = new URL(url); const seg = u.pathname.split('/').filter(Boolean).pop(); return seg ? decodeURIComponent(seg).replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase()).slice(0, 28) : 'Forside'; } catch { return 'Side'; }
+}
+function campaignLanding() {
+  const r = campaignResult();
+  if (!r || !r.channels.includes('website')) return '';
+  if (r.landing?.urlForslag && state.profile?.url) { try { return new URL(r.landing.urlForslag, state.profile.url).href; } catch {} }
+  const ok = arr(r.pages).find((x) => x.data);
+  return ok ? ok.url : '';
+}
+function addCampaignUrl(c, raw) {
+  let v = txt(raw).trim();
+  if (!v) return;
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  if (c.webUrls.length >= MAX_PAGES) { c.error = `Du kan vælge op til ${MAX_PAGES} sider pr. kampagne.`; return render(); }
+  if (!c.webUrls.includes(v)) c.webUrls = [...c.webUrls, v];
+  c.addUrl = '';
+  c.error = '';
+  render();
+}
+
 async function runCampaign() {
   const c = state.campaign;
   const m = campaignMoment();
   const social = c.channels.filter((id) => id !== 'website');
   const web = c.channels.includes('website');
+  if (web && txt(c.addUrl).trim()) addCampaignUrl(c, c.addUrl);
+  const urls = web ? c.webUrls.slice(0, MAX_PAGES) : [];
+  const landing = web && c.landing;
   if (!social.length && !web) { c.error = 'Vælg mindst én kanal.'; return render(); }
-  if (web && !txt(c.webUrl).trim()) { c.error = 'Skriv adressen på den side, der skal optimeres.'; return render(); }
+  if (web && !urls.length && !landing) { c.error = 'Vælg mindst én side, eller slå "Ny kampagnelandingsside" til.'; return render(); }
   c.error = '';
   const kontekster = arr(state.calendar?.oejeblikke).map((x) => ({ navn: x.navn, hvornaar: x.hvornaar, dato: x.dato, soejle: x.soejle, prioritet: x.prioritet }));
   const start = campaignStart(m);
   const moment = { ...m, kampagnestart: start ? fmtDate(start) : '' };
   const steps = [];
   if (social.length) steps.push(['package', { platforms: social }]);
-  if (web) steps.push(['page', {}]);
+  if (urls.length) steps.push(['page', {}]);
+  const chained = landing && social.length;
+  if (landing && !chained) steps.push(['landing', {}]);
+  const n = social.length + urls.length + (landing ? 1 : 0);
   try {
-    const result = await withProgress(steps, `Laver kampagne til ${c.channels.length} kanal${c.channels.length > 1 ? 'er' : ''}`, async (done) => {
-      const jobs = [];
-      if (social.length) jobs.push(postGenerate('package', { profile: state.profile, moment: m, platforms: social }).then((d) => { done('package'); return ['pkg', d]; }));
-      if (web) jobs.push(postGenerate('page', { profile: state.profile, url: c.webUrl, moment, kontekster }).then((d) => { done('page'); return ['page', d]; }).catch((err) => ['pageError', err.message]));
-      return Object.fromEntries(await Promise.all(jobs));
-    });
+    const result = await withProgress(steps, `Laver kampagne til ${n} kanal${n > 1 ? 'er og sider' : ''}`, async (done) => {
+      const pkgJob = social.length ? postGenerate('package', { profile: state.profile, moment: m, platforms: social }).then((d) => { done('package'); return d; }) : Promise.resolve(null);
+      const pageJobs = urls.map((url) => postGenerate('page', { profile: state.profile, url, moment, kontekster }).then((d) => ({ url, data: d }), (err) => ({ url, error: err.message })));
+      const landingJob = landing ? pkgJob.then((pkg) => postGenerate('landing', { profile: state.profile, moment, kernebudskab: pkg?.kernebudskab || m.tekstforslag, sider: state.profile?.sider }))
+        .then((d) => ({ data: d }), (err) => ({ error: err.message })) : Promise.resolve(null);
+      const [pkg, pages, land] = await Promise.all([pkgJob, Promise.all(pageJobs), landingJob]);
+      if (pages.some((x) => x.data)) done('page');
+      return { pkg, pages, landing: land?.data || null, landingError: land?.error || '' };
+    }, chained ? EXPECTED.landing : 0);
     state.campaignResults = state.campaignResults || {};
-    state.campaignResults[m.id] = { ...result, channels: [...c.channels], webUrl: c.webUrl };
+    state.campaignResults[m.id] = { ...result, channels: [...c.channels] };
     if (result.pkg) { state.packageKey = `${m.id}|${social.join(',')}`; state.packages[state.packageKey] = result.pkg; }
-    if (result.page) state.pageHistory = [result.page, ...arr(state.pageHistory).filter((r) => r.url !== result.page.url)].slice(0, 5);
+    for (const pg of result.pages) if (pg.data) state.pageHistory = [pg.data, ...arr(state.pageHistory).filter((x) => x.url !== pg.data.url)].slice(0, 5);
     c.phase = 'result';
     c.tab = '';
+    c.webTab = 0;
     c.seg = 0;
     if (result.pkg) track('pakke');
-    if (result.page) track('sidetjek');
+    if (result.pages.some((x) => x.data)) track('sidetjek');
     render();
     window.scrollTo(0, 0);
   } catch (err) {
@@ -1875,11 +1910,19 @@ function channelTiles(c) {
         el('span', { class: 'ch-tile-check', 'aria-hidden': 'true' }, on ? icon('check', 16) : null));
     })),
     c.channels.includes('website') ? el('div', { class: 'web-pick' },
-      el('label', { class: 'field-label', for: 'web-url' }, 'Hvilken side skal optimeres til konteksten?'),
-      el('input', { id: 'web-url', class: 'input', style: 'height:48px', value: c.webUrl || '', placeholder: domain ? `${domain}/kategori/vinterjakker` : 'dinvirksomhed.dk/kategori', oninput: (e) => { c.webUrl = e.target.value; } }),
-      sider.length ? el('div', { class: 'chips', style: 'margin-top:8px' }, el('span', { class: 'muted', style: 'font-size:13px' }, 'Forslag fra jeres site:'),
-        ...sider.map((x) => el('button', { type: 'button', class: `chip pick${c.webUrl === x.url ? ' on' : ''}`, onclick: () => { c.webUrl = x.url; render(); } }, txt(x.navn)))) : null,
-      domain ? el('p', { class: 'muted', style: 'font-size:13px;margin:8px 0 0' }, `Siden skal ligge på ${domain}. Vælg den side, kunderne lander på, fx en kategori- eller kampagneside.`) : null) : null
+      el('div', { class: 'field-label' }, `Hvilke sider skal optimeres til konteksten? `, el('span', { class: 'muted', style: 'font-weight:400' }, `(op til ${MAX_PAGES})`)),
+      c.webUrls.length ? el('div', { class: 'web-chosen' }, ...c.webUrls.map((u) => el('span', { class: 'web-page' }, icon('globe', 14), el('b', {}, pageName(u)), el('small', {}, prettyUrl(u)),
+        el('button', { type: 'button', 'aria-label': `Fjern ${pageName(u)}`, onclick: () => { c.webUrls = c.webUrls.filter((x) => x !== u); render(); } }, '×')))) : null,
+      sider.filter((x) => !c.webUrls.includes(x.url)).length && c.webUrls.length < MAX_PAGES ? el('div', { class: 'chips', style: 'margin-top:8px' }, el('span', { class: 'muted', style: 'font-size:13px' }, 'Forslag fra jeres site:'),
+        ...sider.filter((x) => !c.webUrls.includes(x.url)).map((x) => el('button', { type: 'button', class: 'chip pick', onclick: () => addCampaignUrl(c, x.url) }, '+ ', txt(x.navn)))) : null,
+      c.webUrls.length < MAX_PAGES ? el('form', { class: 'web-add', onsubmit: (e) => { e.preventDefault(); addCampaignUrl(c, c.addUrl); } },
+        el('input', { class: 'input', 'aria-label': 'Tilføj en anden side', value: c.addUrl || '', placeholder: domain ? `Anden side, fx ${domain}/kategori/vinterjakker` : 'Anden side, fx dinvirksomhed.dk/kategori', oninput: (e) => { c.addUrl = e.target.value; } }),
+        el('button', { type: 'submit', class: 'btn ghost small' }, 'Tilføj')) : null,
+      el('label', { class: `web-landing${c.landing ? ' on' : ''}` },
+        el('input', { type: 'checkbox', checked: c.landing, onchange: (e) => { c.landing = e.target.checked; render(); } }),
+        el('span', { class: 'ch-tile-ic' }, icon('rocket', 20)),
+        el('span', {}, el('b', {}, 'Ny kampagnelandingsside'), el('small', {}, 'Få en skitse til en ny side, som annoncerne kan lande på: hero, sektioner, produkter, interne links og SEO.'))),
+      domain ? el('p', { class: 'muted', style: 'font-size:13px;margin:8px 0 0' }, `Siderne skal ligge på ${domain}.`) : null) : null
   );
 }
 
@@ -1889,7 +1932,7 @@ function websiteResult(r, err) {
   const fe = r.foerEfter || {};
   return el('div', { class: 'stack' },
     el('section', { class: 'card platform' },
-      el('header', {}, el('div', { class: 'pf-title' }, el('span', { class: 'pf-ic' }, icon('globe', 20)), el('h2', {}, 'Website')), el('span', { class: 'muted', style: 'font-size:13px;overflow-wrap:anywhere' }, `${prettyUrl(r.url)}${r.sidetype ? ' · ' + txt(r.sidetype) : ''}`)),
+      el('header', {}, el('div', { class: 'pf-title' }, el('span', { class: 'pf-ic' }, icon('globe', 20)), el('h2', {}, pageName(r.url))), el('span', { class: 'muted', style: 'font-size:13px;overflow-wrap:anywhere' }, `${prettyUrl(r.url)}${r.sidetype ? ' · ' + txt(r.sidetype) : ''}`)),
       el('p', { style: 'margin:0 0 14px' }, txt(r.opsummering)),
       (fe.foer || fe.efter) ? el('div', { class: 'fe' },
         el('section', { class: 'fe-before' }, el('div', { class: 'eyebrow-dark' }, 'Før'), el('div', { class: 'fe-h' }, txt(fe.foer) || '–')),
@@ -1908,6 +1951,53 @@ function websiteResult(r, err) {
       el('h3', { class: 'card-title', style: 'margin:0 0 16px;font-size:18px' }, icon('calendar', 18, 'ic title-ic'), 'Plan for siden'),
       el('div', { class: 'plan' }, ...arr(r.plan).map((p) => el('div', { class: 'plan-step' }, el('span', { class: 'plan-dot' }), el('b', {}, txt(p.periode)), el('p', {}, txt(p.fokus)))))) : null
   );
+}
+
+function landingResult(l, err) {
+  if (err) return el('section', { class: 'card' }, el('div', { class: 'error' }, txt(err)));
+  if (!l) return null;
+  const base = siteOrigin();
+  return el('div', { class: 'stack' },
+    el('section', { class: 'card platform' },
+      el('header', {}, el('div', { class: 'pf-title' }, el('span', { class: 'pf-ic new' }, icon('rocket', 20)), el('h2', {}, txt(l.sidenavn) || 'Ny landingsside')), el('span', { class: 'muted', style: 'font-size:13px' }, `${base || ''}${txt(l.urlForslag)}`)),
+      el('p', { style: 'margin:0 0 14px' }, txt(l.formaal)),
+      el('div', { class: 'lp-hero' },
+        el('div', { class: 'eyebrow' }, 'Hero'),
+        el('div', { class: 'lp-h' }, txt(l.hero?.overskrift)),
+        el('p', {}, txt(l.hero?.underrubrik)),
+        l.hero?.knap ? el('span', { class: 'lp-btn' }, txt(l.hero.knap)) : null,
+        l.hero?.billede ? el('p', { class: 'lp-img' }, icon('sparkle', 14), el('span', {}, el('b', {}, 'Billede: '), txt(l.hero.billede))) : null)),
+    el('section', { class: 'card' },
+      el('h3', { class: 'card-title', style: 'margin:0 0 12px;font-size:18px' }, icon('list', 18, 'ic title-ic'), 'Sidens opbygning'),
+      el('ol', { class: 'chg' }, ...arr(l.sektioner).map((x, i) => el('li', { class: 'chg-item flat' }, el('span', { class: 'chg-num' }, String(i + 1)),
+        el('div', { class: 'chg-body' }, el('div', { class: 'chips', style: 'margin-bottom:6px' }, el('span', { class: 'pill' }, txt(x.type))), el('p', { class: 'chg-forslag' }, txt(x.titel)), el('p', { class: 'chg-nu' }, txt(x.indhold))))))),
+    el('section', { class: 'card lp-grid' },
+      arr(l.produkter).length ? el('div', {}, el('div', { class: 'label' }, 'Fremhæv'), el('ul', { class: 'carriers' }, ...arr(l.produkter).map((x) => el('li', {}, icon('tag', 15), el('span', {}, txt(x)))))) : null,
+      arr(l.tillid).length ? el('div', {}, el('div', { class: 'label' }, 'Tillid'), el('ul', { class: 'carriers' }, ...arr(l.tillid).map((x) => el('li', {}, icon('check', 15), el('span', {}, txt(x)))))) : null,
+      arr(l.interneLinks).length ? el('div', {}, el('div', { class: 'label' }, 'Interne links'), el('ul', { class: 'carriers' }, ...arr(l.interneLinks).map((x) => el('li', {}, icon('arrow', 15), el('span', {}, txt(x.tekst), el('small', { class: 'muted', style: 'display:block' }, prettyUrl(txt(x.til))))))) ) : null),
+    el('section', { class: 'card' },
+      el('h3', { class: 'card-title', style: 'margin:0 0 10px;font-size:18px' }, icon('search', 18, 'ic title-ic'), 'SEO og levetid'),
+      field('Meta-titel', l.seo?.titel, 60), field('Meta-beskrivelse', l.seo?.beskrivelse, 155),
+      l.levetid ? el('p', { class: 'content-line has', style: 'margin-top:12px' }, icon('clock', 15), txt(l.levetid)) : null));
+}
+
+function landingAsText(l) {
+  return [`NY LANDINGSSIDE: ${txt(l.sidenavn)} (${txt(l.urlForslag)})`, txt(l.formaal), `Hero: ${txt(l.hero?.overskrift)} / ${txt(l.hero?.underrubrik)} / Knap: ${txt(l.hero?.knap)}`, ...arr(l.sektioner).map((x, i) => `${i + 1}. ${txt(x.type)}: ${txt(x.titel)}. ${txt(x.indhold)}`), `Produkter: ${arr(l.produkter).join(', ')}`, `Meta-titel: ${txt(l.seo?.titel)}`, `Meta-beskrivelse: ${txt(l.seo?.beskrivelse)}`, txt(l.levetid)].join('\n');
+}
+
+function websiteSection(r, c) {
+  const tabs = [...arr(r.pages).map((x) => ({ navn: pageName(x.url), kind: 'page', x })), ...(r.landing || r.landingError ? [{ navn: 'Ny landingsside', kind: 'landing' }] : [])];
+  if (!tabs.length) return null;
+  const i = Math.min(c.webTab || 0, tabs.length - 1);
+  const t = tabs[i];
+  const okPages = arr(r.pages).filter((x) => x.data).map((x) => pageName(x.url));
+  const flow = r.landing ? `Annoncerne lander på den nye landingsside${okPages.length ? `, som linker videre til ${okPages.join(' og ')}` : ''}. Kerneidéen går igen på alle sider.`
+    : okPages.length > 1 ? `Annoncerne lander på ${okPages[0]}. ${okPages.slice(1).join(' og ')} bærer samme kerneidé, så kunden møder konteksten hele vejen.` : '';
+  return el('div', {},
+    tabs.length > 1 ? el('div', { class: 'seg-tabs', role: 'tablist', 'aria-label': 'Sider' }, el('span', { class: 'muted', style: 'font-size:13px;margin-right:4px' }, 'Side:'),
+      ...tabs.map((x, j) => el('button', { type: 'button', role: 'tab', class: 'seg-tab', 'aria-selected': String(i === j), onclick: () => { c.webTab = j; render(); } }, x.kind === 'landing' ? '✦ ' : '', x.navn, x.x?.error ? ' !' : ''))) : null,
+    flow && tabs.length > 1 ? el('p', { class: 'web-flow' }, icon('arrow', 15), el('span', {}, flow)) : null,
+    t.kind === 'landing' ? landingResult(r.landing, r.landingError) : websiteResult(t.x.data, t.x.error));
 }
 
 function socialResult(pkg, id, seg, m) {
@@ -1945,7 +2035,7 @@ function renderCampaign() {
         el('section', { class: 'card camp-main' },
           el('div', { class: 'step-eyebrow' }, 'Vælg kanaler'),
           el('h2', { style: 'margin:2px 0 4px' }, 'Hvor skal kampagnen ud?'),
-          el('p', { class: 'muted', style: 'margin:0 0 16px' }, 'Alle kanaler får den samme kerneidé, tilpasset formatet. Vælg Website for at få konkrete ændringer til en side på jeres site.'),
+          el('p', { class: 'muted', style: 'margin:0 0 16px' }, 'Alle kanaler får den samme kerneidé, tilpasset formatet. Vælg Website for at optimere sider på jeres site eller få en ny kampagnelandingsside.'),
           channelTiles(c),
           c.error ? el('div', { class: 'error', role: 'alert', style: 'margin-top:14px' }, c.error) : null,
           el('div', { class: 'camp-go' },
@@ -1966,7 +2056,8 @@ function renderCampaign() {
   const copyAll = async () => {
     const parts = [];
     if (pkg) parts.push(packageRows(pkg).filter(([, , v]) => txt(v)).map(([a, b, v]) => `${a}${b ? ' · ' + b : ''}: ${v}`).join('\n'));
-    if (r.page) parts.push(pageAsText(r.page));
+    for (const pg of arr(r.pages)) if (pg.data) parts.push(pageAsText(pg.data));
+    if (r.landing) parts.push(landingAsText(r.landing));
     try { await navigator.clipboard.writeText(`${m.navn}\n\n${parts.join('\n\n')}`); alert('Hele kampagnen er kopieret.'); } catch { alert('Kopiering blev blokeret af browseren.'); }
   };
   const csv = () => {
@@ -1999,10 +2090,9 @@ function renderCampaign() {
           return el('button', { type: 'button', class: `camp-nav-item${c.tab === id ? ' on' : ''}`, 'aria-current': c.tab === id ? 'true' : null, onclick: () => { c.tab = id; render(); } },
             icon(ch.ic, 18), el('span', {}, ch.navn), isFocus(id) ? el('span', { class: 'focus-dot', title: 'Prioritér ved begrænset budget' }, icon('star', 12)) : null);
         }),
-        r.pageError && !ids.includes('website') ? el('button', { type: 'button', class: `camp-nav-item${c.tab === 'website' ? ' on' : ''}`, onclick: () => { c.tab = 'website'; render(); } }, icon('globe', 18), el('span', {}, 'Website'), el('span', { class: 'err-dot' }, '!')) : null,
         pkg?.kanalfokus ? el('p', { class: 'camp-focus' }, icon('star', 13), el('span', {}, el('b', {}, 'Kanalfokus: '), txt(pkg.kanalfokus.begrundelse))) : null),
       el('div', { class: 'camp-content' },
-        c.tab === 'website' ? websiteResult(r.page, r.pageError) : pkg ? socialResult(pkg, c.tab, c.seg || 0, m) : null,
+        c.tab === 'website' ? websiteSection(r, c) : pkg ? socialResult(pkg, c.tab, c.seg || 0, m) : null,
         arr(pkg?.brandbaerer).length ? el('section', { class: 'card', style: 'margin-top:16px' },
           el('h3', { class: 'card-title', style: 'margin:0 0 4px;font-size:17px' }, icon('pillars', 18, 'ic title-ic'), 'Skal gå igen i alle kanaler'),
           el('ul', { class: 'carriers', style: 'margin-top:10px' }, ...arr(pkg.brandbaerer).map((x) => el('li', {}, icon('check', 16), el('span', {}, txt(x)))))) : null)),
