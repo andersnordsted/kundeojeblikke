@@ -5,6 +5,11 @@ import { MOMENTS } from '../lib/moments.js';
 import { upcomingDates } from '../lib/dates.js';
 import { approvedMoments, learning, BRANCHER, hasDb } from '../lib/db.js';
 import { benchmarks } from '../lib/effect.js';
+import { countApi, countEvent } from '../lib/metrics.js';
+import { AsyncLocalStorage } from 'node:async_hooks';
+
+// Tæller tokens for den aktuelle forespørgsel (bruges til drift og pris i admin).
+const usageStore = new AsyncLocalStorage();
 
 const MODEL = process.env.MODEL || 'claude-sonnet-5-5';
 const API_URL = 'https://api.anthropic.com/v1/messages';
@@ -74,7 +79,9 @@ function siteSignals(html) {
   return { kanaler, annoncering, tagManager };
 }
 
-const BOT_NAME = 'Kontekstkalenderen';
+const BOT_NAME = 'Kontekst365';
+// Tidligere navn: robots.txt-regler for det gamle navn respekteres fortsat.
+const BOT_TOKENS = ['kontekst365', 'kontekstkalenderen'];
 
 function blockedError() {
   const e = new Error('Dette website har frabedt sig automatisk analyse, og det respekterer vi. Beskriv i stedet virksomheden med egne ord.');
@@ -102,8 +109,7 @@ function robotsAllows(txt, path) {
       if (cur && (key === 'allow' || key === 'disallow')) cur.rules.push({ allow: key === 'allow', path: val });
     }
   }
-  const me = BOT_NAME.toLowerCase();
-  const group = groups.find((g) => g.agents.some((a) => a !== '*' && me.includes(a))) || groups.find((g) => g.agents.includes('*'));
+  const group = groups.find((g) => g.agents.some((a) => a !== '*' && BOT_TOKENS.some((t) => t.includes(a)))) || groups.find((g) => g.agents.includes('*'));
   if (!group) return true;
   let best = null;
   for (const r of group.rules) {
@@ -139,7 +145,7 @@ function tdmReserved(res, html) {
   const xr = String(res.headers.get('x-robots-tag') || '').toLowerCase();
   if (/\bnoai\b/.test(xr)) return true;
   if (/<meta[^>]+name=["']tdm-reservation["'][^>]*content=["']1["']/i.test(html) || /<meta[^>]+content=["']1["'][^>]*name=["']tdm-reservation["']/i.test(html)) return true;
-  const metas = html.match(/<meta[^>]+name=["'](robots|kontekstkalenderen)["'][^>]*>/gi) || [];
+  const metas = html.match(/<meta[^>]+name=["'](robots|kontekst365|kontekstkalenderen)["'][^>]*>/gi) || [];
   return metas.some((m) => /content=["'][^"']*\bnoai\b/i.test(m));
 }
 
@@ -268,6 +274,8 @@ async function askAI(system, user, maxTokens, schema) {
       throw new Error(res.status === 401 ? 'API-nøglen blev afvist. Tjek nøglen i Vercel.' : 'AI-tjenesten svarede ikke. Prøv igen om lidt.');
     }
     const data = await res.json();
+    const u = usageStore.getStore();
+    if (u && data.usage) { u.input += Number(data.usage.input_tokens || 0) + Number(data.usage.cache_read_input_tokens || 0) + Number(data.usage.cache_creation_input_tokens || 0); u.output += Number(data.usage.output_tokens || 0); }
     if (data.stop_reason === 'max_tokens') console.error('Svaret blev afbrudt (max_tokens)', maxTokens);
     const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
     try { return parseJson(text); } catch (e) { console.error('Kunne ikke læse svaret, forsøg', attempt, e.message); }
@@ -592,19 +600,29 @@ export default async function handler(req, res) {
     res.status(405).json({ error: 'Kun POST.' });
     return;
   }
+  const started = Date.now();
+  const usage = { input: 0, output: 0 };
+  let step = 'ukendt';
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    step = ['profile', 'calendar', 'package', 'page', 'brief'].includes(body.step) ? body.step : 'ukendt';
     let result;
     const host = String(req.headers?.host || '').replace(/[^a-z0-9.:-]/gi, '');
     const botUrl = process.env.BOT_INFO_URL || (host ? `https://${host}/bot.html` : 'https://kundeojeblikke-tau.vercel.app/bot.html');
-    if (body.step === 'profile') result = await makeProfile(body, botUrl);
-    else if (body.step === 'calendar') result = await makeCalendar(body);
-    else if (body.step === 'package') result = await makePackage(body);
-    else if (body.step === 'page') result = await makePageCheck(body, botUrl);
-    else if (body.step === 'brief') result = await makeBrief(body);
-    else throw new Error('Ukendt trin.');
+    await usageStore.run(usage, async () => {
+      if (body.step === 'profile') result = await makeProfile(body, botUrl);
+      else if (body.step === 'calendar') result = await makeCalendar(body);
+      else if (body.step === 'package') result = await makePackage(body);
+      else if (body.step === 'page') result = await makePageCheck(body, botUrl);
+      else if (body.step === 'brief') result = await makeBrief(body);
+      else throw new Error('Ukendt trin.');
+    });
+    await countApi(step, { ok: true, ms: Date.now() - started, ...usage }).catch(() => {});
+    if (step === 'profile' && result?.branche) await countEvent('profil-branche', { branche: result.branche }).catch(() => {});
     res.status(200).json(result);
   } catch (err) {
+    const fejltype = err.code === 'blocked' || err.code === 'blocked-page' ? 'frabedt' : /læse siden/i.test(err.message || '') ? 'site' : /AI-tjenesten|kunne ikke læses|API-nøglen/i.test(err.message || '') ? 'ai' : 'andet';
+    if (step !== 'ukendt') await countApi(step, { ok: false, ms: Date.now() - started, ...usage, fejltype }).catch(() => {});
     res.status(400).json({ error: err.message || 'Noget gik galt.', code: err.code || undefined });
   }
 }

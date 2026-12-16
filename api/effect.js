@@ -5,6 +5,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { redis, pipeline, hasDb, parseList, BRANCHER, slug } from '../lib/db.js';
 import { saveShare, cleanId, LOG_TTL } from '../lib/store.js';
 import { evaluate, benchmarks } from '../lib/effect.js';
+import { countEvent } from '../lib/metrics.js';
 
 const KANALER = ['Meta', 'Stories og Reels', 'Google Søgning', 'Display', 'Snapchat', 'Nyhedsbrev', 'Website', 'SMS', 'Butik', 'Andet'];
 const MAAL = ['klikrate', 'konvertering', 'aabningsrate', 'andet'];
@@ -84,9 +85,9 @@ export default async function handler(req, res) {
       ['LPUSH', `effekt:${id}`, JSON.stringify(entry)],
       ['LTRIM', `effekt:${id}`, '0', '199'],
       ['EXPIRE', `effekt:${id}`, String(LOG_TTL)],
-      ['EXPIRE', `deling:${id}`, String(LOG_TTL)],
-      ['HINCRBY', `statistik:${new Date().toISOString().slice(0, 7)}`, 'effekt', '1']
+      ['EXPIRE', `deling:${id}`, String(LOG_TTL)]
     ]);
+    await countEvent(entry.delt ? 'effekt-delt' : 'effekt').catch(() => {});
     const list = parseList(await redis('LRANGE', `effekt:${id}`, '0', '199'));
     return res.status(200).json({ id, created: !!created, udloeber: new Date(Date.now() + LOG_TTL * 1000).toISOString(), effekt: list });
   } catch (err) {
