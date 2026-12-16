@@ -76,7 +76,20 @@ function siteSignals(html) {
   if (has(/analytics\.tiktok\.com|ttq\./)) annoncering.push('TikTok-pixel');
   if (has(/linkedin\.com\/px|_linkedin_partner_id|snap\.licdn\.com/)) annoncering.push('LinkedIn-tag');
   const tagManager = has(/googletagmanager\.com\/gtm\.js|gtm-[a-z0-9]{4,}/);
-  return { kanaler, annoncering, tagManager };
+  // Datakilder, der kan aktiveres (kun om de findes, aldrig selve data).
+  const data = [];
+  const d = (id, navn) => { if (!data.some((x) => x.id === id)) data.push({ id, navn }); };
+  if (has(/href=["'][^"']*\/(log-?ind|login|min-?konto|my-?account|konto|account|signin|sign-in)(\/|["'?#])|>\s*(log ind|login|min konto|mit overblik)\s*</)) d('login', 'Login eller kundekonto');
+  if (has(/apps\.apple\.com|itunes\.apple\.com|play\.google\.com\/store\/apps/)) d('app', 'App');
+  if (kanaler.some((k) => k.id === 'nyhedsbrev')) d('nyhedsbrev', 'Nyhedsbrev');
+  if (has(/kundeklub|loyalitet|bonusprogram|medlemsfordel|fordelsprogram|loyalty|point\s*(program|ordning)/)) d('kundeklub', 'Kundeklub eller fordelsprogram');
+  if (has(/\b(kurv|basket|cart|checkout)\b|læg i kurv|add to cart/)) d('koeb', 'Onlinekøb');
+  if (has(/\bbook(ing| nu| tid| bord)?\b|bestil tid|\breserv(er|ation)\b|ledige tider/)) d('booking', 'Online booking');
+  const cmp = [['Cookiebot', /cookiebot/], ['CookieInformation', /cookieinformation|policy\.app\.cookieinformation/], ['OneTrust', /onetrust|optanon/], ['Usercentrics', /usercentrics/], ['CookieYes', /cookieyes/], ['Didomi', /didomi/]].find(([, re]) => has(re));
+  if (cmp) d('samtykke', `Cookie-samtykke (${cmp[0]})`);
+  if (has(/klaviyo|mailchimp|heyloyalty|peytz|agillic|salesforce.*marketing|exacttarget|braze|apsis|ubivox|activecampaign|hubspot/)) d('marketingautomation', 'Marketing automation eller mailsystem');
+  if (has(/segment\.com\/analytics|cdn\.segment|tealium|bloomreach|exponea|raptor|clerk\.io|hello-?retail|nosto|dynamicyield|optimizely|vwo\.com/)) d('personalisering', 'Personaliserings- eller anbefalingsværktøj');
+  return { kanaler, annoncering, tagManager, data };
 }
 
 const BOT_NAME = 'Kontekst365';
@@ -319,6 +332,7 @@ function parseJson(text) {
 const S = (props, required) => ({ type: 'object', properties: props, required: required || Object.keys(props), additionalProperties: false });
 const str = { type: 'string' };
 const strArr = { type: 'array', items: str };
+const bool = { type: 'boolean' };
 
 const PROFILE_SCHEMA = S({
   navn: str, beskrivelse: str, branche: { type: 'string', enum: BRANCHER }, produkter: strArr,
@@ -510,6 +524,43 @@ function extraText(profile) {
   if (budget || clip(e.ressourcer, 300)) lines.push(`- Ressourcer: ${budget ? `mediebudget ${budget}. ` : ''}${clip(e.ressourcer, 300)} Foreslå kun det, der realistisk kan produceres og finansieres.`);
   if (clip(e.differentiering, 500)) lines.push(`- Konkurrenter og differentiering: ${clip(e.differentiering, 500)} Brug det til at skille virksomheden ud, og efterlign aldrig konkurrenternes budskaber.`);
   return lines.length ? `VIRKSOMHEDENS EGNE OPLYSNINGER (vejer tungere end gæt ud fra websitet):\n${lines.join('\n')}` : '';
+}
+
+// ---------- Personalisering ----------
+
+const PERSONALIZE_SCHEMA = S({
+  signaler: { type: 'array', items: S({ id: str, navn: str, kilde: str, brug: str, kraeverLogin: bool }) },
+  regler: { type: 'array', items: S({ segment: str, hvis: str, naar: str, budskab: str, kanal: str, signalId: str, vaerdi: { type: 'string', enum: ['hoej', 'mellem', 'lav'] } }) },
+  udenData: { type: 'array', items: S({ signal: str, ide: str }) },
+  kontrolgruppe: S({ andel: str, hvordan: str, kpi: str }),
+  privatliv: strArr
+});
+
+async function makePersonalization({ profile, moment, pakke, kanaler }) {
+  if (!profile || !moment) throw new Error('Vælg en kontekst først.');
+  const sig = profile.signaler || {};
+  const fundet = Array.isArray(sig.data) ? sig.data.map((x) => clip(x.navn, 60)).filter(Boolean) : [];
+  const segmenter = Array.isArray(pakke?.kundetyper) ? pakke.kundetyper.map((k) => clip(k, 60)).slice(0, 4) : [];
+  const ch = (Array.isArray(kanaler) ? kanaler : []).map((k) => clip(k, 30)).slice(0, 8);
+  const system = `${BASE_RULES}
+${modelText(profile)}
+${funnelText(moment)}
+${extraText(profile)}
+Du er en erfaren CX- og personaliseringsleder. Lav en personaliseringsplan for én kampagne: hvordan virksomhedens egne kundedata (first-party data) og kontekstsignaler kan aktiveres, så hver kunde får den mest relevante version af kampagnen.
+Kampagnen: kontekst "${clip(moment.navn, 80)}" (${clip(moment.hvornaar, 80)}). Kerneidé: "${clip(pakke?.kernebudskab, 160)}".
+${segmenter.length ? `Segmenter i kampagnen: ${segmenter.join(', ')}.` : ''}
+Kanaler i kampagnen: ${ch.join(', ') || 'ikke valgt'}.
+Fundet på virksomhedens website (datakilder, der findes): ${fundet.join(', ') || 'intet sikkert fundet'}.
+Du arbejder aldrig med rigtige data. Du beskriver kun, hvilke typer signaler der kan bruges, og hvordan.
+- "signaler": 4-6 first-party signaler, der er realistiske for netop denne forretning (fx købshistorik, senest sete kategori eller side, kundens nærmeste butik eller afgangssted, tidligere booking, medlemsstatus, mailengagement, app-adfærd). "id": kort slug. "kilde": hvor signalet typisk kommer fra (fx webshop, bookingsystem, mailsystem, app, kundeklub). "brug": én sætning om, hvad det gør kampagnen bedre til. "kraeverLogin": true, hvis kunden skal være kendt (logget ind, kunde eller tilmeldt).
+- "regler": 4-6 hvis/så-regler i prioriteret rækkefølge. Den sidste regel er altid standardvisningen til alle andre (segment "Alle andre", signalId ""). "segment": kort navn. "hvis": betingelsen i et signal. "naar": tidspunkt eller kontekstudløser (fx 3 dage før, ved frostvejr, hverdage efter kl. 16). "budskab": den konkrete overskrift eller hook til segmentet, højst 70 tegn, i virksomhedens tone. "kanal": hvor reglen udløses (fx website-hero, mail, Meta custom audience, app-besked). "signalId": id fra "signaler". "vaerdi": forventet værdi.
+- "udenData": 2-3 idéer, der personaliserer uden kundedata, kun med kontekst (fx vejr, tidspunkt, region ud fra IP, enhed, trafikkilde). "signal" og "ide" (1 sætning).
+- "kontrolgruppe": "andel" (fx "10 %"), "hvordan" (1-2 sætninger om at holde en tilfældig gruppe ude og vise standardbudskabet, så effekten kan bevises), "kpi" (den KPI, der sammenlignes, og som passer til kampagnens mål).
+- "privatliv": 2-3 korte, konkrete hensyn (samtykke, ingen følsomme kategorier, frekvens, ikke uhyggeligt præcist). Ingen juridiske løfter.`;
+  const user = `Virksomhedens profil: ${JSON.stringify({ navn: profile.navn, branche: profile.branche, beskrivelse: profile.beskrivelse, produkter: profile.produkter, kundetyper: profile.kundetyper, tone: profile.tone, argumenter: profile.argumenter, brand: profile.brand })}`;
+  const result = await askAI(system, user, 4000, PERSONALIZE_SCHEMA);
+  result.fundet = fundet;
+  return result;
 }
 
 // ---------- Konkurrenter ----------
@@ -795,7 +846,7 @@ export default async function handler(req, res) {
   let step = 'ukendt';
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    step = ['profile', 'calendar', 'package', 'page', 'landing', 'brief', 'competitors'].includes(body.step) ? body.step : 'ukendt';
+    step = ['profile', 'calendar', 'package', 'page', 'landing', 'brief', 'competitors', 'personalize'].includes(body.step) ? body.step : 'ukendt';
     let result;
     const host = String(req.headers?.host || '').replace(/[^a-z0-9.:-]/gi, '');
     const botUrl = process.env.BOT_INFO_URL || (host ? `https://${host}/bot.html` : 'https://kundeojeblikke-tau.vercel.app/bot.html');
@@ -807,6 +858,7 @@ export default async function handler(req, res) {
       else if (body.step === 'landing') result = await makeLanding(body);
       else if (body.step === 'brief') result = await makeBrief(body);
       else if (body.step === 'competitors') result = await makeCompetitors(body, botUrl);
+      else if (body.step === 'personalize') result = await makePersonalization(body);
       else throw new Error('Ukendt trin.');
     });
     await countApi(step, { ok: true, ms: Date.now() - started, ...usage }).catch(() => {});
