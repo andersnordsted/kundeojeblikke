@@ -25,7 +25,7 @@
   .shop-logo span{color:#c8742b}
   .shop-links{display:flex;gap:18px;font-size:14px;color:#6b5b4b}
   .hero{position:relative;padding:44px 34px 40px;min-height:330px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:center;transition:background .6s ease,color .6s ease;overflow:hidden}
-  .hero .eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;opacity:.85}
+  .hero .eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;opacity:.85;color:inherit}
   .hero h2{font-family:'Space Grotesk',sans-serif;font-size:clamp(30px,3.6vw,46px);line-height:1.04;margin:10px 0 12px;letter-spacing:-.02em}
   .hero p{font-size:17px;margin:0 0 22px;max-width:460px;opacity:.92}
   .hero .cta{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:13px 22px;font-weight:700;border:0;font:inherit;font-weight:700;cursor:pointer}
@@ -86,6 +86,50 @@
   .sim label{margin-top:10px!important}
   .sim-grid .wide{grid-column:1/-1}
   @media (max-width:640px){.sim-grid{grid-template-columns:minmax(0,1fr)}}
+  .lv-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto}
+  .lv-tabs button{border:0;background:none;font:inherit;font-weight:600;color:var(--muted);padding:12px 16px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+  .lv-tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--blue)}
+  .cx,.tst{display:flex;flex-direction:column;gap:14px}
+  .thread{display:flex;justify-content:space-between;gap:16px;align-items:center;background:#15181D;color:#fff;border-radius:16px;padding:18px 20px;flex-wrap:wrap}
+  .thread>div{display:flex;flex-direction:column;gap:4px}
+  .thread .eyebrow-dark{color:#9fb4d9}
+  .thread b{font-family:'Space Grotesk',sans-serif;font-size:22px;line-height:1.15}
+  .thread small{color:#c7ccd6}
+  .thread-who{font-size:12.5px;background:rgba(255,255,255,.12);border-radius:999px;padding:5px 12px;white-space:nowrap}
+  .ch-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .ch-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+  .ch-card.off{background:#f7f8fa}
+  .ch-top{display:flex;align-items:center;gap:8px}
+  .ch-top b{flex:1}
+  .st{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
+  .st.on{background:#e3f6ea;color:#1f7a45}.st.off{background:#eef0f4;color:#5b6475}
+  .ch-rolle{color:var(--muted);font-size:12.5px}
+  .ch-msg{margin:4px 0 0;font-weight:600;font-size:15px;line-height:1.35}
+  .ch-msg.muted{font-weight:400;color:var(--muted);font-size:14px}
+  .ch-note{color:#8a5a00;font-size:12px}
+  .dchips{display:flex;gap:6px;flex-wrap:wrap}
+  .dchip{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;display:inline-block}
+  .dchip.ctx{background:#e8f0fd;color:#1d4ed8}.dchip.cd{background:#e3f6ea;color:#00684d}
+  .ch-legend{font-size:13px;color:var(--muted);line-height:2}
+  .tst-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .tst-head h3{margin:4px 0 0;font-size:20px;max-width:560px}
+  .demo-flag{font-size:11.5px;font-weight:700;background:#fff4d6;color:#8a5a00;border-radius:999px;padding:4px 10px;white-space:nowrap}
+  .tst-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .tst-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .tst-card .lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .tst-card p{margin:0;font-size:14px;line-height:1.45}
+  .tst-card .kpi{font-family:'Space Grotesk',sans-serif;font-size:38px;font-weight:700;color:#00805f;line-height:1}
+  .tst-you{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#f0f6ff;border:1px solid #bcd2f7;border-radius:14px;padding:12px 16px;font-size:14px}
+  .tst-you>div:first-child{display:flex;gap:8px;align-items:center}
+  .ab-chart{width:100%;max-width:620px;height:auto;margin:6px 0 8px;display:block}
+  .ab-table{width:100%;border-collapse:collapse;font-size:13.5px}
+  .ab-table th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+  .ab-table td{padding:8px;border-bottom:1px solid #f0f2f5}
+  .vd{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .vd.ok{background:#e3f6ea;color:#1f7a45}.vd.no{background:#eef0f4;color:#5b6475}
+  .gr{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+  .gr li{display:flex;gap:6px;align-items:flex-start}.gr svg{color:#00a37a;flex-shrink:0;margin-top:3px}
+  @media (max-width:900px){.ch-cards,.tst-grid{grid-template-columns:minmax(0,1fr)}.ab-table{font-size:12px}.ab-table th:nth-child(3),.ab-table td:nth-child(3){display:none}}
   .sim label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
   .sim select,.sim input[type=range]{width:100%}
   .sim select{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;background:#fff}
@@ -182,7 +226,8 @@ const CITIES = ['København', 'Aarhus', 'Odense', 'Aalborg', 'Esbjerg', 'Roskild
 const S = {
   city: (() => { try { return localStorage.getItem('k365-live-by') || 'København'; } catch { return 'København'; } })(),
   wx: null, wxStatus: 'loading',
-  sim: { hour: null, weekday: null, weather: 'live', date: 'today' }
+  sim: { hour: null, weekday: null, weather: 'live', date: 'today' },
+  persona: 'anon', consent: true, tab: 'web', arm: null
 };
 
 async function loadWeather() {
@@ -270,10 +315,141 @@ const PRODUCTS = {
   flute: { ic: 'bread', n: T('Flute', 'Baguette'), p: '30 kr.' }, kringle: { ic: 'croissant', n: T('Risalamande-kringle', 'Rice-pudding kringle'), p: '149 kr.' }, julebroed: { ic: 'bread', n: T('Julebrød', 'Christmas bread'), p: '85 kr.' }, bolle: { ic: 'bun', n: T('Fastelavnsbolle', 'Shrovetide bun'), p: '39 kr.' }
 };
 
+// ---------- Kundedata (fiktive kunder fra en CDP: kasse, app, webshop og mail) ----------
+const PERSONAS = {
+  anon: { id: 'anon', label: T('Anonym besøgende', 'Anonymous visitor'), kendt: false },
+  ny: { id: 'ny', label: T('Sofie · ny kunde', 'Sofie · new customer'), kendt: true, navn: 'Sofie', segment: T('Ny kunde', 'New customer'), ordrer: 0, sidst: T('Tilmeldt nyhedsbrev for 5 dage siden', 'Signed up to the newsletter 5 days ago'), favorit: ['kage'], bageri: null, app: false, point: 0, kilder: T('Nyhedsbrev', 'Newsletter'), vaerdi: T('Ukendt endnu', 'Unknown yet') },
+  stam: { id: 'stam', label: T('Mette · stamkunde', 'Mette · regular'), kendt: true, navn: 'Mette', segment: T('Stamkunde', 'Regular'), ordrer: 46, sidst: T('I går', 'Yesterday'), favorit: ['kaffe', 'kanelsnegl'], fast: T('fredag kl. 8', 'Fridays at 8'), bageri: 'Aarhus C', app: true, point: 340, kilder: T('Kasse, app og nyhedsbrev', 'Till, app and newsletter'), vaerdi: T('Høj', 'High') },
+  inaktiv: { id: 'inaktiv', label: T('Jonas · inaktiv i 74 dage', 'Jonas · inactive 74 days'), kendt: true, navn: 'Jonas', segment: T('Ved at glide væk', 'Drifting away'), ordrer: 12, sidst: T('For 74 dage siden', '74 days ago'), favorit: ['rugbroed'], bageri: 'Vesterbro', app: false, point: 120, kilder: T('Webshop og nyhedsbrev', 'Online shop and newsletter'), vaerdi: T('Mellem, faldende', 'Medium, falling') },
+  erhverv: { id: 'erhverv', label: T('Nordlys ApS · erhverv', 'Nordlys ApS · business'), kendt: true, navn: 'Nordlys ApS', segment: T('Erhvervskunde', 'Business customer'), ordrer: 31, sidst: T('Sidste fredag: morgenbrød til 25', 'Last Friday: breakfast for 25'), favorit: ['croissant', 'rugbroed'], bageri: T('Levering', 'Delivery'), app: false, point: 0, kilder: T('Erhvervskonto', 'Business account'), vaerdi: T('Høj', 'High'), b2b: true }
+};
+const wxPhrase = (s) => !s.w ? '' : s.w.sne >= 0.5 ? T('Det sner, så vi bringer det gerne ud.', 'It\'s snowing, so we\'re happy to deliver.') : s.w.min < 0 && s.part === 'morning' ? T('Det er koldt, så vi holder den varm, til du kommer.', 'It\'s cold, so we\'ll keep it warm until you arrive.') : s.w.regn >= 4 ? T('Vi har den klar ved døren, så du ikke bliver våd.', 'We\'ll have it ready by the door so you don\'t get wet.') : s.w.max >= 24 ? T('Vil du have kaffen som iskaffe i dag?', 'Fancy your coffee iced today?') : '';
+
+// Lægger kundedata oven på kontekst-versionen. Uden samtykke vises kontekst-versionen uændret.
+function personalize(v, s, P, rule) {
+  if (!P.kendt || !S.consent) return { ...v, layer: null };
+  const o = { ...v, prods: [...v.prods], layer: P.id };
+  const ph = wxPhrase(s);
+  if (P.id === 'stam') {
+    o.eyebrow = T(`Hej ${P.navn} · ${P.point} point`, `Hi ${P.navn} · ${P.point} points`);
+    if (s.part === 'morning' || s.part === 'night') { o.h = T(`Din sædvanlige er klar på 2 minutter, ${P.navn}.`, `Your usual is ready in 2 minutes, ${P.navn}.`); o.p = T(`Kaffe og kanelsnegl i ${P.bageri}. ${ph || 'Bestil i appen, og gå uden om køen.'}`, `Coffee and a cinnamon roll at ${P.bageri}. ${ph || 'Order in the app and skip the queue.'}`); o.cta = T('Bestil din sædvanlige', 'Order your usual'); }
+    else { o.p = `${v.p} ${ph}`.trim(); o.cta = T('Bestil igen med ét klik', 'Reorder in one click'); }
+    o.prods = ['kanelsnegl', 'kaffe', ...v.prods.filter((k) => !['kanelsnegl', 'kaffe'].includes(k))].slice(0, 3);
+  } else if (P.id === 'ny') {
+    o.eyebrow = T(`Velkommen, ${P.navn}`, `Welcome, ${P.navn}`);
+    o.p = T(`${v.p} Din første kage er på os, når du viser velkomstmailen.`, `${v.p} Your first cake is on us when you show the welcome email.`);
+    o.cta = T('Indløs velkomstgave', 'Claim welcome gift');
+    if (!o.prods.includes('kage')) o.prods = ['kage', ...o.prods].slice(0, 3);
+  } else if (P.id === 'inaktiv') {
+    o.eyebrow = T(`Vi har savnet dig, ${P.navn}`, `We\'ve missed you, ${P.navn}`);
+    o.h = rule.id === 'nat' || rule.id === 'aften' ? T('Dit rugbrød er i ovnen i morgen tidlig.', 'Your rye bread is in the oven tomorrow morning.') : T('Dit rugbrød er bagt i morges.', 'Your rye bread was baked this morning.');
+    o.p = T(`Kom forbi ${P.bageri}, så giver vi kaffen. ${ph}`, `Drop by ${P.bageri} and the coffee is on us. ${ph}`).trim();
+    o.cta = T('Hent kaffe på os', 'Get a coffee on us');
+    o.prods = ['rugbroed', ...v.prods.filter((k) => k !== 'rugbroed')].slice(0, 3);
+  } else if (P.id === 'erhverv') {
+    o.eyebrow = `${P.navn} · ${T('erhvervskonto', 'business account')}`;
+    o.h = s.hol?.id === 'fastelavn' && s.hol.om <= 10 ? T('Fastelavnsboller til hele kontoret.', 'Shrovetide buns for the whole office.') : s.hol?.id === 'jul' && s.hol.om <= 14 ? T('Julefrokost-brød og kringle til kontoret.', 'Christmas lunch bread and kringle for the office.') : s.dow === 4 || s.dow === 5 ? T('Fredagsmorgenbrødet til 25 er klar kl. 8.30.', 'Friday breakfast for 25 is ready at 8:30.') : T('Morgenmøde? Vi leverer inden kl. 9.', 'Morning meeting? We deliver before 9.');
+    o.p = T(`Samme bestilling som sidst, leveret til døren. ${ph}`, `Same order as last time, delivered to your door. ${ph}`).trim();
+    o.cta = T('Gentag sidste bestilling', 'Repeat last order');
+    o.prods = ['croissant', 'rugbroed', 'kaffe'];
+  }
+  return o;
+}
+
+// Testgruppe: deterministisk ud fra kunde og dato, så samme person altid ser samme variant.
+function bucket(seed) { let h = 2166136261; for (const c of seed) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 100; }
+function armFor(P, s) {
+  const b = bucket(`${P.id}-${s.now.getFullYear()}-${s.now.getMonth()}-${s.now.getDate()}`);
+  if (b < 10) return 'A';
+  return P.kendt && S.consent ? (b < 55 ? 'B' : 'C') : 'B';
+}
+function normCdf(z) { const t = 1 / (1 + 0.2316419 * Math.abs(z)); const d = 0.3989423 * Math.exp(-z * z / 2); const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - p : p; }
+function ztest(x1, n1, x2, n2) { const p1 = x1 / n1, p2 = x2 / n2, p = (x1 + x2) / (n1 + n2), se = Math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2)); const z = (p2 - p1) / se; const ci = 1.96 * Math.sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2); return { lift: (p2 - p1) / p1, diff: p2 - p1, ci, p: 2 * (1 - normCdf(Math.abs(z))) }; }
+
 // ---------- Visning ----------
 const app = document.getElementById('live');
 function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; }
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- På tværs af kanaler: samme idé, forskellig dybde efter hvad vi ved ----------
+function channelsView(s, P, v, vP, hit, arm) {
+  const known = P.kendt && S.consent;
+  const ph = wxPhrase(s);
+  const chip = (t, kind) => `<span class="dchip ${kind}">${t}</span>`;
+  const ctx = chip(T('Kontekst', 'Context'), 'ctx'), cd = chip(T('Kundedata', 'Customer data'), 'cd');
+  const off = (why) => ({ off: true, why });
+  const short = v.h.replace(/\.$/, '');
+  const list = [
+    { k: 'Website', ic: 'pin', rolle: T('Forsiden, når kunden kommer forbi', 'The homepage when the customer visits'), msg: (known ? vP : v).h, data: [ctx, known ? cd : ''] },
+    { k: T('App-besked', 'App push'), ic: 'spark', rolle: T('Kl. 7.30 på dage med frost, regn eller sne', '7:30 on days with frost, rain or snow'), ...(!P.kendt ? off(T('Kun for kendte kunder med appen.', 'Only for known customers with the app.')) : !P.app ? off(T(`${P.navn} har ikke appen.`, `${P.navn} doesn\'t have the app.`)) : !S.consent ? off(T('Kræver samtykke.', 'Requires consent.')) : { msg: T(`${P.navn}, ${ph ? ph.charAt(0).toLowerCase() + ph.slice(1) : 'din sædvanlige kan stå klar om 10 minutter.'}`, `${P.navn}, ${ph ? ph.charAt(0).toLowerCase() + ph.slice(1) : 'your usual can be ready in 10 minutes.'}`), data: [ctx, cd] }) },
+    { k: T('Nyhedsbrev', 'Newsletter'), ic: 'calendar', rolle: P.id === 'ny' ? T('Velkomstserie, mail 2 af 3', 'Welcome series, email 2 of 3') : P.id === 'inaktiv' ? T('Win-back-flow efter 60 dage uden køb', 'Win-back flow after 60 days without a purchase') : P.b2b ? T('Erhvervsmail torsdag kl. 10', 'Business email Thursday at 10') : T('Ugentlig mail torsdag', 'Weekly email on Thursday'),
+      ...(!P.kendt ? off(T('Ikke tilmeldt. Kvitteringen i butikken har en QR-kode til tilmelding.', 'Not subscribed. The in-store receipt has a sign-up QR code.')) : !S.consent ? { msg: T(`Emne: ${short}`, `Subject: ${short}`), data: [ctx], note: T('Uden samtykke til personalisering: samme mail til alle.', 'Without consent to personalisation: the same email to everyone.') } :
+        { msg: P.id === 'stam' ? T(`Emne: ${short}, og din kanelsnegl venter`, `Subject: ${short}, and your cinnamon roll is waiting`) : P.id === 'ny' ? T('Emne: Din første kage er på os', 'Subject: Your first cake is on us') : P.id === 'inaktiv' ? T(`Emne: Vi har savnet dig, ${P.navn}. Kaffen er på os`, `Subject: We\'ve missed you, ${P.navn}. Coffee\'s on us`) : T('Emne: Bestil fredagsmorgenbrød inden torsdag kl. 14', 'Subject: Order Friday breakfast before Thursday 2 pm'), data: [ctx, cd] }) },
+    { k: P.b2b ? 'LinkedIn' : 'Meta', ic: 'heart', rolle: !known ? T('Prospektering i 3 km om bagerierne, styret af vejr-triggeren', 'Prospecting within 3 km of the bakeries, driven by the weather trigger') : P.id === 'stam' ? T('Ekskluderet fra prospektering, så budgettet går til nye kunder', 'Excluded from prospecting, so the budget goes to new customers') : P.id === 'inaktiv' ? T('Custom audience: inaktive kunder (win-back)', 'Custom audience: inactive customers (win-back)') : P.b2b ? T('Virksomheder i området med 10-200 ansatte', 'Companies in the area with 10-200 employees') : T('Custom audience: nye kunder (onboarding)', 'Custom audience: new customers (onboarding)'),
+      msg: !known ? short : P.id === 'stam' ? T('Ingen annonce. Mette ser kun en sæsonnyhed hver 14. dag.', 'No ad. Mette only sees a seasonal update every 14 days.') : P.id === 'inaktiv' ? T('Vi har savnet dig. Kaffen er på os i denne uge.', 'We\'ve missed you. Coffee\'s on us this week.') : P.b2b ? T('Morgenmøde? Friskbagt leveret inden kl. 9.', 'Morning meeting? Freshly baked, delivered before 9.') : T('Kender du vores kanelsnegl? Smag den med 20 % rabat.', 'Have you tried our cinnamon roll? 20% off.'), data: [ctx, known ? cd : ''] },
+    { k: T('Google Søgning', 'Google Search'), ic: 'pin', rolle: T(`Søgninger som "bager ${S.city}" og "morgenmad nær mig"`, `Searches like "bakery ${S.city}" and "breakfast near me"`), msg: `${short} | Korn & Co. ${S.city}`, data: [ctx, known ? chip('Customer Match', 'cd') : ''], note: known ? T('Kendte kunder får højere bud via Customer Match, men samme budskab.', 'Known customers get higher bids via Customer Match, but the same message.') : '' },
+    { k: T('I butikken', 'In store'), ic: 'basket', rolle: T('Når kunden scanner appen ved kassen', 'When the customer scans the app at the till'), ...(known && P.app ? { msg: T('Skærmen ved kassen: "Mette · kaffe + kanelsnegl · 340 point"', 'Till screen: "Mette · coffee + cinnamon roll · 340 points"'), data: [cd] } : { msg: T('Skilt ved disken med samme budskab som forsiden.', 'Sign at the counter with the same message as the homepage.'), data: [ctx] }) }
+  ];
+  return `<div class="cx">
+    <div class="thread"><div><span class="eyebrow-dark">${T('Rød tråd', 'Common thread')}</span><b>${esc(short)}</b><small>${T('Samme anledning og kerneidé i alle kanaler. Kundedata ændrer dybden, ikke budskabet.', 'Same occasion and core idea in every channel. Customer data changes the depth, not the message.')}</small></div>
+      <span class="thread-who">${esc(P.label)}${P.kendt && !S.consent ? ` · ${T('intet samtykke', 'no consent')}` : ''}</span></div>
+    <div class="ch-cards">${list.map((c) => `<div class="ch-card${c.off ? ' off' : ''}">
+      <div class="ch-top">${svg(c.ic, 18)}<b>${c.k}</b>${c.off ? `<span class="st off">${T('Ikke i brug', 'Not used')}</span>` : `<span class="st on">${T('Aktiv', 'Active')}</span>`}</div>
+      <small class="ch-rolle">${esc(c.rolle)}</small>
+      ${c.off ? `<p class="ch-msg muted">${esc(c.why)}</p>` : `<p class="ch-msg">“${esc(c.msg)}”</p><div class="dchips">${c.data.join('')}</div>${c.note ? `<small class="ch-note">${esc(c.note)}</small>` : ''}`}
+    </div>`).join('')}</div>
+    <div class="ch-legend"><span class="dchip ctx">${T('Kontekst', 'Context')}</span> ${T('tid, vejr, højtid og sted: virker for alle.', 'time, weather, holiday and place: works for everyone.')} <span class="dchip cd">${T('Kundedata', 'Customer data')}</span> ${T('køb, favoritter og bageri fra CDP\'en: kun med samtykke.', 'purchases, favourites and bakery from the CDP: only with consent.')}</div>
+  </div>`;
+}
+
+// ---------- Test og effekt (fiktive eksempeltal) ----------
+const RESULT = { A: { n: 18240, x: 529 }, B: { n: 57460, x: 1953 }, Bk: { n: 24380, x: 927 }, C: { n: 24610, x: 1068 } };
+function testView(s, P, realArm, arm, armName) {
+  const rate = (r) => r.x / r.n;
+  const BA = ztest(RESULT.A.x, RESULT.A.n, RESULT.B.x, RESULT.B.n);
+  const CB = ztest(RESULT.Bk.x, RESULT.Bk.n, RESULT.C.x, RESULT.C.n);
+  const pct = (x, d = 1) => `${(x * 100).toFixed(d).replace('.', EN ? '.' : ',')} %`;
+  const pv = (p) => p < 0.001 ? '< 0,001'.replace(',', EN ? '.' : ',') : p.toFixed(3).replace('.', EN ? '.' : ',');
+  const bars = [['A', T('Kontrol', 'Control'), RESULT.A, '#9AA3B2'], ['B', T('Kontekst', 'Context'), RESULT.B, '#257de0'], ['C', T('+ kundedata', '+ customer data'), RESULT.C, '#00b894']];
+  const max = 0.05;
+  const W = 560, H = 210, x0 = 175;
+  const chart = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T('Konverteringsrate pr. variant med 95 % konfidensinterval', 'Conversion rate per variant with 95% confidence interval')}" class="ab-chart">
+    ${[0, 0.01, 0.02, 0.03, 0.04, 0.05].map((t) => `<line x1="${x0 + (t / max) * (W - x0 - 60)}" x2="${x0 + (t / max) * (W - x0 - 60)}" y1="10" y2="${H - 26}" stroke="#E6E9EE"/><text x="${x0 + (t / max) * (W - x0 - 60)}" y="${H - 8}" font-size="11" fill="#6B7280" text-anchor="middle">${t * 100} %</text>`).join('')}
+    ${bars.map(([k, l, r, c], i) => { const y = 22 + i * 58; const p = rate(r); const ci = 1.96 * Math.sqrt(p * (1 - p) / r.n); const sx = (v) => x0 + (v / max) * (W - x0 - 60); return `<text x="${x0 - 12}" y="${y + 18}" font-size="13" fill="#15181D" text-anchor="end" font-weight="600">${k} · ${l}</text><rect x="${x0}" y="${y + 4}" width="${sx(p) - x0}" height="24" rx="4" fill="${c}"/><line x1="${sx(p - ci)}" x2="${sx(p + ci)}" y1="${y + 16}" y2="${y + 16}" stroke="#15181D" stroke-width="1.5"/><line x1="${sx(p - ci)}" x2="${sx(p - ci)}" y1="${y + 10}" y2="${y + 22}" stroke="#15181D" stroke-width="1.5"/><line x1="${sx(p + ci)}" x2="${sx(p + ci)}" y1="${y + 10}" y2="${y + 22}" stroke="#15181D" stroke-width="1.5"/><text x="${sx(p + ci) + 8}" y="${y + 21}" font-size="13" fill="#15181D" font-weight="700">${pct(p, 2)}</text>`; }).join('')}
+  </svg>`;
+  const verdict = (r) => r.p < 0.05 ? `<span class="vd ok">${T('Statistisk sikker', 'Statistically significant')}</span>` : `<span class="vd no">${T('Ikke sikker endnu', 'Not significant yet')}</span>`;
+  const extra = Math.round((rate(RESULT.B) - rate(RESULT.A)) * RESULT.B.n + (rate(RESULT.C) - rate(RESULT.Bk)) * RESULT.C.n);
+  const armBtn = (k, l) => `<button type="button" data-arm="${k}" aria-pressed="${String((S.arm || 'auto') === k)}">${l}</button>`;
+  return `<div class="tst">
+    <div class="tst-head">
+      <div><span class="eyebrow-dark">${T('Eksperiment · kører i 4 uger', 'Experiment · running for 4 weeks')}</span><h3>${T('Vintermorgen: skaber kontekst og kundedata flere bestillinger?', 'Winter mornings: do context and customer data drive more orders?')}</h3></div>
+      <span class="demo-flag">${T('Fiktive eksempeltal', 'Fictional example data')}</span>
+    </div>
+    <div class="tst-grid">
+      <div class="tst-card"><div class="lbl">${T('Hypotese', 'Hypothesis')}</div><p>${T('Kontekst slår standardforsiden, og kontekst + kundedata slår kontekst alene for kendte kunder.', 'Context beats the default homepage, and context + customer data beats context alone for known customers.')}</p></div>
+      <div class="tst-card"><div class="lbl">${T('Design', 'Design')}</div><p>${T('10 % holdes ude som kontrol (A). Anonyme får B. Kendte kunder med samtykke fordeles tilfældigt 50/50 på B og C. Samme kunde ser altid samme variant.', '10% are held out as control (A). Anonymous visitors get B. Known customers with consent are randomised 50/50 to B and C. The same customer always sees the same variant.')}</p></div>
+      <div class="tst-card"><div class="lbl">${T('Måling', 'Measurement')}</div><p>${T('Primær KPI: bestillinger pr. besøg. Guardrails: afmeldinger, kurvværdi og klager. Samme test-id i UTM-links, mail og app, så hele forløbet kan følges i GA4.', 'Primary KPI: orders per visit. Guardrails: unsubscribes, basket value and complaints. The same test ID in UTM links, email and app, so the whole journey can be followed in GA4.')}</p></div>
+    </div>
+    <div class="tst-you">
+      <div>${svg('spark', 16)} <span>${T(`I testen ligger <b>${esc(P.label)}</b> i dag i gruppe <b>${realArm}</b>.`, `In the test, <b>${esc(P.label)}</b> is in group <b>${realArm}</b> today.`)} ${T('Se forsiden som:', 'View the homepage as:')}</span></div>
+      <div class="seg">${armBtn('auto', T('Automatisk', 'Automatic'))}${armBtn('A', 'A')}${armBtn('B', 'B')}${P.kendt && S.consent ? armBtn('C', 'C') : ''}</div>
+    </div>
+    <div class="tst-card">
+      <div class="lbl">${T('Resultat efter 4 uger', 'Result after 4 weeks')}</div>
+      ${chart}
+      <table class="ab-table"><thead><tr><th>${T('Sammenligning', 'Comparison')}</th><th>${T('Løft', 'Lift')}</th><th>95 % CI</th><th>p</th><th></th></tr></thead><tbody>
+        <tr><td>${T('B mod A (alle besøgende)', 'B vs A (all visitors)')}</td><td>+${pct(BA.lift, 0)}</td><td>${T(`${(BA.diff - BA.ci) * 100 > 0 ? '+' : ''}${((BA.diff - BA.ci) * 100).toFixed(2)} til +${((BA.diff + BA.ci) * 100).toFixed(2)} pp`, `${(BA.diff - BA.ci) * 100 > 0 ? '+' : ''}${((BA.diff - BA.ci) * 100).toFixed(2)} to +${((BA.diff + BA.ci) * 100).toFixed(2)} pp`).replace(/\./g, EN ? '.' : ',')}</td><td>${pv(BA.p)}</td><td>${verdict(BA)}</td></tr>
+        <tr><td>${T('C mod B (kun kendte kunder)', 'C vs B (known customers only)')}</td><td>+${pct(CB.lift, 0)}</td><td>${T(`${(CB.diff - CB.ci) * 100 > 0 ? '+' : ''}${((CB.diff - CB.ci) * 100).toFixed(2)} til +${((CB.diff + CB.ci) * 100).toFixed(2)} pp`, `${(CB.diff - CB.ci) * 100 > 0 ? '+' : ''}${((CB.diff - CB.ci) * 100).toFixed(2)} to +${((CB.diff + CB.ci) * 100).toFixed(2)} pp`).replace(/\./g, EN ? '.' : ',')}</td><td>${pv(CB.p)}</td><td>${verdict(CB)}</td></tr>
+      </tbody></table>
+      <p class="sub" style="margin:10px 0 0">${T('C sammenlignes kun med kendte kunder i B, så forskellen skyldes kundedata og ikke, at kendte kunder i forvejen køber mere.', 'C is only compared with known customers in B, so the difference comes from customer data and not from known customers already buying more.')}</p>
+    </div>
+    <div class="tst-grid">
+      <div class="tst-card big"><div class="lbl">${T('Ekstra bestillinger', 'Extra orders')}</div><div class="kpi">+${extra.toLocaleString(EN ? 'en-GB' : 'da-DK')}</div><p>${T('på 4 uger ud over, hvad kontrollen ville have givet.', 'in 4 weeks on top of what the control would have delivered.')}</p></div>
+      <div class="tst-card"><div class="lbl">Guardrails</div><ul class="gr"><li>${svg('check', 14)} ${T('Afmeldinger: 0,21 % mod 0,19 % (ingen sikker forskel)', 'Unsubscribes: 0.21% vs 0.19% (no significant difference)')}</li><li>${svg('check', 14)} ${T('Kurvværdi: 61 kr. mod 59 kr.', 'Basket value: DKK 61 vs DKK 59')}</li><li>${svg('check', 14)} ${T('Klager over "for personligt": 0', 'Complaints about "too personal": 0')}</li></ul></div>
+      <div class="tst-card"><div class="lbl">${T('Næste test', 'Next test')}</div><p>${T('Vejr-annoncer på Meta: geo-test med Aarhus som testområde og Odense som kontrol, så effekten på tværs af kanaler kan måles uden cookies.', 'Weather ads on Meta: a geo test with Aarhus as test area and Odense as control, so the cross-channel impact can be measured without cookies.')}</p></div>
+    </div>
+  </div>`;
+}
 
 function render() {
   const s = signals();
@@ -283,6 +459,14 @@ function render() {
   const banner = bannerFor(s);
   const heroIsHoliday = ['jul', 'fastelavn', 'paaske'].includes(hit.id);
   if (banner && !heroIsHoliday && !v.prods.includes(banner.prod)) v.prods = [v.prods[0], banner.prod, v.prods[1]];
+  const P = PERSONAS[S.persona];
+  const realArm = armFor(P, s);
+  const autoArm = P.kendt && S.consent ? 'C' : 'B';
+  const arm = S.arm || autoArm;
+  const CONTROL = { mood: 'afternoon', art: 'bread', eyebrow: 'Korn & Co.', h: T('Friskbagt hver dag siden 1987.', 'Freshly baked every day since 1987.'), p: T('Brød, kager og kaffe fra vores bagerier i hele landet.', 'Bread, cakes and coffee from our bakeries across the country.'), cta: T('Se sortimentet', 'See the range'), prods: ['rugbroed', 'croissant', 'kaffe'], layer: null };
+  const vP = personalize(v, s, P, hit);
+  const shown = arm === 'A' ? CONTROL : arm === 'C' ? vP : { ...v, layer: null };
+  const armName = { A: T('A · Kontrol (standardforside)', 'A · Control (default homepage)'), B: T('B · Kun kontekst', 'B · Context only'), C: T('C · Kontekst + kundedata', 'C · Context + customer data') };
   const partName = { morning: T('Morgen', 'Morning'), lunch: T('Frokost', 'Lunch'), afternoon: T('Eftermiddag', 'Afternoon'), evening: T('Aften', 'Evening'), night: T('Nat', 'Night') }[s.part];
   const seasonName = { vinter: T('Vinter', 'Winter'), foraar: T('Forår', 'Spring'), sommer: T('Sommer', 'Summer'), efteraar: T('Efterår', 'Autumn') }[s.season];
   const wxText = s.w ? T(`${Math.round(s.w.min)}° til ${Math.round(s.w.max)}°, ${s.w.sne >= 0.5 ? 'sne' : s.w.regn >= 1 ? `${Math.round(s.w.regn)} mm regn` : 'tørt'}, vind op til ${Math.round(s.w.vindstoed)} m/s`, `${Math.round(s.w.min)}° to ${Math.round(s.w.max)}°, ${s.w.sne >= 0.5 ? 'snow' : s.w.regn >= 1 ? `${Math.round(s.w.regn)} mm rain` : 'dry'}, gusts up to ${Math.round(s.w.vindstoed)} m/s`) : (S.wxStatus === 'loading' ? T('Henter fra DMI…', 'Fetching from DMI…') : T('Ikke tilgængeligt lige nu', 'Not available right now'));
@@ -293,9 +477,9 @@ function render() {
   app.replaceChildren(h(`
   <section class="lv-intro">
     <div>
-      <div class="badge">${T('Demo · Personalisering uden persondata', 'Demo · Personalisation without personal data')}</div>
-      <h1>${T('En forside, der ved, hvad klokken er.', 'A homepage that knows what time it is.')}</h1>
-      <p>${T('Den fiktive bager Korn &amp; Co. tilpasser forsiden til tidspunkt, ugedag, højtider, lønningsdag og live-vejret fra DMI i din by. Ingen cookies, ingen login, ingen persondata. Kun kontekst, som alle har adgang til.', 'The fictional bakery Korn &amp; Co. adapts its homepage to time of day, weekday, holidays, payday and live weather from DMI in your city. No cookies, no login, no personal data. Only context that everyone has access to.')}</p>
+      <div class="badge">${T('Demo · Kontekst, kundedata, kanaler og test', 'Demo · Context, customer data, channels and testing')}</div>
+      <h1>${T('Den rigtige besked. Til den rigtige kunde. Lige nu.', 'The right message. For the right customer. Right now.')}</h1>
+      <p>${T('Den fiktive bager Korn &amp; Co. kobler kontekst (tid, ugedag, højtider og live-vejr fra DMI) med kundedata, når kunden har givet samtykke. Samme idé går igen på website, app, mail og annoncer, og en test måler, om det virker. Alle kunder og tal er fiktive, og siden gemmer intet om dig.', 'The fictional bakery Korn &amp; Co. combines context (time, weekday, holidays and live weather from DMI) with customer data when the customer has consented. The same idea runs across website, app, email and ads, and a test measures whether it works. All customers and figures are fictional, and the page stores nothing about you.')}</p>
     </div>
     <a class="lv-back" href="/">${T('Lav din egen plan i Kontekst365', 'Build your own plan in Kontekst365')} ${svg('arrow', 16)}</a>
   </section>
@@ -304,6 +488,12 @@ function render() {
       <div class="why-card sim simbar">
         <div class="sim-head"><h3>${T('Simulér en anden situation', 'Simulate another situation')}</h3><button type="button" class="btn ghost small" id="reset">${T('Tilbage til live', 'Back to live')}</button></div>
         <div class="sim-grid"><div>
+        <label for="persona">${T('Hvem besøger siden?', 'Who is visiting?')}</label>
+        <select id="persona">${Object.values(PERSONAS).map((x) => `<option value="${x.id}" ${x.id === S.persona ? 'selected' : ''}>${x.label}</option>`).join('')}</select>
+        </div><div>
+        <label>${T('Samtykke til personalisering', 'Consent to personalisation')}</label>
+        <div class="seg"><button type="button" id="consent-on" aria-pressed="${String(S.consent)}">${T('Ja', 'Yes')}</button><button type="button" id="consent-off" aria-pressed="${String(!S.consent)}">${T('Nej', 'No')}</button></div>
+        </div><div>
         <label for="city">${T('By (vejr fra DMI)', 'City (weather from DMI)')}</label>
         <select id="city">${CITIES.map((c) => `<option ${c === S.city ? 'selected' : ''}>${c}</option>`).join('')}</select>
         </div><div>
@@ -320,34 +510,39 @@ function render() {
         <div class="seg">${segBtn('weather', 'live', T('Live fra DMI', 'Live from DMI'))}${segBtn('weather', 'sun', T('Sol', 'Sun'))}${segBtn('weather', 'rain', T('Regn', 'Rain'))}${segBtn('weather', 'frost', 'Frost')}${segBtn('weather', 'snow', T('Sne', 'Snow'))}${segBtn('weather', 'heat', T('Hedebølge', 'Heatwave'))}${segBtn('weather', 'wind', T('Storm', 'Storm'))}</div>
         </div></div>
       </div>
+      <div class="lv-tabs" role="tablist">
+        ${[['web', T('Website', 'Website')], ['kanaler', T('På tværs af kanaler', 'Across channels')], ['test', T('Test og effekt', 'Testing and impact')]].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${String(S.tab === k)}">${l}</button>`).join('')}
+      </div>
+      ${S.tab === 'kanaler' ? channelsView(s, P, v, vP, hit, arm) : S.tab === 'test' ? testView(s, P, realArm, arm, armName) : `
       <div class="shop" aria-label="${T('Eksempel på en personaliseret forside', 'Example of a personalised homepage')}">
         <div class="shop-bar"><i></i><i></i><i></i><span class="shop-url">korn-og-co.dk</span></div>
         <div class="shop-nav"><div class="shop-logo">Korn <span>&amp;</span> Co.</div><div class="shop-links"><span>${T('Bestil', 'Order')}</span><span>${T('Bagerier', 'Bakeries')}</span><span>${T('Kager', 'Cakes')}</span><span>${T('Om os', 'About')}</span></div></div>
-        ${banner && !heroIsHoliday ? `<div class="banner">${svg(banner.ic, 18)} <span>${esc(banner.t(s))}</span><em>${T('Lag 2: kampagne', 'Layer 2: campaign')}</em></div>` : ''}
-        <section class="hero mood-${v.mood}" aria-live="polite">
+        ${banner && !heroIsHoliday && arm !== 'A' ? `<div class="banner">${svg(banner.ic, 18)} <span>${esc(banner.t(s))}</span><em>${T('Lag 2: kampagne', 'Layer 2: campaign')}</em></div>` : ''}
+        <section class="hero mood-${shown.mood}" aria-live="polite">
           <div>
-            <div class="eyebrow">${esc(v.eyebrow)}</div>
-            <h2>${esc(v.h)}</h2>
-            <p>${esc(v.p)}</p>
-            <button class="cta" type="button">${esc(v.cta)} ${svg('arrow', 18, 2.2)}</button>
+            <div class="eyebrow">${esc(shown.eyebrow)}</div>
+            <h2>${esc(shown.h)}</h2>
+            <p>${esc(shown.p)}</p>
+            <button class="cta" type="button">${esc(shown.cta)} ${svg('arrow', 18, 2.2)}</button>
           </div>
-          <div class="art">${svg(v.art, 200, 1.2)}</div>
-          <span class="tag">${svg('spark', 14, 2)} ${T('Regel', 'Rule')} ${RULES.indexOf(hit) + 1}: ${esc(hit.navn)}</span>
+          <div class="art">${svg(shown.art, 200, 1.2)}</div>
+          <span class="tag">${svg('spark', 14, 2)} ${arm === 'A' ? T('Kontrolgruppe: ingen personalisering', 'Control group: no personalisation') : `${T('Regel', 'Rule')} ${RULES.indexOf(hit) + 1}: ${esc(hit.navn)}${shown.layer ? ` + ${T('kundedata', 'customer data')}` : ''}`}</span>
         </section>
         <div class="shop-products">
           <h3>${T('Lige nu hos os', 'Right now at our bakery')}</h3>
-          <div class="prods">${v.prods.map((k, i) => { const p = PRODUCTS[k]; const why = i === 0 ? T('Valgt til konteksten', 'Picked for the context') : banner && !heroIsHoliday && k === banner.prod ? T('Fra kampagnen', 'From the campaign') : ''; return `<div class="prod"><div class="pic">${svg(p.ic, 64, 1.4)}</div><b>${esc(p.n)}</b><small>${p.p}</small>${why ? `<br><span class="why">${why}</span>` : ''}</div>`; }).join('')}</div>
+          <div class="prods">${shown.prods.map((k, i) => { const p = PRODUCTS[k]; const why = arm === 'A' ? '' : shown.layer && P.favorit?.includes(k) ? T('Din favorit', 'Your favourite') : i === 0 ? T('Valgt til konteksten', 'Picked for the context') : banner && !heroIsHoliday && k === banner.prod ? T('Fra kampagnen', 'From the campaign') : ''; return `<div class="prod"><div class="pic">${svg(p.ic, 64, 1.4)}</div><b>${esc(p.n)}</b><small>${p.p}</small>${why ? `<br><span class="why">${why}</span>` : ''}</div>`; }).join('')}</div>
         </div>
         <div class="shop-strip">
           ${s.hol ? `<span>${svg('calendar', 14)} ${esc(s.hol.navn)} ${T(s.hol.om === 0 ? 'i dag' : `om ${s.hol.om} dage`, s.hol.om === 0 ? 'today' : `in ${s.hol.om} days`)}</span>` : ''}
-          <span>${svg('pin', 14)} ${T('Nærmeste bageri', 'Nearest bakery')}: ${esc(S.city)}</span>
+          <span>${svg('pin', 14)} ${shown.layer && P.bageri ? `${T('Dit bageri', 'Your bakery')}: ${esc(P.bageri)}` : `${T('Nærmeste bageri', 'Nearest bakery')}: ${esc(S.city)}`}</span>${shown.layer && P.point ? `<span>${svg('heart', 14)} ${P.point} ${T('point', 'points')}</span>` : ''}
           <span>${svg('clock', 14)} ${s.part === 'night' ? T('Åbner kl. 6.30', 'Opens 6:30') : T('Åbent nu', 'Open now')}</span>
         </div>
       </div>
+      `}
       <div class="lv-explain">
-        <div class="card"><h3>${T('1. Signaler', '1. Signals')}</h3><p>${T('Tidspunkt og ugedag fra browserens ur, byen du vælger, og DMI\'s frie vejrdata. Intet om dig som person.', 'Time and weekday from the browser clock, the city you choose, and DMI\'s open weather data. Nothing about you as a person.')}</p></div>
-        <div class="card"><h3>${T('2. Regler', '2. Rules')}</h3><p>${T('Regler i prioriteret rækkefølge. Den første, der passer, vinder. Den sidste er altid standardvisningen.', 'Rules in priority order. The first that matches wins. The last is always the default.')}</p></div>
-        <div class="card"><h3>${T('3. Indhold', '3. Content')}</h3><p>${T('Hver regel har sin egen overskrift, call to action og produkter. Samme brand og tone, ny anledning.', 'Each rule has its own headline, call to action and products. Same brand and tone, new occasion.')}</p></div>
+        <div class="card"><h3>${T('1. Signaler', '1. Signals')}</h3><p>${T('Kontekst virker for alle: ur, by og DMI\'s frie vejrdata. Kundedata fra kasse, app og mail lægges ovenpå, men kun med samtykke.', 'Context works for everyone: clock, city and DMI\'s open weather data. Customer data from till, app and email is layered on top, but only with consent.')}</p></div>
+        <div class="card"><h3>${T('2. Regler og kanaler', '2. Rules and channels')}</h3><p>${T('Konteksten vælger anledningen, kundedata vælger dybden. Samme idé går igen på website, app, mail, annoncer og i butikken.', 'Context picks the occasion, customer data picks the depth. The same idea runs across website, app, email, ads and in store.')}</p></div>
+        <div class="card"><h3>${T('3. Test og læring', '3. Test and learn')}</h3><p>${T('En kontrolgruppe ser standardforsiden, så effekten kan bevises. Guardrails sikrer, at det ikke bliver for personligt.', 'A control group sees the default homepage, so the impact can be proven. Guardrails make sure it never gets too personal.')}</p></div>
       </div>
     </div>
     <aside class="why-panel">
@@ -361,6 +556,17 @@ function render() {
         <div class="sig-row"><span>${T('Næste højtid', 'Next holiday')}</span><b>${s.hol ? `${esc(s.hol.navn)}, ${s.hol.om === 0 ? T('i dag', 'today') : T(`om ${s.hol.om} dage`, `in ${s.hol.om} days`)}` : '–'}</b></div>
         <div class="sig-row"><span>${T('Lønningsdag', 'Payday')}</span><b>${s.payday ? T('Ja, lige nu', 'Yes, right now') : T('Nej', 'No')}</b></div>
       </div>
+      ${P.kendt ? `<div class="why-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3>${T('Kundedata', 'Customer data')}</h3><span class="live-dot ${S.consent ? '' : 'sim'}">${S.consent ? T('Samtykke', 'Consent') : T('Intet samtykke', 'No consent')}</span></div>
+        <p class="sub">${T('Fiktiv kunde. Samlet i en CDP fra', 'Fictional customer. Unified in a CDP from')} ${esc(P.kilder.toLowerCase())}.</p>
+        <div class="sig-row"><span>${T('Segment', 'Segment')}</span><b>${esc(P.segment)}</b></div>
+        <div class="sig-row"><span>${T('Køb i alt', 'Orders')}</span><b>${P.ordrer}</b></div>
+        <div class="sig-row"><span>${T('Seneste', 'Latest')}</span><b>${esc(P.sidst)}</b></div>
+        <div class="sig-row"><span>${T('Favoritter', 'Favourites')}</span><b>${P.favorit.map((k) => esc(PRODUCTS[k].n)).join(', ')}</b></div>
+        ${P.bageri ? `<div class="sig-row"><span>${T('Bageri', 'Bakery')}</span><b>${esc(P.bageri)}</b></div>` : ''}
+        <div class="sig-row"><span>${T('Kundeværdi', 'Customer value')}</span><b>${esc(P.vaerdi)}</b></div>
+        ${S.consent ? '' : `<p class="sub" style="margin:10px 0 0;color:#8a5a00">${T('Uden samtykke bruges kundedata ikke. Kunden ser kontekst-versionen, ligesom en anonym besøgende.', 'Without consent, customer data is not used. The customer sees the context version, like an anonymous visitor.')}</p>`}
+      </div>` : ''}
       <div class="why-card">
         <h3>${T('Reglerne', 'The rules')}</h3>
         <p class="sub">${T('Blå er den, der vinder. Lyseblå passer også, men har lavere prioritet.', 'Blue is the winner. Light blue also matches but has lower priority.')}</p>
@@ -375,10 +581,15 @@ function render() {
 
   app.querySelector('#city').addEventListener('change', (e) => { S.city = e.target.value; try { localStorage.setItem('k365-live-by', S.city); } catch {} loadWeather(); });
   app.querySelector('#hour').addEventListener('input', (e) => { const n = Number(e.target.value); S.sim.hour = n < 0 ? null : n; render(); app.querySelector('#hour')?.focus(); });
-  app.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.k; const raw = b.dataset.v; S.sim[k] = k === 'weekday' ? (raw === 'null' ? null : Number(raw)) : raw; render(); }));
+  app.querySelectorAll('.seg button[data-k]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.k; const raw = b.dataset.v; S.sim[k] = k === 'weekday' ? (raw === 'null' ? null : Number(raw)) : raw; render(); }));
+  app.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); }));
+  app.querySelectorAll('[data-arm]').forEach((b) => b.addEventListener('click', () => { S.arm = b.dataset.arm === 'auto' ? null : b.dataset.arm; render(); }));
+  app.querySelector('#persona').addEventListener('change', (e) => { S.persona = e.target.value; S.arm = null; render(); });
+  app.querySelector('#consent-on').addEventListener('click', () => { S.consent = true; S.arm = null; render(); });
+  app.querySelector('#consent-off').addEventListener('click', () => { S.consent = false; S.arm = null; render(); });
   app.querySelector('#wd').addEventListener('change', (e) => { S.sim.weekday = e.target.value === '' ? null : Number(e.target.value); render(); });
   app.querySelector('#dt').addEventListener('change', (e) => { S.sim.date = e.target.value; render(); });
-  app.querySelector('#reset').addEventListener('click', () => { S.sim = { hour: null, weekday: null, weather: 'live', date: 'today' }; render(); });
+  app.querySelector('#reset').addEventListener('click', () => { S.sim = { hour: null, weekday: null, weather: 'live', date: 'today' }; S.persona = 'anon'; S.consent = true; S.arm = null; render(); });
 }
 
 // Sprogknap
