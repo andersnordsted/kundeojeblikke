@@ -156,7 +156,8 @@ select.input{appearance:auto}
 .band .wrap{padding-top:64px;padding-bottom:64px}
 .eyebrow-dark{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);margin-bottom:8px}
 .section-title{margin:0 0 32px;font-size:clamp(28px,3.4vw,36px);line-height:1.15}
-.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.features{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+@media(max-width:1200px){.features{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.features{grid-template-columns:1fr}}
 .feature{border:1px solid var(--line);border-radius:16px;padding:24px;background:var(--bg)}
 .feature h3{margin:16px 0 6px;font-size:19px}
@@ -532,3 +533,49 @@ select.input{appearance:auto}
 .eff-line p+p{margin-top:6px}
 .eff-line svg{flex-shrink:0;margin-top:2px}
 @media (max-width:760px){.mplan-grid,.eff-inputs{grid-template-columns:1fr}.utm-row{grid-template-columns:1fr}.eff-sum{grid-template-columns:1fr 1fr 1fr}.eff-sum b{font-size:20px}}
+
+/* ---------- Logo Kontekst365 ---------- */
+.logo-text b{color:var(--blue);font-weight:inherit}
+/* ---------- Admin: analyse ---------- */
+.an-tabs{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line);margin:0 0 24px;flex-wrap:wrap}
+.an-tabs [role=tab]{border:0;background:transparent;font:inherit;font-weight:600;font-size:15px;padding:12px 14px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.an-tabs [role=tab][aria-selected=true]{color:var(--ink);border-bottom-color:var(--blue)}
+.an-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.an-periods{display:flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.an-periods button{border:0;background:transparent;font:inherit;font-size:14px;font-weight:600;padding:7px 12px;border-radius:8px;cursor:pointer;color:var(--muted)}
+.an-periods button[aria-pressed=true]{background:var(--ink);color:#fff}
+.an-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.an-tiles.three{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.an-tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.an-label{font-size:13px;color:var(--muted)}
+.an-value{font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;line-height:1.15;color:var(--ink)}
+.an-hint{font-size:12px;color:var(--muted)}
+.an-delta{font-size:12px;font-weight:600;color:var(--muted)}
+.an-delta.up{color:#15803D}.an-delta.down{color:#B91C1C}
+.an-sec{margin-bottom:16px}
+.an-sec h2{margin:0 0 4px;font-size:19px}
+.an-sub{margin:0 0 14px;font-size:14px}
+.an-h3{font-size:15px;margin:18px 0 8px}
+.an-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.an-chart{position:relative;margin-top:8px;--series-1:#257de0;--series-2:#f47230;--series-3:#00b894}
+.an-chart svg{width:100%;height:auto;display:block}
+.an-grid{stroke:#E8EBEF;stroke-width:1}
+.an-axis{font-size:11px;fill:#6B7280}
+.an-end{font-size:12px;font-weight:600;fill:#15181D}
+.an-cross{stroke:#9CA3AF;stroke-width:1;stroke-dasharray:3 3}
+.an-tip{position:absolute;top:8px;background:#15181D;color:#fff;border-radius:10px;padding:8px 10px;font-size:13px;min-width:150px;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.an-tip div{display:flex;align-items:center;gap:6px;margin-top:3px}
+.an-tip i{width:10px;height:3px;border-radius:2px;display:inline-block}
+.an-tip span{margin-left:auto;font-weight:700}
+.an-table summary{cursor:pointer;font-size:14px;color:var(--blue);margin-top:10px}
+.an-bars{display:flex;flex-direction:column;gap:8px}
+.an-bar{display:grid;grid-template-columns:minmax(110px,170px) 1fr 120px;gap:10px;align-items:center;font-size:14px}
+.an-bar-name{overflow-wrap:anywhere}
+.an-bar-track{height:14px;background:#EEF1F5;border-radius:4px;overflow:hidden}
+.an-bar-track span{display:block;height:100%;background:#257de0;border-radius:0 4px 4px 0}
+.an-bar-val{text-align:right;font-weight:600;min-width:64px;display:flex;flex-direction:column;line-height:1.15}
+.an-bar-val small{font-weight:400;color:var(--muted);font-size:11px}
+.an-num{text-align:right;white-space:nowrap}
+.an-status{font-weight:600}
+.an-status.good{color:#15803D}.an-status.warn{color:#B45309}.an-status.bad{color:#B91C1C}
+@media (max-width:900px){.an-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.an-two,.an-tiles.three{grid-template-columns:1fr}}

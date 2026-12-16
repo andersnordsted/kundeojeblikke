@@ -1,4 +1,4 @@
-// Kontekstkalenderen: frontend. Ingen frameworks, ingen afhængigheder.
+// Kontekst365: frontend. Ingen frameworks, ingen afhængigheder.
 
 const PLATFORMS = [
   { id: 'meta', navn: 'Meta feed', note: 'Facebook og Instagram', ic: 'feed' },
@@ -342,15 +342,15 @@ function renderStart() {
   return el('div', {},
     el('section', { class: 'hero wrap' },
       el('div', { class: 'hero-text' },
-        el('div', { class: 'badge' }, 'Gratis inspirationsværktøj til marketingfolk'),
+        el('div', { class: 'badge' }, 'Gratis marketingredskab til brand, kontekst, content og effekt'),
         el('h1', {}, 'Ram kunden, når det betyder noget.'),
-        el('p', { class: 'lead' }, 'Kontekstkalenderen kobler dit brand med de danske øjeblikke, der betyder noget for dine kunder. Indtast dit website, og få et år med idéer: hvornår I skal være til stede, hvad I skal sige, og hvordan det lyder i hver kanal.'),
+        el('p', { class: 'lead' }, 'Kontekst365 kobler dit brand med de danske øjeblikke, der betyder noget for dine kunder. Indtast dit website, og få et år med idéer, content og planer, og mål bagefter, hvad der virker.'),
         el('div', { class: 'formula', 'aria-label': 'Brand plus kontekst giver marketing' },
           el('div', { class: 'f-item f-brand' }, icon('pillars', 18), el('span', {}, el('b', {}, 'Brand'), el('small', {}, 'Hvem I er'))),
           el('span', { class: 'f-op', 'aria-hidden': 'true' }, '+'),
           el('div', { class: 'f-item f-ctx' }, icon('calendar', 18), el('span', {}, el('b', {}, 'Kontekst'), el('small', {}, 'Hvornår det er relevant'))),
           el('span', { class: 'f-op', 'aria-hidden': 'true' }, '='),
-          el('div', { class: 'f-item f-mkt' }, icon('bulb', 18), el('span', {}, el('b', {}, 'Marketing'), el('small', {}, 'Idéer og copy pr. kanal')))),
+          el('div', { class: 'f-item f-mkt' }, icon('bulb', 18), el('span', {}, el('b', {}, 'Marketing'), el('small', {}, 'Content, plan og effekt')))),
         el('form', { onsubmit: submit, class: 'hero-form' },
           state.useDescription
             ? el('div', {}, el('label', { class: 'field-label', for: 'desc' }, 'Beskriv forretningen, produkterne og målgruppen'), desc, el('div', { style: 'margin-top:12px' }, el('button', { class: 'btn big', type: 'submit' }, 'Analysér forretningen →')))
@@ -367,11 +367,12 @@ function renderStart() {
     el('section', { class: 'band' },
       el('div', { class: 'wrap' },
         el('div', { class: 'eyebrow-dark' }, 'Det får du'),
-        el('h2', { class: 'section-title' }, 'Brand, kontekst og marketing. Koblet sammen.'),
+        el('h2', { class: 'section-title' }, 'Relevant marketing, 365 dage om året.'),
         el('div', { class: 'features' },
           feature('pillars', 't-fast', 'Dit brand som rød tråd', 'Vi finder brandløfte og brandsøjler på dit website. De styrer, hvilke kontekster du får, og hvordan du taler.'),
           feature('calendar', 't-saeson', 'Et år med kontekster', 'Faste datoer, sæsoner, tidsskift og vejr-triggere, udvalgt til din forretning, med årets brandmomenter markeret.'),
-          feature('bulb', 't-kontekst', 'Idéer til hver kanal', 'Kerneidé, skæve vinkler og copy-udkast til Meta, Google, Snapchat, display og nyhedsbrev. Klar til briefen eller brainstormen.')
+          feature('bulb', 't-kontekst', 'Content til hver kanal', 'Kerneidé, skæve vinkler, copy-udkast og kampagnebrief til Meta, Google, Snapchat, display og nyhedsbrev.'),
+          feature('target', 't-b2b', 'Effekt, der kan måles', 'Måleplan, UTM-links og effektlog viser, om kontekstvinklen virker. Med benchmark fra jeres branche.')
         )
       )
     ),
@@ -380,7 +381,7 @@ function renderStart() {
       el('div', { class: 'steps-row' },
         ...[['Indtast dit website', 'Vi læser forsiden og finder brand, produkter, målgrupper, tone og kanaler.', 'search'],
           ['Tjek brand og målretning', 'Ser analysen rigtig ud, går du direkte videre. Ellers retter du den på et øjeblik.', 'users'],
-          ['Få et år med idéer', 'Kontekstkalender med brandmomenter, skæve vinkler og kreativt input til de kanaler, du vælger.', 'calendar']]
+          ['Planlæg, skab og mål', 'Kontekstkalender, content og kampagnebriefs, og en effektlog, der viser, hvad der virker.', 'calendar']]
           .map(([h, p, ic], i) => el('div', { class: 'step-card' }, el('div', { class: 'step-top' }, el('span', { class: 'num' }, i + 1), icon(ic, 22, 'ic muted-ic')), el('h3', {}, h), el('p', {}, p)))
       )
     ),
@@ -841,6 +842,11 @@ function forecastStrip() {
   );
 }
 
+function trackVisit() {
+  try { if (sessionStorage.getItem('k365-besoeg')) return; sessionStorage.setItem('k365-besoeg', '1'); } catch {}
+  track('besoeg');
+}
+
 function track(name) {
   try { fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'event', name }), keepalive: true }).catch(() => {}); } catch {}
 }
@@ -861,11 +867,11 @@ function icsDate(d) { return `${d.getFullYear()}${String(d.getMonth() + 1).padSt
 
 function downloadIcs() {
   const items = arr(state.calendar.oejeblikke).filter((m) => parseDate(m.dato));
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kontekstkalenderen//DA', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsEscape('Kontekstkalender: ' + txt(state.profile?.navn))}`];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kontekst365//DA', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsEscape('Kontekstkalender: ' + txt(state.profile?.navn))}`];
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const event = (uid, day, summary, desc, alarm) => {
     const next = new Date(day); next.setDate(next.getDate() + 1);
-    lines.push('BEGIN:VEVENT', `UID:${uid}@kontekstkalenderen`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${icsDate(day)}`, `DTEND;VALUE=DATE:${icsDate(next)}`, 'TRANSP:TRANSPARENT', `SUMMARY:${icsEscape(summary)}`, `DESCRIPTION:${icsEscape(desc)}`);
+    lines.push('BEGIN:VEVENT', `UID:${uid}@kontekst365`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${icsDate(day)}`, `DTEND;VALUE=DATE:${icsDate(next)}`, 'TRANSP:TRANSPARENT', `SUMMARY:${icsEscape(summary)}`, `DESCRIPTION:${icsEscape(desc)}`);
     if (alarm) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(summary)}`, 'TRIGGER:-PT15H', 'END:VALARM');
     lines.push('END:VEVENT');
   };
@@ -880,7 +886,7 @@ function downloadIcs() {
       m.skaevVinkel ? `Skæv vinkel: ${txt(m.skaevVinkel)}` : '',
       ...arr(m.budskaber).map((b) => `${txt(b.kundetype)}: ${txt(b.budskab)}`),
       `Kanaler: ${arr(m.kanaler).join(', ')}`,
-      '', 'Fra Kontekstkalenderen'
+      '', 'Fra Kontekst365'
     ].filter((x) => x !== '').join('\n');
     event(`${m.id}-${icsDate(day)}`, day, `${isBrandMoment(m) ? '★ ' : ''}${txt(m.navn)}`, desc, false);
     if (start && start < day) event(`${m.id}-start-${icsDate(start)}`, start, `Kampagnestart: ${txt(m.navn)}`, `Start kommunikationen nu. ${txt(m.navn)} er ${fmtDate(day)}.\n\n${desc}`, true);
@@ -1240,8 +1246,7 @@ function effectForm(items) {
       state.shareUdloeber = data.udloeber;
       if (state.shared) state.shared.udloeber = data.udloeber;
       state.effectForm = firstTime ? { open: false, message: `${location.origin}/?del=${data.id}` } : null;
-      track('effekt');
-      render();
+            render();
     } catch (err) { f.busy = false; f.error = err.message; render(); }
   };
   return el('div', { class: 'eff-form' },
@@ -1669,7 +1674,7 @@ function renderWorkshop() {
       el('button', { class: 'linkish', style: 'margin:0', onclick: () => setView('calendar') }, '← Tilbage til kontekstkalenderen'),
       el('button', { class: 'btn', onclick: () => window.print() }, icon('print', 16), 'Print eller gem som PDF')),
     el('section', { class: 'ws-page' },
-      el('div', { class: 'eyebrow-dark' }, 'Workshop · Kontekstkalenderen'),
+      el('div', { class: 'eyebrow-dark' }, 'Workshop · Kontekst365'),
       el('h1', {}, `Årsplan for ${txt(p.navn)}`),
       el('p', { class: 'muted' }, `Udarbejdet ${fmtDate(new Date())} ${new Date().getFullYear()} · ${items.length} kontekster · ${big.length} brandmomenter`),
       el('div', { class: 'ws-grid' },
@@ -1709,7 +1714,7 @@ function renderWorkshop() {
         el('div', {},
           el('h3', {}, 'Vores idéer'), lines(8),
           el('div', { class: 'ws-fields' }, ...['Ansvarlig', 'Deadline', 'Budget', 'Kanaler'].map((f) => el('div', {}, el('span', {}, f), el('i', {})))))))),
-    el('p', { class: 'muted ws-foot' }, 'Lavet med Kontekstkalenderen · Brug det som inspiration og afsæt.')
+    el('p', { class: 'muted ws-foot' }, 'Lavet med Kontekst365 · Brug det som inspiration og afsæt.')
   );
 }
 
@@ -1774,7 +1779,7 @@ function renderBrief() {
       el('div', { class: 'br-two' },
         sec('Leverancer', list(br.leverancer)),
         sec('Åbne spørgsmål', list(br.aabneSpoergsmaal))),
-      el('p', { class: 'muted', style: 'font-size:13px;margin-top:24px' }, 'Udkast fra Kontekstkalenderen. Tilpas budget, deadlines og ansvar, før briefen sendes videre.'))
+      el('p', { class: 'muted', style: 'font-size:13px;margin-top:24px' }, 'Udkast fra Kontekst365. Tilpas budget, deadlines og ansvar, før briefen sendes videre.'))
   );
 }
 
@@ -1789,3 +1794,4 @@ document.querySelector('[data-nav="start"]').addEventListener('click', (e) => { 
 const sharedId = new URLSearchParams(location.search).get('del');
 if (sharedId) openShared(sharedId.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24));
 else render();
+trackVisit();

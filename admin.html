@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Kontekstkalenderen: admin</title>
+<title>Kontekst365: admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
@@ -16,12 +16,16 @@
 </head>
 <body>
 <header class="top wrap">
-  <a href="/" class="logo"><span class="logo-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="logo-text">Kontekstkalenderen · admin</span></a>
+  <a href="/" class="logo"><span class="logo-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="logo-text">Kontekst<b>365</b> · admin</span></a>
 </header>
 <main class="wrap" style="padding-bottom:64px" id="admin"></main>
 
-<script>
-const root = document.getElementById('admin');
+<script type="module">
+import { renderAnalyse } from '/admin-analyse.js';
+const root0 = document.getElementById('admin');
+let root = root0;
+let tab = sessionStorage.getItem('adminTab') || 'analyse';
+let periode = Number(sessionStorage.getItem('adminPeriode')) || 30;
 let key = sessionStorage.getItem('adminKey') || '';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STAT_ROWS = [['profil', 'Profiler lavet'], ['kalender', 'Kalendere lavet'], ['pakke', 'Kreativt input'], ['sidetjek', 'Sidetjek'], ['brief', 'Kampagnebriefs'], ['delt', 'Kalendere delt'], ['delt-aabnet', 'Delte links åbnet'], ['workshop', 'Workshopark åbnet'], ['ics', 'Kalendereksport'], ['effekt', 'Resultater registreret']];
@@ -41,6 +45,7 @@ const GEO_LABEL = { national: 'Hele landet', regional: 'Regionalt', lokal: 'Loka
 const TYPE = { fast: 'Fast dato', saeson: 'Sæson', vejr: 'Vejr-trigger', kontekst: 'Tidsskifte', b2b: 'B2B' };
 
 function login(msg) {
+  root = root0;
   root.innerHTML = `<div class="card" style="max-width:420px">
     <h1 class="page-title" style="font-size:28px">Log ind</h1>
     <form id="lf"><label class="field-label" for="k">Adgangskode (ADMIN_KEY)</label>
@@ -50,8 +55,8 @@ function login(msg) {
   document.getElementById('lf').onsubmit = (e) => { e.preventDefault(); key = document.getElementById('k').value; sessionStorage.setItem('adminKey', key); load(); };
 }
 
-async function call(method, body) {
-  const res = await fetch('/api/admin', { method, headers: { 'content-type': 'application/json', 'x-admin-key': key }, body: body ? JSON.stringify(body) : undefined });
+async function call(method, body, qs = '') {
+  const res = await fetch('/api/admin' + qs, { method, headers: { 'content-type': 'application/json', 'x-admin-key': key }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({ error: 'Uventet svar.' }));
   if (!res.ok) throw new Error(data.error || 'Fejl');
   return data;
@@ -59,8 +64,20 @@ async function call(method, body) {
 
 async function load() {
   if (!key) return login();
-  root.innerHTML = '<p class="muted">Henter…</p>';
-  try { render(await call('GET')); } catch (err) { if (/adgangskode/i.test(err.message)) { sessionStorage.removeItem('adminKey'); key = ''; } login(err.message); }
+  root0.innerHTML = `<nav class="an-tabs" role="tablist" aria-label="Admin">
+      <button role="tab" data-t="analyse" aria-selected="${tab === 'analyse'}">Analyse</button>
+      <button role="tab" data-t="kontekster" aria-selected="${tab === 'kontekster'}">Kontekster og feedback</button>
+      <button class="linkish" id="logout" style="margin:0 0 0 auto">Log ud</button>
+    </nav><div id="admin-body"><p class="muted">Henter…</p></div>`;
+  root0.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { tab = b.dataset.t; sessionStorage.setItem('adminTab', tab); load(); });
+  root0.querySelector('#logout').onclick = () => { sessionStorage.removeItem('adminKey'); key = ''; login(); };
+  root = root0.querySelector('#admin-body');
+  try {
+    if (tab === 'analyse') {
+      const data = await call('GET', null, `?dashboard=1&periode=${periode}`);
+      renderAnalyse(root, data, (p) => { periode = p; sessionStorage.setItem('adminPeriode', String(p)); load(); });
+    } else render(await call('GET'));
+  } catch (err) { if (/adgangskode/i.test(err.message)) { sessionStorage.removeItem('adminKey'); key = ''; } login(err.message); }
 }
 
 function render(data) {
