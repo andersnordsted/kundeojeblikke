@@ -8,7 +8,7 @@ const clean = (v, max) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, m
 const branchOf = (b) => (BRANCHER.includes(b) ? b : 'Andet');
 const TYPES = ['fast', 'saeson', 'vejr', 'kontekst', 'b2b'];
 const GEO = ['national', 'regional', 'lokal'];
-const EVENTS = ['besoeg', 'profil', 'kalender', 'pakke', 'sidetjek', 'brief', 'delt', 'delt-aabnet', 'ics', 'workshop', 'vejr-udloest', 'effekt'];
+const EVENTS = ['besoeg', 'profil', 'kalender', 'pakke', 'sidetjek', 'brief', 'delt', 'delt-aabnet', 'ics', 'workshop', 'vejr-udloest', 'effekt', 'konkurrenter'];
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST.' });

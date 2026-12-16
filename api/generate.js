@@ -457,12 +457,14 @@ async function makeCalendar({ profile }) {
   const brand = brandText(profile);
   const system = `${BASE_RULES}
 ${modelText(profile)}
+${extraText(profile)}
 Du laver en kontekstkalender for de næste 12 måneder: kontekster, hvor et budskab bliver ekstra relevant for virksomhedens kunder.
 Regler:
 - RELEVANSTESTEN gælder hver eneste kontekst: Ville kunden naturligt tænke på netop denne virksomheds produkter i konteksten? Der skal være en direkte, logisk kobling mellem kundens behov i konteksten og det, virksomheden faktisk sælger. Kan koblingen kun laves med en søgt vinkel (fx mors dag for et rederi, valentinsdag for en tømrer), så spring konteksten over, også selvom en brandsøjle teoretisk kunne bruges. Gaver, mærkedage og højtider tages kun med, hvis virksomheden sælger noget, man oplagt køber eller gør til lejligheden.
 - Tænk som en erfaren marketingchef i netop denne branche: Hvornår køber kunderne mest, hvornår planlægger de, og hvilke begivenheder hos kunden eller på destinationen/i markedet driver efterspørgslen? For fx rejser og transport er det ferier, forlængede weekender, sæsoner og begivenheder på destinationen. For fx detail er det sæsonskift, gavesæsoner og vejr.
 - Vælg 10-16 kontekster fra biblioteket, der består relevanstesten. Færre og skarpe er bedre end mange og søgte. Brug deres id, og sæt nyt = false. Hold alle tekster korte.
 - "match": én kort sætning (højst 90 tegn) om, hvorfor netop denne virksomhed er relevant i konteksten, med henvisning til et konkret produkt eller argument fra profilen.
+- Står der egne datoer og begivenheder under VIRKSOMHEDENS EGNE OPLYSNINGER, så tilføj hver af dem som en ny kontekst (nyt = true) med den dato, virksomheden har angivet. De tæller ikke med i de 2-4 nye.
 - Tilføj derudover 2-4 nye, branchespecifikke kontekster, som ikke står i biblioteket, men som er reelle og relevante for netop denne virksomhed og dens kunder (fx sæsoner, begivenheder på destinationer eller i markedet). Giv dem id "ny-" efterfulgt af et kort navn, og sæt nyt = true. Angiv kun en dato, hvis du er helt sikker; ellers dato = null, og beskriv perioden i "hvornaar".
 - Brug de beregnede datoer, når en kontekst har en. Vejr-kontekster har ingen dato (dato = null).
 - Sæt "start" ud fra virksomhedens købsrejse: spontan 0-7 dage før, planlagt 2-6 uger før, arrangement 2-6 måneder før, b2b 3-12 måneder før. Kan være forskellig fra kontekst til kontekst.
@@ -487,6 +489,65 @@ Virksomhedens profil: ${JSON.stringify(profile)}
 Bibliotek: ${JSON.stringify(library)}
 Beregnede datoer: ${JSON.stringify(dates)}`;
   return askAI(system, user, 14000, CALENDAR_SCHEMA);
+}
+
+// Frivillige oplysninger fra brugeren: sæson, mål, egne datoer, "aldrig", ressourcer, konkurrenter.
+const MDR = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
+function clip(v, n) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, n); }
+function extraText(profile) {
+  const e = profile && profile.ekstra;
+  if (!e || typeof e !== 'object') return '';
+  const lines = [];
+  const sz = Array.isArray(e.saeson) ? e.saeson.slice(0, 12) : [];
+  if (sz.some((v) => v === 1 || v === 3)) {
+    const by = (v) => MDR.filter((_, i) => sz[i] === v);
+    lines.push(`- Sæson (virksomhedens egne tal): højsæson i ${by(3).join(', ') || 'ingen'}; lavsæson i ${by(1).join(', ') || 'ingen'}${by(2).length ? `; mellem i ${by(2).join(', ')}` : ''}. Læg brandmomenter og de største indsatser, så kampagnerne starter før og under højsæsonen. I lavsæson: få, målrettede aktiveringer, der kan skabe efterspørgsel.`);
+  }
+  if (clip(e.maal, 400)) lines.push(`- Årets mål og fokus: ${clip(e.maal, 400)}. Prioritér kontekster, kerneidéer og kanaler, der understøtter det.`);
+  if (clip(e.datoer, 400)) lines.push(`- Virksomhedens egne datoer og begivenheder: ${clip(e.datoer, 400)}.`);
+  if (clip(e.aldrig, 300)) lines.push(`- Det gør virksomheden ALDRIG (overhold altid): ${clip(e.aldrig, 300)}.`);
+  const budget = { lille: 'lille (under 10.000 kr. om måneden)', mellem: 'mellem (10.000-50.000 kr. om måneden)', stort: 'stort (over 50.000 kr. om måneden)' }[e.budget];
+  if (budget || clip(e.ressourcer, 300)) lines.push(`- Ressourcer: ${budget ? `mediebudget ${budget}. ` : ''}${clip(e.ressourcer, 300)} Foreslå kun det, der realistisk kan produceres og finansieres.`);
+  if (clip(e.differentiering, 500)) lines.push(`- Konkurrenter og differentiering: ${clip(e.differentiering, 500)} Brug det til at skille virksomheden ud, og efterlign aldrig konkurrenternes budskaber.`);
+  return lines.length ? `VIRKSOMHEDENS EGNE OPLYSNINGER (vejer tungere end gæt ud fra websitet):\n${lines.join('\n')}` : '';
+}
+
+// ---------- Konkurrenter ----------
+
+const COMPETITOR_SCHEMA = S({
+  konkurrenter: { type: 'array', items: S({ navn: str, url: str, positionering: str, budskaber: strArr }) },
+  differentiering: str,
+  ledigePladser: strArr
+});
+
+async function makeCompetitors({ profile, urls }, botUrl) {
+  const list = (Array.isArray(urls) ? urls : []).map((u) => clip(u, 200)).filter(Boolean).slice(0, 3)
+    .map((u) => (/^https?:\/\//i.test(u) ? u : `https://${u}`));
+  if (!list.length) throw new Error('Skriv mindst én adresse på en konkurrent.');
+  const own = (() => { try { return new URL(profile?.url || '').hostname.replace(/^www\./, ''); } catch { return ''; } })();
+  const sites = await Promise.all(list.map(async (url) => {
+    try {
+      const host = new URL(url).hostname.replace(/^www\./, '');
+      if (own && host === own) return { url, fejl: 'Det er jeres eget website.' };
+      const site = await fetchSite(url, botUrl);
+      return { url, tekst: String(site.text || '').slice(0, 5000) };
+    } catch (err) {
+      return { url, fejl: err.code === 'blocked' ? 'Sitet har frabedt sig automatisk analyse.' : 'Sitet kunne ikke læses.' };
+    }
+  }));
+  const ok = sites.filter((x) => x.tekst);
+  if (!ok.length) { const e = new Error(sites.map((x) => `${x.url}: ${x.fejl}`).join(' ')); throw e; }
+  const system = `${BASE_RULES}
+Du sammenligner en virksomhed med op til 3 konkurrenter ud fra deres forsider. Svar kort og konkret på dansk.
+- "konkurrenter": én pr. læst konkurrent. "navn": firmanavnet. "url": adressen som givet. "positionering": hvad de står for, 1 sætning. "budskaber": 2-3 budskaber eller argumenter, de bruger mest.
+- "differentiering": 2-3 sætninger om, hvad virksomheden kan eje, som konkurrenterne ikke siger, ud fra virksomhedens brand, produkter og argumenter. Kun ting, der findes i virksomhedens profil.
+- "ledigePladser": 2-4 korte vinkler eller kontekster, som ingen af konkurrenterne bruger, men som virksomheden troværdigt kan tage.
+Gæt aldrig på konkurrenternes priser, tal eller resultater ud over det, der står i teksten.`;
+  const user = `VIRKSOMHEDEN: ${JSON.stringify({ navn: profile?.navn, branche: profile?.branche, beskrivelse: profile?.beskrivelse, produkter: profile?.produkter, argumenter: profile?.argumenter, brand: profile?.brand })}
+${ok.map((x, i) => `\nKONKURRENT ${i + 1} (${x.url}):\n${x.tekst}`).join('\n')}`;
+  const result = await askAI(system, user, 2500, COMPETITOR_SCHEMA);
+  result.fejl = sites.filter((x) => x.fejl).map((x) => ({ url: x.url, fejl: x.fejl }));
+  return result;
 }
 
 function brandText(profile) {
@@ -534,6 +595,7 @@ async function makePackage({ profile, moment, platforms }) {
   const brand = brandText(profile);
   const system = `${BASE_RULES}
 ${modelText(profile)}
+${extraText(profile)}
 ${funnelText(moment)}
 Du laver kreativt input til én kontekst i en kontekstkalender: en kerneidé, kreative vinkler og copy tilpasset hver valgt kanal. Ikke færdigt design.
 Målgruppen for dit output er marketingprofessionelle: vær konkret, skarp og brug branchens sprog.
@@ -617,6 +679,7 @@ ${m.soejle ? `Brandsøjle: ${String(m.soejle).slice(0, 40)}.` : ''} ${m.kernebud
 Alle ændringer og før og efter skal handle om denne kontekst. "kontekster": konteksten selv først og derefter højst 2 andre kontekster fra kalenderen, som siden også kan bruges til. "plan": 3-4 faser omkring konteksten (fx forberedelse, kampagnestart, peak, efter), med datoer eller uger.` : '';
   const system = `${BASE_RULES}
 ${modelText(profile)}
+${extraText(profile)}
 ${funnelText(moment)}${focus}
 Du laver et kontekst-tjek af én bestemt side på virksomhedens website: hvordan siden kan blive mere relevant ved at bruge kontekst (tidspunkt, sæson, vejr, geografi og faste begivenheder) uden persondata.
 Målgruppen er marketing- og CX-folk: vær konkret, praktisk og prioriteret. Forslagene skal kunne laves af et marketingteam uden udviklere, eller med en simpel regel i et CMS.
@@ -657,6 +720,7 @@ async function makeLanding({ profile, moment, kernebudskab, sider }) {
   const existing = (Array.isArray(sider) ? sider : []).slice(0, 8).map((x) => `- ${String(x.navn || '').slice(0, 40)}: ${String(x.url || '').slice(0, 160)}`).join('\n');
   const system = `${BASE_RULES}
 ${modelText(profile)}
+${extraText(profile)}
 ${funnelText(moment)}
 Du skitserer en NY kampagnelandingsside til én kontekst: "${String(m.navn || '').slice(0, 80)}" (${String(m.hvornaar || '').slice(0, 80)}${m.kampagnestart ? `, kampagnestart ${String(m.kampagnestart).slice(0, 40)}` : ''}).
 Kundeindsigt: ${String(m.behov || '').slice(0, 300)}
@@ -697,6 +761,7 @@ async function makeBrief({ profile, moment, pakke, platforms }) {
   const kanalNavne = (Array.isArray(platforms) ? platforms : []).filter((id) => PLATFORM_SPECS[id]).map((id) => (PLATFORM_SPECS[id].tekst.match(/\(([^)]+)\)/) || [, id])[1]);
   const system = `${BASE_RULES}
 ${modelText(profile)}
+${extraText(profile)}
 ${funnelText(moment)}
 Du skriver en kampagnebrief til én kontekst, som et marketingteam eller et bureau kan arbejde direkte ud fra. Klassisk briefformat, skarpt og konkret, på dansk.
 ${brand.tekst ? brand.tekst + '\nKerneidéen skal udtrykke brandsøjlen gennem konteksten.' : ''}
@@ -730,7 +795,7 @@ export default async function handler(req, res) {
   let step = 'ukendt';
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    step = ['profile', 'calendar', 'package', 'page', 'landing', 'brief'].includes(body.step) ? body.step : 'ukendt';
+    step = ['profile', 'calendar', 'package', 'page', 'landing', 'brief', 'competitors'].includes(body.step) ? body.step : 'ukendt';
     let result;
     const host = String(req.headers?.host || '').replace(/[^a-z0-9.:-]/gi, '');
     const botUrl = process.env.BOT_INFO_URL || (host ? `https://${host}/bot.html` : 'https://kundeojeblikke-tau.vercel.app/bot.html');
@@ -741,6 +806,7 @@ export default async function handler(req, res) {
       else if (body.step === 'page') result = await makePageCheck(body, botUrl);
       else if (body.step === 'landing') result = await makeLanding(body);
       else if (body.step === 'brief') result = await makeBrief(body);
+      else if (body.step === 'competitors') result = await makeCompetitors(body, botUrl);
       else throw new Error('Ukendt trin.');
     });
     await countApi(step, { ok: true, ms: Date.now() - started, ...usage }).catch(() => {});
