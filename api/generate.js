@@ -3,7 +3,8 @@
 
 import { MOMENTS } from '../lib/moments.js';
 import { upcomingDates } from '../lib/dates.js';
-import { approvedMoments, learning, BRANCHER } from '../lib/db.js';
+import { approvedMoments, learning, BRANCHER, hasDb } from '../lib/db.js';
+import { benchmarks } from '../lib/effect.js';
 
 const MODEL = process.env.MODEL || 'claude-sonnet-5-5';
 const API_URL = 'https://api.anthropic.com/v1/messages';
@@ -325,6 +326,7 @@ function packageSchema(platforms) {
   for (const id of platforms) props[id] = PLATFORM_SPECS[id].schema;
   return S({ soejle: str, kernebudskab: str, brandbaerer: strArr,
     udAfBoksen: { type: 'array', items: S({ titel: str, ide: str, hvorfor: str }) },
+    maaleplan: S({ hypotese: str, kpi: str, succes: str, design: str, varighed: str }),
     kanalfokus: S({ kanaler: strArr, begrundelse: str }), vinkler: { type: 'array', items: S({ navn: str, tekst: str }) }, kundetyper: { type: 'array', items: S(props) } });
 }
 
@@ -385,6 +387,8 @@ async function makeCalendar({ profile }) {
   const dates = upcomingDates(today);
   const extra = await approvedMoments();
   const learned = await learning(profile.branche);
+  const measured = hasDb() ? await benchmarks(BRANCHER.includes(profile.branche) ? profile.branche : 'Andet').catch(() => ({ kontekster: {} })) : { kontekster: {} };
+  const proven = Object.entries(measured.kontekster || {}).sort((a, b) => b[1].snitLoeft - a[1].snitLoeft);
   const library = [...MOMENTS, ...extra].filter((m) => {
     if (profile.kunder === 'private') return m.type !== 'b2b';
     if (profile.kunder === 'virksomheder') return m.type === 'b2b' || ['vejr', 'kontekst'].includes(m.type) || ['sommerferie', 'efteraarsferie', 'j-dag', 'juleindkoeb', 'mellem-jul-nytaar', 'loenningsdag'].includes(m.id);
@@ -394,6 +398,9 @@ async function makeCalendar({ profile }) {
     ? `\nErfaringer fra andre brugere i branchen "${profile.branche}":
 - Vurderet højt (prioritér, hvis de passer): ${learned.godt.join(', ') || 'ingen endnu'}
 - Vurderet lavt (vælg kun, hvis der er en god grund): ${learned.daarligt.join(', ') || 'ingen endnu'}`
+    : '';
+  const effectHints = proven.length
+    ? `\nMålte resultater fra rigtige kampagner i branchen (vægter tungere end vurderinger): ${proven.slice(0, 12).map(([k, v]) => `${v.navn} (${k}): ${v.snitLoeft >= 0 ? '+' : ''}${Math.round(v.snitLoeft * 100)} % i snit, ${v.n} virksomheder`).join('; ')}. Prioritér kontekster med dokumenteret positiv effekt, og nedprioritér dem med negativ effekt.`
     : '';
   const brand = brandText(profile);
   const system = `${BASE_RULES}
@@ -410,7 +417,7 @@ ${brand.tekst ? `${brand.tekst}
 - "soejle": navnet på den brandsøjle, konteksten dyrker (skal være én af: ${brand.soejler.map((x) => x.navn).join(', ')}). Fordel året, så alle søjler dyrkes.
 - "prioritet": markér 4-6 kontekster som "brandmoment" (årets store, samlede indsatser, hvor budget og kreativ kraft samles). Resten er "taktisk" (mindre aktiveringer, der holder den røde tråd).
 - Budskaber og tekstforslag skal udtrykke søjlen gennem konteksten, ikke kun konteksten.
-- "roedTraad": 1-2 sætninger om den røde tråd i året: hvordan brandet går igen på tværs af konteksterne.` : `- "soejle": "" og "prioritet": "brandmoment" for de 4-6 vigtigste, ellers "taktisk". "roedTraad": 1 sætning om årets røde tråd.`}${hints}
+- "roedTraad": 1-2 sætninger om den røde tråd i året: hvordan brandet går igen på tværs af konteksterne.` : `- "soejle": "" og "prioritet": "brandmoment" for de 4-6 vigtigste, ellers "taktisk". "roedTraad": 1 sætning om årets røde tråd.`}${hints}${effectHints}
 Returnér JSON: {"roedTraad": string, "oejeblikke": [{"id": string, "navn": string, "type": "fast"|"saeson"|"vejr"|"kontekst"|"b2b",
 "dato": "YYYY-MM-DD"|null, "hvornaar": string (kort, fx "Søndag 31. oktober" eller "Når temperaturen falder under 0°"),
 "start": string (kort, fx "Fra 17. oktober" eller "Samme dag som triggeren"), "geografi": string (kort),
@@ -458,9 +465,10 @@ Brandet styrer, konteksten er anledningen. Kerneidéen skal udtrykke brandsøjle
 - "brandbaerer": 3 korte punkter om, hvad der skal være genkendeligt på tværs af alle kanaler (fx et gennemgående udsagn, et visuelt greb, en tone), så brandingen opbygges over tid.
 - "kanalfokus": hvis budgettet er begrænset, hvilke 2 af de valgte kanaler skal prioriteres til netop denne kontekst ("kanaler": kanalnavne), og "begrundelse" i 1 sætning. Hellere få kanaler med tryk end mange med lidt.
 - "udAfBoksen": præcis 2 skæve, uventede idéer til konteksten, som en marketingafdeling sandsynligvis ikke selv ville komme på. Brug fx humor, en modsat pointe, en dansk kulturel reference, et lån fra en helt anden branche, et samarbejde eller et format, branchen ikke plejer at bruge. De skal være modige, men realistiske for en virksomhed af denne størrelse, og stadig dyrke brandet. "titel": 2-5 ord. "ide": 2-3 sætninger om, hvad man konkret gør. "hvorfor": 1 sætning om, hvorfor det virker.
+- "maaleplan": sådan måles det, om kontekstvinklen skaber værdi. Kontekster er sæsonbetonede, så en før/efter-måling snyder: sammenlign altid med en kontrol i samme periode. "hypotese": 1 sætning (fx "Kontekstannoncen giver højere klikrate end vores standardannonce"). "kpi": den primære KPI. "succes": hvad der tæller som succes, uden opdigtede måltal (fx "Signifikant højere klikrate end kontrollen"). "design": konkret testdesign i 1-2 sætninger (fx A/B-test i Meta med kontekstannonce mod den nuværende standardannonce, samme budget og målgruppe; for nyhedsbreve en split-test af emnelinjen; for websitet to versioner af hero). "varighed": anbefalet testperiode ud fra konteksten.
 Lav KUN input til disse kanaler:
 ${chosen.map((id) => '- ' + PLATFORM_SPECS[id].tekst).join('\n')}
-Returnér JSON: {"soejle": string, "kernebudskab": string (kerneidéen, højst 60 tegn), "brandbaerer": string[], "udAfBoksen": [{"titel": string, "ide": string, "hvorfor": string}], "kanalfokus": {"kanaler": string[], "begrundelse": string}, "vinkler": [{"navn": string, "tekst": string}] (3 stk),
+Returnér JSON: {"soejle": string, "kernebudskab": string (kerneidéen, højst 60 tegn), "brandbaerer": string[], "udAfBoksen": [{"titel": string, "ide": string, "hvorfor": string}], "kanalfokus": {"kanaler": string[], "begrundelse": string}, "maaleplan": {"hypotese": string, "kpi": string, "succes": string, "design": string, "varighed": string}, "vinkler": [{"navn": string, "tekst": string}] (3 stk),
 "kundetyper": [{"kundetype": string, ${chosen.map((id) => '"' + id + '": {...}').join(', ')}}]}
 Én post i "kundetyper" for hvert segment i profilen.${examples}`;
   const user = `Virksomhedens profil: ${JSON.stringify(profile)}\nKontekst: ${JSON.stringify(moment)}`;
@@ -540,6 +548,43 @@ Returnér JSON: {"sidetype": string, "opsummering": string, "kontekster": [{"nav
   return result;
 }
 
+// ---------- Kampagnebrief ----------
+
+const BRIEF_SCHEMA = S({
+  titel: str, baggrund: str, forretningsmaal: str, kommunikationsmaal: str,
+  maalgruppe: { type: 'array', items: S({ segment: str, indsigt: str }) },
+  kerneide: str, reasonsToBelieve: strArr, tone: str, mandatories: strArr,
+  kanaler: { type: 'array', items: S({ kanal: str, rolle: str }) },
+  tidsplan: { type: 'array', items: S({ fase: str, periode: str, aktivitet: str }) },
+  kpier: { type: 'array', items: S({ kpi: str, hvorfor: str }) },
+  leverancer: strArr, aabneSpoergsmaal: strArr
+});
+
+async function makeBrief({ profile, moment, pakke, platforms }) {
+  if (!profile || !moment) throw new Error('Vælg en kontekst først.');
+  const brand = brandText(profile);
+  const kanalNavne = (Array.isArray(platforms) ? platforms : []).filter((id) => PLATFORM_SPECS[id]).map((id) => (PLATFORM_SPECS[id].tekst.match(/\(([^)]+)\)/) || [, id])[1]);
+  const system = `${BASE_RULES}
+Du skriver en kampagnebrief til én kontekst, som et marketingteam eller et bureau kan arbejde direkte ud fra. Klassisk briefformat, skarpt og konkret, på dansk.
+${brand.tekst ? brand.tekst + '\nKerneidéen skal udtrykke brandsøjlen gennem konteksten.' : ''}
+Bruger der en eksisterende kerneidé fra det kreative input, så byg videre på den.
+Brug kun løfter og argumenter, der står i profilen ("argumenter"), som reasons to believe. Opfind ingen tal, budgetter eller resultater: Skriv KPI'er som hvad der måles, ikke som måltal.
+- "titel": kampagnens arbejdstitel, højst 60 tegn.
+- "baggrund": 2-3 sætninger om konteksten, og hvorfor den er relevant for virksomheden nu.
+- "forretningsmaal" og "kommunikationsmaal": 1 sætning hver.
+- "maalgruppe": ét punkt pr. segment i profilen med den vigtigste indsigt i konteksten.
+- "kerneide": den single-minded proposition, højst 90 tegn.
+- "reasonsToBelieve": 2-4 punkter. "mandatories": 2-4 ting, der skal med (fx brandudtryk, afsender, call to action).
+- "tone": 1-2 sætninger.
+- "kanaler": ${kanalNavne.length ? `brug disse kanaler: ${kanalNavne.join(', ')}` : '3-4 relevante kanaler'}, hver med sin rolle i kampagnen (fx skabe opmærksomhed, konvertere, fastholde).
+- "tidsplan": 3-4 faser (fx Forberedelse, Opvarmning, Peak, Opfølgning) med periode ud fra kampagnestart og kontekstens dato.
+- "kpier": 3-4 KPI'er med hvorfor.
+- "leverancer": konkrete leverancer (fx 3 Meta-annoncer i 1:1 og 9:16, 1 nyhedsbrev).
+- "aabneSpoergsmaal": 2-3 ting, teamet skal afklare (fx budget, lager, godkendelser).`;
+  const user = `Virksomhedens profil: ${JSON.stringify(profile)}\nKontekst: ${JSON.stringify(moment)}${pakke ? `\nEksisterende kreativt input: ${JSON.stringify(pakke)}` : ''}`;
+  return askAI(system, user, 4000, BRIEF_SCHEMA);
+}
+
 // ---------- Handler ----------
 
 export default async function handler(req, res) {
@@ -556,6 +601,7 @@ export default async function handler(req, res) {
     else if (body.step === 'calendar') result = await makeCalendar(body);
     else if (body.step === 'package') result = await makePackage(body);
     else if (body.step === 'page') result = await makePageCheck(body, botUrl);
+    else if (body.step === 'brief') result = await makeBrief(body);
     else throw new Error('Ukendt trin.');
     res.status(200).json(result);
   } catch (err) {

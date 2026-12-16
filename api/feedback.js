@@ -7,6 +7,7 @@ const clean = (v, max) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, m
 const branchOf = (b) => (BRANCHER.includes(b) ? b : 'Andet');
 const TYPES = ['fast', 'saeson', 'vejr', 'kontekst', 'b2b'];
 const GEO = ['national', 'regional', 'lokal'];
+const EVENTS = ['profil', 'kalender', 'pakke', 'sidetjek', 'brief', 'delt', 'delt-aabnet', 'ics', 'workshop', 'vejr-udloest', 'effekt'];
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Kun POST.' });
@@ -40,6 +41,18 @@ export default async function handler(req, res) {
           ['LTRIM', `eksempler:${branche}`, '0', '19']
         ]);
       }
+      return res.status(200).json({ ok: true, stored: true });
+    }
+
+    // Anonym brugsmåling: kun en tæller pr. måned. Ingen cookies, IP eller id.
+    if (b.type === 'event') {
+      const name = EVENTS.includes(b.name) ? b.name : null;
+      if (!name) throw new Error('Ukendt hændelse.');
+      const month = new Date().toISOString().slice(0, 7);
+      await pipeline([
+        ['HINCRBY', `statistik:${month}`, name, '1'],
+        ['EXPIRE', `statistik:${month}`, String(60 * 60 * 24 * 400)]
+      ]);
       return res.status(200).json({ ok: true, stored: true });
     }
 
