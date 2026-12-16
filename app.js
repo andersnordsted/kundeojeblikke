@@ -1745,7 +1745,7 @@ async function makeBrief(m) {
   state.briefs = state.briefs || {};
   if (state.briefs[m.id]) { state.briefId = m.id; return setView('brief'); }
   try {
-    state.briefs[m.id] = await api('brief', { profile: state.profile, moment: { ...m, kampagnestart: campaignStart(m) ? fmtDate(campaignStart(m)) : '' }, pakke: pkg ? { kernebudskab: pkg.kernebudskab, vinkler: pkg.vinkler, brandbaerer: pkg.brandbaerer, kanalfokus: pkg.kanalfokus } : null, platforms: state.platforms }, 'Skriver kampagnebrief');
+    state.briefs[m.id] = await api('brief', { profile: state.profile, moment: { ...m, kampagnestart: campaignStart(m) ? fmtDate(campaignStart(m)) : '', funnel: state.campaignResults?.[m.id]?.funnel || '' }, pakke: pkg ? { kernebudskab: pkg.kernebudskab, vinkler: pkg.vinkler, brandbaerer: pkg.brandbaerer, kanalfokus: pkg.kanalfokus } : null, platforms: state.platforms }, 'Skriver kampagnebrief');
     state.briefId = m.id;
     track('brief');
     setView('brief');
@@ -1817,7 +1817,7 @@ function suggestedPage() {
 function startCampaign(m) {
   if (!m) return;
   const prev = state.campaign && state.campaign.id === m.id ? state.campaign : null;
-  state.campaign = prev || { id: m.id, channels: [...state.platforms, ...(state.profile?.url ? ['website'] : [])], webUrls: suggestedPage() ? [suggestedPage()] : [], landing: false, addUrl: '', phase: 'setup', tab: '', seg: 0 };
+  state.campaign = prev || { id: m.id, channels: [...state.platforms, ...(state.profile?.url ? ['website'] : [])], webUrls: suggestedPage() ? [suggestedPage()] : [], landing: false, funnel: suggestFunnel(m), addUrl: '', phase: 'setup', tab: '', seg: 0 };
   if (!prev && state.campaignResults?.[m.id]) state.campaign.phase = 'result';
   setView('campaign');
 }
@@ -1826,6 +1826,25 @@ function campaignMoment() { return arr(state.calendar?.oejeblikke).find((x) => x
 function campaignResult() { return state.campaignResults?.[state.campaign?.id]; }
 
 const MAX_PAGES = 3;
+const FUNNEL = [
+  { id: 'kendskab', navn: 'Kendskab', sub: 'Bliv set og husket af nye kunder', ic: 'users', kanaler: ['meta', 'stories', 'display', 'snapchat'] },
+  { id: 'overvejelse', navn: 'Overvejelse', sub: 'Få dem til at vælge jer', ic: 'search', kanaler: ['meta', 'google', 'nyhedsbrev', 'website'] },
+  { id: 'konvertering', navn: 'Konvertering', sub: 'Få kunden til at handle nu', ic: 'target', kanaler: ['google', 'meta', 'nyhedsbrev', 'website'] },
+  { id: 'loyalitet', navn: 'Loyalitet', sub: 'Få kunderne til at komme igen', ic: 'heart', kanaler: ['nyhedsbrev', 'meta', 'stories', 'website'] }
+];
+function suggestFunnel(m) {
+  if (isBrandMoment(m)) return 'kendskab';
+  if (m.type === 'vejr' || state.profile?.koebsrejse === 'spontan') return 'konvertering';
+  return 'overvejelse';
+}
+function funnelPicker(c, m) {
+  const rec = suggestFunnel(m);
+  return el('div', { class: 'funnel', role: 'radiogroup', 'aria-label': 'Kampagnens mål' }, ...FUNNEL.map((f, i) =>
+    el('button', { type: 'button', role: 'radio', 'aria-checked': String(c.funnel === f.id), class: `funnel-opt${c.funnel === f.id ? ' on' : ''}`, onclick: () => { c.funnel = f.id; render(); } },
+      el('span', { class: 'funnel-bar', style: `--w:${100 - i * 14}%` }),
+      el('span', { class: 'funnel-top' }, icon(f.ic, 18), el('b', {}, f.navn), f.id === rec ? el('span', { class: 'rec' }, 'Anbefalet') : null),
+      el('small', {}, f.sub))));
+}
 function pageName(url) {
   const hit = arr(state.profile?.sider).find((x) => x.url === url);
   if (hit) return txt(hit.navn);
@@ -1862,7 +1881,7 @@ async function runCampaign() {
   c.error = '';
   const kontekster = arr(state.calendar?.oejeblikke).map((x) => ({ navn: x.navn, hvornaar: x.hvornaar, dato: x.dato, soejle: x.soejle, prioritet: x.prioritet }));
   const start = campaignStart(m);
-  const moment = { ...m, kampagnestart: start ? fmtDate(start) : '' };
+  const moment = { ...m, kampagnestart: start ? fmtDate(start) : '', funnel: c.funnel };
   const steps = [];
   if (social.length) steps.push(['package', { platforms: social }]);
   if (urls.length) steps.push(['page', {}]);
@@ -1871,7 +1890,7 @@ async function runCampaign() {
   const n = social.length + urls.length + (landing ? 1 : 0);
   try {
     const result = await withProgress(steps, `Laver kampagne til ${n} kanal${n > 1 ? 'er og sider' : ''}`, async (done) => {
-      const pkgJob = social.length ? postGenerate('package', { profile: state.profile, moment: m, platforms: social }).then((d) => { done('package'); return d; }) : Promise.resolve(null);
+      const pkgJob = social.length ? postGenerate('package', { profile: state.profile, moment: { ...m, funnel: c.funnel }, platforms: social }).then((d) => { done('package'); return d; }) : Promise.resolve(null);
       const pageJobs = urls.map((url) => postGenerate('page', { profile: state.profile, url, moment, kontekster }).then((d) => ({ url, data: d }), (err) => ({ url, error: err.message })));
       const landingJob = landing ? pkgJob.then((pkg) => postGenerate('landing', { profile: state.profile, moment, kernebudskab: pkg?.kernebudskab || m.tekstforslag, sider: state.profile?.sider }))
         .then((d) => ({ data: d }), (err) => ({ error: err.message })) : Promise.resolve(null);
@@ -1880,7 +1899,7 @@ async function runCampaign() {
       return { pkg, pages, landing: land?.data || null, landingError: land?.error || '' };
     }, chained ? EXPECTED.landing : 0);
     state.campaignResults = state.campaignResults || {};
-    state.campaignResults[m.id] = { ...result, channels: [...c.channels] };
+    state.campaignResults[m.id] = { ...result, channels: [...c.channels], funnel: c.funnel };
     if (result.pkg) { state.packageKey = `${m.id}|${social.join(',')}`; state.packages[state.packageKey] = result.pkg; }
     for (const pg of result.pages) if (pg.data) state.pageHistory = [pg.data, ...arr(state.pageHistory).filter((x) => x.url !== pg.data.url)].slice(0, 5);
     c.phase = 'result';
@@ -1916,7 +1935,7 @@ function channelTiles(c) {
       const on = c.channels.includes(ch.id);
       return el('button', { type: 'button', class: `ch-tile${on ? ' on' : ''}${ch.id === 'website' ? ' web' : ''}`, 'aria-pressed': String(on), onclick: () => toggle(ch.id) },
         el('span', { class: 'ch-tile-ic' }, icon(ch.ic, 22)),
-        el('span', { class: 'ch-tile-txt' }, el('b', {}, ch.navn), el('small', {}, ch.note)),
+        el('span', { class: 'ch-tile-txt' }, el('b', {}, ch.navn), el('small', {}, ch.note), (FUNNEL.find((f) => f.id === c.funnel)?.kanaler || []).includes(ch.id) ? el('span', { class: 'fit', title: 'Passer godt til kampagnens mål' }, icon('check', 12), 'Passer til målet') : null),
         el('span', { class: 'ch-tile-check', 'aria-hidden': 'true' }, on ? icon('check', 16) : null));
     })),
     c.channels.includes('website') ? el('div', { class: 'web-pick' },
@@ -2043,7 +2062,11 @@ function renderCampaign() {
       contextStrip(m),
       el('div', { class: 'camp-setup' },
         el('section', { class: 'card camp-main' },
-          el('div', { class: 'step-eyebrow' }, 'Vælg kanaler'),
+          el('div', { class: 'step-eyebrow' }, '1 · Mål'),
+          el('h2', { style: 'margin:2px 0 4px' }, 'Hvad skal kampagnen?'),
+          el('p', { class: 'muted', style: 'margin:0 0 14px' }, 'Vælg, hvor i kunderejsen kampagnen skal virke. Det styrer budskab, call to action, kanaler og måling.'),
+          funnelPicker(c, m),
+          el('div', { class: 'step-eyebrow', style: 'margin-top:28px' }, '2 · Kanaler'),
           el('h2', { style: 'margin:2px 0 4px' }, 'Hvor skal kampagnen ud?'),
           el('p', { class: 'muted', style: 'margin:0 0 16px' }, 'Alle kanaler får den samme kerneidé, tilpasset formatet. Vælg Website for at optimere sider på jeres site eller få en ny kampagnelandingsside.'),
           channelTiles(c),
@@ -2087,7 +2110,7 @@ function renderCampaign() {
         el('button', { class: 'btn ghost small', onclick: copyAll }, 'Kopiér alt'))),
     pkg ? el('section', { class: 'dark camp-hero' },
       el('div', { class: 'camp-hero-main' },
-        el('div', { class: 'eyebrow' }, 'Kerneidé'),
+        el('div', { class: 'eyebrow' }, 'Kerneidé', r.funnel ? el('span', { class: 'funnel-chip' }, icon((FUNNEL.find((f) => f.id === r.funnel) || {}).ic || 'target', 13), 'Mål: ', (FUNNEL.find((f) => f.id === r.funnel) || {}).navn) : null),
         el('div', { class: 'display camp-idea' }, txt(pkg.kernebudskab)),
         arr(pkg.vinkler).length ? el('div', { class: 'camp-angles' }, ...arr(pkg.vinkler).map((v) => el('span', { title: txt(v.tekst) }, txt(v.navn)))) : null),
       arr(pkg.udAfBoksen).length ? el('div', { class: 'camp-wild' },

@@ -720,3 +720,18 @@ ol.chg{padding:0;margin:0}
 .pill.found{display:inline-flex;align-items:center;gap:4px}
 .vote-why{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.35}
 .detail-head h2{overflow-wrap:anywhere}
+/* tragt */
+.funnel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.funnel-opt{position:relative;display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 14px 12px;border:1.5px solid var(--line);border-radius:14px;background:#fff;font:inherit;cursor:pointer;overflow:hidden}
+.funnel-opt:hover{border-color:#9db9e8}
+.funnel-opt.on{border-color:var(--blue);background:#f0f6ff}
+.funnel-bar{position:absolute;left:0;top:0;height:4px;width:var(--w);background:#d5e2f7;border-radius:0 4px 4px 0}
+.funnel-opt.on .funnel-bar{background:var(--blue)}
+.funnel-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.funnel-top .ic{display:inline-flex;color:var(--blue)}
+.funnel-opt small{color:var(--muted);font-size:12.5px;line-height:1.35}
+.rec{font-size:11px;font-weight:700;background:#fff4d6;color:#8a5a00;border-radius:999px;padding:2px 8px}
+.fit{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;color:#1f7a45;margin-top:2px}
+.fit .ic{display:inline-flex}
+.funnel-chip{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-size:11px;letter-spacing:.04em;background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:3px 10px;text-transform:none}
+@media (max-width:980px){.funnel{grid-template-columns:1fr 1fr}}
