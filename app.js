@@ -1,4 +1,50 @@
 // Kontekst365: frontend. Ingen frameworks, ingen afhængigheder.
+import { DICT, PATTERNS } from '/i18n.js';
+
+// ---------- Sprog (dansk er grundsproget) ----------
+const LANG = (() => {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'en' || q === 'da') { try { localStorage.setItem('k365-lang', q); } catch {} return q; }
+  try { return localStorage.getItem('k365-lang') === 'en' ? 'en' : 'da'; } catch { return 'da'; }
+})();
+const EN = LANG === 'en';
+function tr(s) {
+  if (!EN || typeof s !== 'string' || !s) return s;
+  if (Object.prototype.hasOwnProperty.call(DICT, s)) return DICT[s];
+  for (const [re, out] of PATTERNS) if (re.test(s)) return s.replace(re, out);
+  return s;
+}
+const alert = (m) => window.alert(tr(m));
+const confirm = (m) => window.confirm(tr(m));
+function setLang(l) {
+  try { localStorage.setItem('k365-lang', l); } catch {}
+  const u = new URL(location.href); u.searchParams.delete('lang');
+  if (state.view === 'start' || !state.profile) { location.href = u.toString(); return; }
+  if (window.confirm(l === 'en' ? 'Skift til engelsk? Det, du har lavet, skal laves igen på engelsk.' : 'Switch to Danish? What you have created will need to be generated again in Danish.')) location.href = u.toString();
+}
+function langSwitch() {
+  const head = document.querySelector('header.top');
+  if (!head || head.querySelector('.lang')) return;
+  const box = document.createElement('div');
+  box.className = 'lang';
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', EN ? 'Language' : 'Sprog');
+  for (const l of ['da', 'en']) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = l.toUpperCase(); b.lang = l;
+    b.setAttribute('aria-pressed', String(LANG === l));
+    if (LANG !== l) b.addEventListener('click', () => setLang(l));
+    box.append(b);
+  }
+  head.append(box);
+  document.documentElement.lang = LANG;
+  if (EN) {
+    document.title = 'Kontekst365: relevant marketing, 365 days a year';
+    document.querySelectorAll('footer.foot span, footer.foot a').forEach((n) => { for (const c of n.childNodes) if (c.nodeType === 3 && c.textContent.trim()) c.textContent = tr(c.textContent); });
+    const lt = document.getElementById('loading-text'); if (lt) lt.textContent = 'Working…';
+    document.getElementById('steps')?.setAttribute('aria-label', 'Steps');
+  }
+}
 
 const PLATFORMS = [
   { id: 'meta', navn: 'Meta feed', note: 'Facebook og Instagram', ic: 'feed' },
@@ -21,11 +67,11 @@ function el(tag, attrs = {}, ...kids) {
     if (v === null || v === undefined || v === false) continue;
     if (k === 'class') n.className = v;
     else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
-    else n.setAttribute(k, v === true ? '' : v);
+    else n.setAttribute(k, v === true ? '' : (EN && (k === 'placeholder' || k === 'aria-label' || k === 'title') ? tr(String(v)) : v));
   }
   for (const kid of kids.flat()) {
     if (kid === null || kid === undefined || kid === false) continue;
-    n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    n.append(kid instanceof Node ? kid : document.createTextNode(EN && typeof kid === 'string' ? tr(kid) : String(kid)));
   }
   return n;
 }
@@ -87,7 +133,7 @@ function progressUi() {
 }
 
 async function postGenerate(step, payload) {
-  const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ step, ...payload }) });
+  const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ step, ...payload, lang: LANG }) });
   const data = await res.json().catch(() => ({ error: 'Serveren svarede ikke som ventet.' }));
   if (!res.ok || data.error) { const e = new Error(data.error || 'Noget gik galt.'); e.code = data.code; e.step = step; throw e; }
   return data;
@@ -96,7 +142,7 @@ async function postGenerate(step, payload) {
 // Viser progress bar mens én eller flere forespørgsler kører samtidig.
 async function withProgress(steps, message, task, extra = 0) {
   const loading = document.getElementById('loading');
-  document.getElementById('loading-text').textContent = message;
+  document.getElementById('loading-text').textContent = tr(message);
   const ui = progressUi();
   const total = Math.max(...steps.map(([st, pl]) => expectedSeconds(st, pl))) + (steps.length > 1 ? 4 : 0) + extra;
   const phases = steps.flatMap(([st]) => PHASES[st] || []);
@@ -108,10 +154,10 @@ async function withProgress(steps, message, task, extra = 0) {
     const pct = Math.round(p * 100);
     if (ui.fill) ui.fill.style.width = pct + '%';
     if (ui.bar) ui.bar.setAttribute('aria-valuenow', String(pct));
-    if (ui.phase && phases.length) ui.phase.textContent = phases[Math.min(phases.length - 1, Math.floor((Math.min(t, total) / total) * phases.length))];
+    if (ui.phase && phases.length) ui.phase.textContent = tr(phases[Math.min(phases.length - 1, Math.floor((Math.min(t, total) / total) * phases.length))]);
     if (ui.left) {
       const leftSec = Math.ceil(total - t);
-      ui.left.textContent = done ? 'Færdig' : leftSec > 60 ? `ca. ${Math.ceil(leftSec / 60)} min. tilbage` : leftSec > 3 ? `ca. ${leftSec} sek. tilbage` : 'Næsten færdig…';
+      ui.left.textContent = done ? tr('Færdig') : leftSec > 60 ? (EN ? `about ${Math.ceil(leftSec / 60)} min. left` : `ca. ${Math.ceil(leftSec / 60)} min. tilbage`) : leftSec > 3 ? (EN ? `about ${leftSec} sec. left` : `ca. ${leftSec} sek. tilbage`) : tr('Næsten færdig…');
     }
   };
   tick(false);
@@ -148,7 +194,7 @@ function updateSteps() {
   const steps = document.getElementById('steps');
   steps.hidden = state.view === 'start';
   if (steps.children.length !== STEP_LABELS.length) {
-    steps.replaceChildren(...STEP_LABELS.map(([id, label], i) => el('li', { 'data-step': id }, `${i + 1} ${label}`)));
+    steps.replaceChildren(...STEP_LABELS.map(([id, label], i) => el('li', { 'data-step': id }, `${i + 1} ${tr(label)}`)));
   }
   const map = { page: 'calendar', workshop: 'calendar', brief: 'measure', package: 'campaign' };
   const cur = STEP_LABELS.findIndex(([id]) => id === (map[state.view] || state.view));
@@ -256,7 +302,7 @@ function yearWheel() {
     const [x0, y0] = pt(rO, a0), [x1, y1] = pt(rO, a1), [x2, y2] = pt(rI, a1), [x3, y3] = pt(rI, a0);
     segs += `<path d="M${x0} ${y0}A${rO} ${rO} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${rI} ${rI} 0 0 0 ${x3} ${y3}Z" fill="${col[SEASON(i)[0]]}"/>`;
     const [lx, ly] = pt((rO + rI) / 2, (a0 + a1) / 2);
-    labels += `<text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#3B414C">${MONTHS[i].toUpperCase()}</text>`;
+    labels += `<text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#3B414C">${tr(MONTHS[i]).toUpperCase()}</text>`;
   }
   const items = [[0.5, 'coin', 'Lønningsdag', '#5B21B6'], [3.3, 'egg', 'Påske', '#5B21B6'], [6.2, 'thermo', 'Varmebølge', '#A84A08'], [7.4, 'book', 'Skolestart', '#165C39'], [9.9, 'snow', 'Første frost', '#A84A08'], [10.8, 'tag', 'Black Friday', '#5B21B6']];
   const bubbles = items.map(([m, ic, label, c]) => {
@@ -266,10 +312,10 @@ function yearWheel() {
   }).join('');
   const wrap = document.createElement('div');
   wrap.className = 'wheel';
-  const legend = `<div class="wheel-legend">${items.map(([, ic, label, c]) => `<span style="color:${c}">${iconSvg(ic, 14)}<b>${label}</b></span>`).join('')}</div>`;
-  wrap.innerHTML = `<svg viewBox="0 0 400 400" role="img" aria-label="Årshjul med kontekster som lønningsdag, påske, varmebølge, skolestart, første frost og Black Friday">${segs}${labels}${bubbles}
-    <text x="200" y="192" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="22" font-weight="700" fill="#15181D">Dit år</text>
-    <text x="200" y="216" text-anchor="middle" font-size="12" fill="#4B5260">i kontekster</text></svg>${legend}`;
+  const legend = `<div class="wheel-legend">${items.map(([, ic, label, c]) => `<span style="color:${c}">${iconSvg(ic, 14)}<b>${tr(label)}</b></span>`).join('')}</div>`;
+  wrap.innerHTML = `<svg viewBox="0 0 400 400" role="img" aria-label="${EN ? 'Year wheel with contexts such as payday, Easter, heatwave, back to school, first frost and Black Friday' : 'Årshjul med kontekster som lønningsdag, påske, varmebølge, skolestart, første frost og Black Friday'}">${segs}${labels}${bubbles}
+    <text x="200" y="192" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="22" font-weight="700" fill="#15181D">${tr('Dit år')}</text>
+    <text x="200" y="216" text-anchor="middle" font-size="12" fill="#4B5260">${tr('i kontekster')}</text></svg>${legend}`;
   return wrap;
 }
 
@@ -767,7 +813,7 @@ function contentGaps(items) {
   return el('section', { class: 'card gaps' },
     el('div', { class: 'gaps-head' },
       el('div', {}, el('h3', {}, icon('bulb', 18), 'Indholdshuller'),
-        el('p', { class: 'muted' }, `${missing.length} af ${relevant.length} kontekster mangler indhold på jeres site${missingBig.length ? `, heriblandt ${missingBig.length} brandmoment${missingBig.length > 1 ? 'er' : ''}` : ''}. Det er oplagte emner til guides, artikler eller landingssider.`)),
+        el('p', { class: 'muted' }, EN ? `${missing.length} of ${relevant.length} contexts lack content on your site${missingBig.length ? `, including ${missingBig.length} brand moment${missingBig.length > 1 ? 's' : ''}` : ''}. They are obvious topics for guides, articles or landing pages.` : `${missing.length} af ${relevant.length} kontekster mangler indhold på jeres site${missingBig.length ? `, heriblandt ${missingBig.length} brandmoment${missingBig.length > 1 ? 'er' : ''}` : ''}. Det er oplagte emner til guides, artikler eller landingssider.`)),
       el('div', { class: 'gaps-side' }, el('div', { class: 'gaps-meter', 'aria-hidden': 'true' }, el('span', { style: `width:${relevant.length ? Math.round((covered.length / relevant.length) * 100) : 0}%` })), el('small', {}, `${covered.length} af ${relevant.length} dækket`))),
     el('div', { class: 'gaps-cols' },
       el('div', {}, el('div', { class: 'label' }, 'Mangler indhold'), el('div', { class: 'gap-list' }, ...(missing.length ? missing.map(chip) : [el('span', { class: 'muted' }, 'Ingen. Flot dækket.')]))),
@@ -827,15 +873,19 @@ function parseDate(iso) {
 
 function dayDiff(a, b) { return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000); }
 
-function fmtDate(d) { return `${d.getDate()}. ${MONTHS_DA[d.getMonth()]}`; }
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function fmtDate(d) { return EN ? `${d.getDate()} ${MONTHS_EN[d.getMonth()]}` : `${d.getDate()}. ${MONTHS_DA[d.getMonth()]}`; }
 
 // Kampagnestart: læs datoen fra AI'ens tekst ("Fra 8. marts"), ellers træk lead time fra kontekstens dato.
 function campaignStart(m) {
   const event = parseDate(m.dato);
   if (!event) return null;
-  const hit = txt(m.start).toLowerCase().match(/(\d{1,2})\.\s*(januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/);
-  if (hit) {
-    const mo = MONTHS_DA.indexOf(hit[2]);
+  const low = txt(m.start).toLowerCase();
+  const da = low.match(/(\d{1,2})\.\s*(januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/);
+  const en = low.match(/(\d{1,2})(?:st|nd|rd|th)?\s+(january|february|march|april|may|june|july|august|september|october|november|december)/) || (() => { const x = low.match(/(january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})/); return x ? [x[0], x[2], x[1]] : null; })();
+  const hit = da ? [da[0], da[1], MONTHS_DA.indexOf(da[2])] : en ? [en[0], en[1], MONTHS_EN.map((x) => x.toLowerCase()).indexOf(en[2])] : null;
+  if (hit && hit[2] >= 0) {
+    const mo = hit[2];
     let d = new Date(event.getFullYear(), mo, Number(hit[1]));
     if (d > event) d = new Date(event.getFullYear() - 1, mo, Number(hit[1]));
     if (dayDiff(event, d) <= 365) return d;
@@ -864,7 +914,7 @@ function radar() {
   return el('section', { class: 'radar' },
     ...alerts.map((a) => el('button', { type: 'button', class: 'radar-item wx', onclick: () => open(a.m.id) },
       el('span', { class: 'radar-when wx' }, icon(contextIcon(a.m), 16), a.label),
-      el('span', { class: 'radar-txt' }, el('b', {}, txt(a.m.navn)), el('span', {}, `${a.detail} Gør kreativerne klar nu.`)))),
+      el('span', { class: 'radar-txt' }, el('b', {}, txt(a.m.navn)), el('span', {}, `${a.detail}${tr(' Gør kreativerne klar nu.')}`)))),
     ...list.map((x) => {
       const late = x.inDays < 0;
       const now = x.inDays === 0;
@@ -880,31 +930,31 @@ function radar() {
 
 // ---------- Live vejr ----------
 
-const DAYS_DA = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
+const DAYS_DA = EN ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
 const WX_RULES = [
-  { re: /sne|snevejr|hvid/i, test: (d) => d.sne >= 0.5, label: 'Sne', detail: (d, st) => `Prognose: sne i ${st} ${dayName(d.dato)}.` },
-  { re: /frost|nattefrost|glat|isvejr|minus/i, test: (d) => d.min < 0, label: 'Frost', detail: (d, st) => `Prognose: ned til ${deg(d.min)}° i ${st} ${dayName(d.dato)}.` },
-  { re: /storm|blæs|vind/i, test: (d) => d.vindstoed >= 20, label: 'Blæst', detail: (d, st) => `Prognose: vindstød op til ${Math.round(d.vindstoed)} m/s i ${st} ${dayName(d.dato)}.` },
-  { re: /hedebølge|hede|varmebølge|tropenat/i, test: (d) => d.max >= 25, label: 'Varme', detail: (d, st) => `Prognose: op til ${deg(d.max)}° i ${st} ${dayName(d.dato)}.` },
-  { re: /første (varme|lune|sol)|forårsdag|sommerdag|solskin|grill|varm/i, test: (d) => d.max >= 15, label: 'Lunt', detail: (d, st) => `Prognose: op til ${deg(d.max)}° i ${st} ${dayName(d.dato)}.` },
-  { re: /regn|byge|skybrud|våd|gråvejr/i, test: (d) => d.regn >= 5, label: 'Regn', detail: (d, st) => `Prognose: ${Math.round(d.regn)} mm regn i ${st} ${dayName(d.dato)}.` },
-  { re: /kulde|koldt|vinterkulde/i, test: (d) => d.max <= 3, label: 'Kulde', detail: (d, st) => `Prognose: højst ${deg(d.max)}° i ${st} ${dayName(d.dato)}.` }
+  { re: /sne|snevejr|hvid|snow/i, test: (d) => d.sne >= 0.5, label: 'Sne', detail: (d, st) => (EN ? `Forecast: snow in ${st} ${dayName(d.dato)}.` : `Prognose: sne i ${st} ${dayName(d.dato)}.`) },
+  { re: /frost|nattefrost|glat|isvejr|minus|freez|icy/i, test: (d) => d.min < 0, label: 'Frost', detail: (d, st) => (EN ? `Forecast: down to ${deg(d.min)}° in ${st} ${dayName(d.dato)}.` : `Prognose: ned til ${deg(d.min)}° i ${st} ${dayName(d.dato)}.`) },
+  { re: /storm|blæs|vind|wind|gale/i, test: (d) => d.vindstoed >= 20, label: 'Blæst', detail: (d, st) => (EN ? `Forecast: gusts up to ${Math.round(d.vindstoed)} m/s in ${st} ${dayName(d.dato)}.` : `Prognose: vindstød op til ${Math.round(d.vindstoed)} m/s i ${st} ${dayName(d.dato)}.`) },
+  { re: /hedebølge|hede|varmebølge|tropenat|heatwave|heat wave|hot/i, test: (d) => d.max >= 25, label: 'Varme', detail: (d, st) => (EN ? `Forecast: up to ${deg(d.max)}° in ${st} ${dayName(d.dato)}.` : `Prognose: op til ${deg(d.max)}° i ${st} ${dayName(d.dato)}.`) },
+  { re: /første (varme|lune|sol)|forårsdag|sommerdag|solskin|grill|varm|first (warm|sunny|spring)|sunny|sunshine|barbecue|bbq|warm/i, test: (d) => d.max >= 15, label: 'Lunt', detail: (d, st) => (EN ? `Forecast: up to ${deg(d.max)}° in ${st} ${dayName(d.dato)}.` : `Prognose: op til ${deg(d.max)}° i ${st} ${dayName(d.dato)}.`) },
+  { re: /regn|byge|skybrud|våd|gråvejr|rain|shower|downpour|wet/i, test: (d) => d.regn >= 5, label: 'Regn', detail: (d, st) => (EN ? `Forecast: ${Math.round(d.regn)} mm of rain in ${st} ${dayName(d.dato)}.` : `Prognose: ${Math.round(d.regn)} mm regn i ${st} ${dayName(d.dato)}.`) },
+  { re: /kulde|koldt|vinterkulde|cold|chill/i, test: (d) => d.max <= 3, label: 'Kulde', detail: (d, st) => (EN ? `Forecast: at most ${deg(d.max)}° in ${st} ${dayName(d.dato)}.` : `Prognose: højst ${deg(d.max)}° i ${st} ${dayName(d.dato)}.`) }
 ];
 
-function deg(v) { return Math.abs(v) < 1 ? v.toFixed(1).replace('.', ',') : String(Math.round(v)); }
+function deg(v) { return Math.abs(v) < 1 ? (EN ? v.toFixed(1) : v.toFixed(1).replace('.', ',')) : String(Math.round(v)); }
 
 function dayShort(iso) {
   const d = parseDate(iso); if (!d) return '';
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const n = dayDiff(d, today);
-  return n === 0 ? 'i dag' : n === 1 ? 'i morgen' : DAYS_DA[d.getDay()];
+  return n === 0 ? tr('i dag') : n === 1 ? tr('i morgen') : DAYS_DA[d.getDay()];
 }
 
 function dayName(iso) {
   const d = parseDate(iso); if (!d) return '';
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const n = dayDiff(d, today);
-  return n === 0 ? 'i dag' : n === 1 ? 'i morgen' : `på ${DAYS_DA[d.getDay()]} (${fmtDate(d)})`;
+  return n === 0 ? tr('i dag') : n === 1 ? tr('i morgen') : EN ? `on ${DAYS_DA[d.getDay()]} (${fmtDate(d)})` : `på ${DAYS_DA[d.getDay()]} (${fmtDate(d)})`;
 }
 
 function loadForecast() {
@@ -944,7 +994,7 @@ function forecastStrip() {
   const st = arr(f.steder)[0];
   if (!st) return null;
   return el('div', { class: 'wx-strip' },
-    el('div', { class: 'wx-strip-head' }, el('b', {}, `Prognose for ${arr(f.steder).length > 1 ? 'Danmark' : st.navn}`), el('span', { class: 'muted' }, arr(f.steder).length > 1 ? `Vist for ${st.navn}. Triggerne tjekkes i ${arr(f.steder).map((x) => x.navn).join(', ')}.` : 'De næste 2-3 døgn')),
+    el('div', { class: 'wx-strip-head' }, el('b', {}, `${EN ? 'Forecast for' : 'Prognose for'} ${arr(f.steder).length > 1 ? tr('Danmark') : st.navn}`), el('span', { class: 'muted' }, arr(f.steder).length > 1 ? (EN ? `Shown for ${st.navn}. Triggers are checked in ${arr(f.steder).map((x) => x.navn).join(', ')}.` : `Vist for ${st.navn}. Triggerne tjekkes i ${arr(f.steder).map((x) => x.navn).join(', ')}.`) : 'De næste 2-3 døgn')),
     el('div', { class: 'wx-days' }, ...arr(st.dage).map((d) => {
       const dt = parseDate(d.dato);
       const ic = d.sne >= 0.5 ? 'snow' : d.min < 0 ? 'snow' : d.regn >= 2 ? 'rain' : d.max >= 20 ? 'sun' : 'cloud';
@@ -995,17 +1045,17 @@ function downloadIcs() {
     const day = parseDate(m.dato);
     const start = campaignStart(m);
     const desc = [
-      isBrandMoment(m) ? 'BRANDMOMENT' : 'Taktisk aktivering',
-      m.soejle ? `Brandsøjle: ${txt(m.soejle)}` : '',
-      `Kundeindsigt: ${txt(m.behov)}`,
+      isBrandMoment(m) ? (EN ? 'BRAND MOMENT' : 'BRANDMOMENT') : tr('Taktisk aktivering'),
+      m.soejle ? `${tr('Brandsøjle')}: ${txt(m.soejle)}` : '',
+      `${tr('Kundeindsigt')}: ${txt(m.behov)}`,
       `Headline: ${txt(m.tekstforslag)}`,
-      m.skaevVinkel ? `Skæv vinkel: ${txt(m.skaevVinkel)}` : '',
+      m.skaevVinkel ? `${tr('Skæv vinkel')}: ${txt(m.skaevVinkel)}` : '',
       ...arr(m.budskaber).map((b) => `${txt(b.kundetype)}: ${txt(b.budskab)}`),
-      `Kanaler: ${arr(m.kanaler).join(', ')}`,
-      '', 'Fra Kontekst365'
+      `${tr('Kanaler')}: ${arr(m.kanaler).join(', ')}`,
+      '', EN ? 'From Kontekst365' : 'Fra Kontekst365'
     ].filter((x) => x !== '').join('\n');
     event(`${m.id}-${icsDate(day)}`, day, `${isBrandMoment(m) ? '★ ' : ''}${txt(m.navn)}`, desc, false);
-    if (start && start < day) event(`${m.id}-start-${icsDate(start)}`, start, `Kampagnestart: ${txt(m.navn)}`, `Start kommunikationen nu. ${txt(m.navn)} er ${fmtDate(day)}.\n\n${desc}`, true);
+    if (start && start < day) event(`${m.id}-start-${icsDate(start)}`, start, `${tr('Kampagnestart')}: ${txt(m.navn)}`, `${EN ? `Start communicating now. ${txt(m.navn)} is on ${fmtDate(day)}.` : `Start kommunikationen nu. ${txt(m.navn)} er ${fmtDate(day)}.`}\n\n${desc}`, true);
   }
   lines.push('END:VCALENDAR');
   downloadFile('kontekstkalender.ics', lines.map(icsFold).join('\r\n') + '\r\n', 'text/calendar;charset=utf-8');
@@ -1738,7 +1788,7 @@ async function shareCalendar() {
 }
 
 async function openShared(id) {
-  document.getElementById('loading-text').textContent = 'Henter den delte kalender';
+  document.getElementById('loading-text').textContent = tr('Henter den delte kalender');
   const loading = document.getElementById('loading');
   loading.hidden = false;
   try {
@@ -1935,7 +1985,7 @@ function funnelPicker(c, m) {
 }
 function pageName(url) {
   const hit = arr(state.profile?.sider).find((x) => x.url === url);
-  if (hit) return txt(hit.navn);
+  if (hit) return tr(txt(hit.navn));
   try { const u = new URL(url); const seg = u.pathname.split('/').filter(Boolean).pop(); return seg ? decodeURIComponent(seg).replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase()).slice(0, 28) : 'Forside'; } catch { return 'Side'; }
 }
 function campaignLanding() {
@@ -2199,7 +2249,7 @@ function personalizationView(r, m) {
       el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:14px' }, 'Fjern fluebenet ved det, I ikke har. Reglerne nedenfor tilpasser sig.'),
       el('div', { class: 'sig-list' }, ...arr(p.signaler).map((x) => el('label', { class: `sig${r.persHas[x.id] ? ' on' : ''}` },
         el('input', { type: 'checkbox', checked: !!r.persHas[x.id], onchange: (e) => { r.persHas[x.id] = e.target.checked; render(); } }),
-        el('span', {}, el('b', {}, txt(x.navn)), el('small', {}, `${txt(x.kilde)}${x.kraeverLogin ? ' · kræver kendt kunde' : ''}`), el('span', { class: 'sig-brug' }, txt(x.brug))))))),
+        el('span', {}, el('b', {}, txt(x.navn)), el('small', {}, `${txt(x.kilde)}${x.kraeverLogin ? tr(' · kræver kendt kunde') : ''}`), el('span', { class: 'sig-brug' }, txt(x.brug))))))),
     el('section', { class: 'card' },
       el('div', { class: 'pers-head' },
         el('h3', { class: 'card-title', style: 'margin:0;font-size:18px' }, icon('target', 18, 'ic title-ic'), 'Regler i prioriteret rækkefølge'),
@@ -2380,4 +2430,5 @@ document.querySelector('[data-nav="start"]').addEventListener('click', (e) => { 
 const sharedId = new URLSearchParams(location.search).get('del');
 if (sharedId) openShared(sharedId.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24));
 else render();
+langSwitch();
 trackVisit();
