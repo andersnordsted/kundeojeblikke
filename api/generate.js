@@ -223,7 +223,7 @@ async function fetchSite(url, botUrl) {
     if (text.length < 200) throw new Error();
     // Undersider: kun dem, robots.txt tillader. Fejl på en underside springes bare over.
     const picks = pickSubpages(html, res.url).filter(([, u]) => !robots || robotsAllows(robots, pathOf(u)));
-    const subs = await Promise.all(picks.map(async ([key, u]) => ({ key, text: await fetchSubpage(u, ua) })));
+    const subs = await Promise.all(picks.map(async ([key, u]) => ({ key, url: u, text: await fetchSubpage(u, ua) })));
     const undersider = subs.filter((x) => x.text);
     return { text, undersider, signaler: siteSignals(html) };
   } catch (err) {
@@ -351,6 +351,7 @@ async function makeProfile({ url, description }, botUrl) {
   let siteUrl = '';
   let signaler = null;
   let harBlog = false;
+  let sider = [];
   if (description && String(description).trim().length > 20) {
     source = `Virksomhedens egen beskrivelse: ${String(description).slice(0, 4000)}`;
   } else {
@@ -359,6 +360,7 @@ async function makeProfile({ url, description }, botUrl) {
     source = `FORSIDE:\n${site.text}` + site.undersider.map((x) => `\n\nUNDERSIDE (${SUBPAGE_LABEL[x.key]}):\n${x.text}`).join('');
     signaler = site.signaler;
     harBlog = site.undersider.some((x) => x.key === 'blog');
+    sider = [{ navn: 'Forside', url: siteUrl }, ...site.undersider.filter((x) => x.key !== 'om').map((x) => ({ navn: SUBPAGE_LABEL[x.key], url: x.url }))];
   }
   const today = new Date();
   const soon = upcomingDates(today)
@@ -386,6 +388,7 @@ Til nuTjek: Brug KUN forsiden, for det er der, kunden møder brandet først. I d
   profile.url = siteUrl;
   profile.signaler = signaler;
   if (!harBlog) profile.indholdstemaer = [];
+  profile.sider = sider;
   profile.analyseDato = today.toISOString().slice(0, 10);
   return profile;
 }
@@ -526,7 +529,7 @@ async function fetchPage(url, botUrl) {
   }
 }
 
-async function makePageCheck({ profile, url, kontekster }, botUrl) {
+async function makePageCheck({ profile, url, kontekster, moment }, botUrl) {
   if (!profile || typeof profile !== 'object') throw new Error('Lav først en profil.');
   const pageUrl = normalizeUrl(url);
   if (profile.url && !sameSite(pageUrl, profile.url)) throw new Error('Siden skal ligge på samme website som profilen.');
@@ -537,7 +540,13 @@ async function makePageCheck({ profile, url, kontekster }, botUrl) {
     .map((k) => `- ${String(k.navn || '').slice(0, 60)} (${String(k.hvornaar || k.dato || '').slice(0, 60)})${k.soejle ? `, brandsøjle: ${String(k.soejle).slice(0, 40)}` : ''}${k.prioritet === 'brandmoment' ? ', brandmoment' : ''}`)
     .join('\n');
   const brand = brandText(profile);
-  const system = `${BASE_RULES}
+  const m = moment && typeof moment === 'object' ? moment : null;
+  const focus = m ? `
+SIDEN SKAL OPTIMERES TIL ÉN BESTEMT KONTEKST: "${String(m.navn || '').slice(0, 80)}" (${String(m.hvornaar || '').slice(0, 80)}${m.kampagnestart ? `, kampagnestart ${String(m.kampagnestart).slice(0, 40)}` : ''}).
+Kundeindsigt: ${String(m.behov || '').slice(0, 300)}
+${m.soejle ? `Brandsøjle: ${String(m.soejle).slice(0, 40)}.` : ''} ${m.kernebudskab ? `Kampagnens kerneidé: "${String(m.kernebudskab).slice(0, 120)}". Siden skal bære samme idé som de øvrige kanaler.` : ''}
+Alle ændringer og før og efter skal handle om denne kontekst. "kontekster": konteksten selv først og derefter højst 2 andre kontekster fra kalenderen, som siden også kan bruges til. "plan": 3-4 faser omkring konteksten (fx forberedelse, kampagnestart, peak, efter), med datoer eller uger.` : '';
+  const system = `${BASE_RULES}${focus}
 Du laver et kontekst-tjek af én bestemt side på virksomhedens website: hvordan siden kan blive mere relevant ved at bruge kontekst (tidspunkt, sæson, vejr, geografi og faste begivenheder) uden persondata.
 Målgruppen er marketing- og CX-folk: vær konkret, praktisk og prioriteret. Forslagene skal kunne laves af et marketingteam uden udviklere, eller med en simpel regel i et CMS.
 I dag er det ${dato}. Tænk i de næste 3 måneder.
