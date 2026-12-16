@@ -649,7 +649,7 @@ function itemButton(m) {
     type: 'button', class: `m-item t-${m.type}${sel ? ' sel' : ''}${big ? ' big' : ''}${dimmed(m) ? ' dim' : ''}`, 'aria-pressed': String(sel),
     onclick: () => { state.selectedId = m.id; render(); }
   }, el('span', { class: 'm-ic' }, icon(contextIcon(m), 18)), el('span', { class: 'm-txt' },
-    (isNew(m) || big || live) ? el('span', { class: 'badges' }, live ? el('span', { class: 'wx-badge' }, '● ', txt(wx.label)) : null, big ? el('span', { class: 'bm-badge', title: 'Brandmoment' }, icon('star', 11), el('span', { class: 'bm-txt' }, 'Brandmoment')) : null, isNew(m) ? el('span', { class: 'new-badge' }, 'Nyt forslag') : null) : null,
+    (isNew(m) || big || live) ? el('span', { class: 'badges' }, live ? el('span', { class: 'wx-badge' }, '● ', txt(wx.label)) : null, big ? el('span', { class: 'bm-badge', title: 'Brandmoment' }, icon('star', 11), el('span', { class: 'bm-txt' }, 'Brandmoment')) : null, isNew(m) ? el('span', { class: 'new-badge', title: 'Fundet specifikt til jer' }, 'Fundet til jer') : null) : null,
     el('b', {}, txt(m.navn)), el('span', {}, txt(m.hvornaar)),
     m.soejle ? pillarTag(m.soejle, 'sm') : null));
 }
@@ -1066,13 +1066,14 @@ function renderCalendar() {
   function detailPanel() {
     return el('aside', { class: 'side card detail', 'aria-label': 'Valgt kontekst' },
         el('div', { class: `detail-head t-${s.type}` }, icon(contextIcon(s), 32, 'ic detail-ic'),
-          el('div', {}, el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px' }, el('span', { class: 'pill on-tint' }, TYPE_NAMES[s.type] || s.type), el('span', { class: 'pill on-tint' }, txt(s.geografi))),
+          el('div', { style: 'min-width:0' }, el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px' }, el('span', { class: 'pill on-tint' }, TYPE_NAMES[s.type] || s.type), isNew(s) ? el('span', { class: 'pill on-tint found', title: 'Ikke en standarddato, men fundet ud fra jeres forretning og branche' }, icon('sparkle', 12), 'Fundet til jer') : null),
             el('h2', {}, txt(s.navn)))),
-        el('p', { class: 'muted', style: 'margin:0 0 10px' }, txt(s.hvornaar)),
+        el('div', { class: 'meta-lines' },
+          el('p', {}, icon('calendar', 15), el('span', {}, el('b', {}, 'Hvornår: '), txt(s.hvornaar))),
+          txt(s.geografi) ? el('p', {}, icon('pin', 15), el('span', {}, el('b', {}, 'Hvor: '), txt(s.geografi))) : null),
         (s.soejle || s.prioritet) ? el('div', { class: 'role-line' },
           isBrandMoment(s) ? el('span', { class: 'bm-badge' }, icon('star', 11), el('span', { class: 'bm-txt' }, 'Brandmoment')) : el('span', { class: 'pill' }, 'Taktisk'),
           s.soejle ? pillarTag(s.soejle) : null) : null,
-        isNew(s) ? el('div', { class: 'tip blue' }, el('b', {}, 'Ny kontekst foreslået af AI'), el('p', {}, 'Den står ikke i biblioteket endnu. Synes du, den er relevant, så giv den tommel op nedenfor.')) : null,
         hasContentData() ? el('p', { class: `content-line ${s.harIndhold ? 'has' : 'gap'}` }, icon(s.harIndhold ? 'check' : 'bulb', 15), s.harIndhold ? 'I har allerede indhold på sitet, der passer til konteksten.' : 'Mangler indhold på sitet. Oplagt emne til en guide eller artikel.') : null,
         el('div', { class: 'label' }, 'Kundeindsigt'), el('p', {}, txt(s.behov)),
         s.match ? el('p', { class: 'match-line' }, icon('target', 15), el('span', {}, el('b', {}, 'Hvorfor jer: '), txt(s.match))) : null,
@@ -1102,7 +1103,7 @@ function renderCalendar() {
           s.type === 'vejr' ? weatherActivation(s) : null
         ) : null,
         el('div', { class: 'vote-row' },
-          el('span', {}, 'Relevant for jer?'),
+          el('span', {}, 'Relevant for jer?', el('small', { class: 'vote-why' }, isNew(s) ? 'Konteksten er fundet specifikt til jer. Jeres svar afgør, om den foreslås til andre i branchen.' : 'Jeres svar gør forslagene bedre for jer og andre i branchen.')),
           voteButtons(`k:${s.id}`, (dir) => sendFeedback({ type: 'stem-kontekst', id: s.id, vote: dir, kontekst: isNew(s) ? { navn: s.navn, type: s.type, tidspunkt: s.hvornaar, geografi: /hele landet/i.test(txt(s.geografi)) ? 'national' : 'regional', relevans: s.behov } : null }))),
         el('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, PRIVACY_NOTE),
         errorBox()

@@ -713,3 +713,10 @@ ol.chg{padding:0;margin:0}
 .web-page b{white-space:nowrap}
 .match-line{display:flex;gap:8px;font-size:14px;background:#eef4ff;border-radius:10px;padding:10px 12px;margin:-4px 0 14px}
 .match-line .ic{color:var(--blue);display:inline-flex;margin-top:2px}
+.meta-lines{margin:0 0 12px;display:flex;flex-direction:column;gap:4px}
+.meta-lines p{margin:0;display:flex;gap:8px;align-items:flex-start;font-size:15px;color:var(--muted)}
+.meta-lines .ic{display:inline-flex;margin-top:3px;flex-shrink:0}
+.meta-lines b{color:var(--ink);font-weight:600}
+.pill.found{display:inline-flex;align-items:center;gap:4px}
+.vote-why{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px;line-height:1.35}
+.detail-head h2{overflow-wrap:anywhere}
