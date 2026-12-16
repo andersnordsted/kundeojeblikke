@@ -40,10 +40,11 @@ function setView(view) {
 }
 
 // Forventet ventetid pr. trin i sekunder. Justeres løbende ud fra de faktiske tider i browseren.
-const EXPECTED = { profile: 32, calendar: 85, package: 20, page: 30 };
+const EXPECTED = { profile: 32, calendar: 85, package: 20, page: 30, brief: 30 };
 const PHASES = {
   profile: ['Henter websitet…', 'Læser udvalgte undersider…', 'Læser brand, produkter og tone of voice…', 'Finder kanaler og argumenter på sitet…', 'Tjekker forsiden mod konteksten lige nu…', 'Samler profilen…'],
   calendar: ['Finder danske kontekster de næste 12 måneder…', 'Kobler konteksterne til brandsøjlerne…', 'Beregner kampagnestart ud fra købsrejsen…', 'Skriver budskaber pr. segment…', 'Finder skæve vinkler…', 'Samler kalenderen…'],
+  brief: ['Samler indsigt og kerneidé…', 'Formulerer mål og KPI\'er…', 'Lægger tidsplan ud fra kampagnestart…', 'Skriver kanalernes roller…'],
   page: ['Henter siden…', 'Læser sidens budskaber og struktur…', 'Matcher siden med kontekstkalenderen…', 'Formulerer konkrete ændringer…', 'Laver før og efter…'],
   package: ['Formulerer kerneidéen…', 'Finder skæve idéer…', 'Tilpasser copy til hver kanal…', 'Tjekker tegngrænser…']
 };
@@ -130,7 +131,7 @@ function updateSteps() {
   const steps = document.getElementById('steps');
   steps.hidden = state.view === 'start';
   const order = ['profile', 'calendar', 'package'];
-  const cur = order.indexOf(state.view === 'page' ? 'calendar' : state.view);
+  const cur = order.indexOf(['page', 'workshop', 'brief'].includes(state.view) ? 'calendar' : state.view);
   steps.querySelectorAll('li').forEach((li, i) => {
     li.className = i < cur ? 'done' : i === cur ? 'current' : '';
     if (i === cur) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
@@ -145,6 +146,11 @@ function errorBox() {
 
 const ICON_PATHS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  cloud: '<path d="M17.5 19H7a5 5 0 1 1 1.4-9.8A6 6 0 0 1 20 11a4 4 0 0 1-2.5 8z"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  print: '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>',
+  doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
   snow: '<path d="M12 2v20M4 6l16 12M20 6 4 18"/><path d="m9 3 3 2 3-2M9 21l3-2 3 2"/>',
   rain: '<path d="M20 15.5A4.5 4.5 0 0 0 17.5 7 6 6 0 0 0 6 9a4 4 0 0 0 0 8h11"/><path d="M8 19v2M12 19v3M16 19v2"/>',
   thermo: '<path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
@@ -322,6 +328,7 @@ function renderStart() {
       state.profile = await api('profile', state.useDescription ? { description: state.description } : { url: state.url }, 'Analyserer dit website');
       state.calendar = null; state.packages = {}; state.selectedId = null; state.edit = {};
       state.platforms = platformsFromSignals(state.profile);
+      track('profil');
       setView('profile');
     } catch (err) {
       if (err.code === 'blocked') state.useDescription = true;
@@ -521,6 +528,7 @@ function renderProfile() {
     try {
       p.brand.soejler = p.brand.soejler.filter((x) => txt(x.navn).trim());
       state.calendar = await api('calendar', { profile: p }, 'Laver din kontekstkalender');
+      track('kalender'); state.share = null; state.shared = null; state.shareId = null; state.briefs = {}; state.forecast = null; state.forecastFailed = false;
       state.packages = {}; state.votes = {}; state.suggestDone = false; state.suggestOpen = false; state.pillarFilter = ''; state.onlyBrand = false; state.moreOpen = false; state.channelsOpen = false;
       const items = arr(state.calendar.oejeblikke);
       state.selectedId = (items.find((m) => m.dato && m.id !== 'loenningsdag') || items[0] || {}).id || null;
@@ -606,11 +614,13 @@ function dimmed(m) {
 function itemButton(m) {
   const sel = m.id === state.selectedId;
   const big = isBrandMoment(m);
+  const wx = m.type === 'vejr' ? weatherHit(m) : null;
+  const live = wx && !wx.none;
   return el('button', {
     type: 'button', class: `m-item t-${m.type}${sel ? ' sel' : ''}${big ? ' big' : ''}${dimmed(m) ? ' dim' : ''}`, 'aria-pressed': String(sel),
     onclick: () => { state.selectedId = m.id; render(); }
   }, el('span', { class: 'm-ic' }, icon(contextIcon(m), 18)), el('span', { class: 'm-txt' },
-    (isNew(m) || big) ? el('span', { class: 'badges' }, big ? el('span', { class: 'bm-badge', title: 'Brandmoment' }, icon('star', 11), el('span', { class: 'bm-txt' }, 'Brandmoment')) : null, isNew(m) ? el('span', { class: 'new-badge' }, 'Nyt forslag') : null) : null,
+    (isNew(m) || big || live) ? el('span', { class: 'badges' }, live ? el('span', { class: 'wx-badge' }, '● ', txt(wx.label)) : null, big ? el('span', { class: 'bm-badge', title: 'Brandmoment' }, icon('star', 11), el('span', { class: 'bm-txt' }, 'Brandmoment')) : null, isNew(m) ? el('span', { class: 'new-badge' }, 'Nyt forslag') : null) : null,
     el('b', {}, txt(m.navn)), el('span', {}, txt(m.hvornaar)),
     m.soejle ? pillarTag(m.soejle, 'sm') : null));
 }
@@ -687,18 +697,197 @@ function downloadFile(name, content, type) {
 
 function icsEscape(s) { return txt(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
 
+// ---------- Kampagnestart og deadline-radar ----------
+
+const MONTHS_DA = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
+const LEAD_DAYS = { spontan: 7, planlagt: 28, arrangement: 75, b2b: 120 };
+
+function parseDate(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(txt(iso))) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function dayDiff(a, b) { return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000); }
+
+function fmtDate(d) { return `${d.getDate()}. ${MONTHS_DA[d.getMonth()]}`; }
+
+// Kampagnestart: læs datoen fra AI'ens tekst ("Fra 8. marts"), ellers træk lead time fra kontekstens dato.
+function campaignStart(m) {
+  const event = parseDate(m.dato);
+  if (!event) return null;
+  const hit = txt(m.start).toLowerCase().match(/(\d{1,2})\.\s*(januar|februar|marts|april|maj|juni|juli|august|september|oktober|november|december)/);
+  if (hit) {
+    const mo = MONTHS_DA.indexOf(hit[2]);
+    let d = new Date(event.getFullYear(), mo, Number(hit[1]));
+    if (d > event) d = new Date(event.getFullYear() - 1, mo, Number(hit[1]));
+    if (dayDiff(event, d) <= 365) return d;
+  }
+  const lead = LEAD_DAYS[state.profile?.koebsrejse] || 28;
+  const d = new Date(event); d.setDate(d.getDate() - lead);
+  return d;
+}
+
+function radarItems() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return arr(state.calendar?.oejeblikke)
+    .filter((m) => m.id !== 'loenningsdag')
+    .map((m) => ({ m, start: campaignStart(m), event: parseDate(m.dato) }))
+    .filter((x) => x.start && x.event && dayDiff(x.event, today) >= 0 && dayDiff(x.start, today) <= 30)
+    .sort((a, b) => a.start - b.start || (isBrandMoment(b.m) - isBrandMoment(a.m)))
+    .slice(0, 6)
+    .map((x) => ({ ...x, inDays: dayDiff(x.start, today), toEvent: dayDiff(x.event, today) }));
+}
+
+function radar() {
+  const list = radarItems();
+  const alerts = weatherAlerts();
+  if (!list.length && !alerts.length) return null;
+  const open = (id) => { state.selectedId = id; render(); document.querySelector('.detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  return el('section', { class: 'radar' },
+    ...alerts.map((a) => el('button', { type: 'button', class: 'radar-item wx', onclick: () => open(a.m.id) },
+      el('span', { class: 'radar-when wx' }, icon(contextIcon(a.m), 16), a.label),
+      el('span', { class: 'radar-txt' }, el('b', {}, txt(a.m.navn)), el('span', {}, `${a.detail} Gør kreativerne klar nu.`)))),
+    ...list.map((x) => {
+      const late = x.inDays < 0;
+      const now = x.inDays === 0;
+      const when = late ? 'Start nu' : now ? 'Start i dag' : x.inDays === 1 ? 'I morgen' : `Om ${x.inDays} dage`;
+      return el('button', { type: 'button', class: `radar-item${late || now ? ' hot' : ''}${isBrandMoment(x.m) ? ' big' : ''}`, onclick: () => open(x.m.id) },
+        el('span', { class: 'radar-when' }, when),
+        el('span', { class: 'radar-txt' },
+          el('b', {}, isBrandMoment(x.m) ? icon('star', 13) : null, txt(x.m.navn)),
+          el('span', {}, late ? `Kampagnen burde være startet ${fmtDate(x.start)}. ${txt(x.m.navn)} er om ${x.toEvent} dage.` : `Kampagnestart ${fmtDate(x.start)}. Selve konteksten er ${fmtDate(x.event)}.`)));
+    })
+  );
+}
+
+// ---------- Live vejr ----------
+
+const DAYS_DA = ['søndag', 'mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag'];
+const WX_RULES = [
+  { re: /sne|snevejr|hvid/i, test: (d) => d.sne >= 0.5, label: 'Sne', detail: (d, st) => `Prognose: sne i ${st} ${dayName(d.dato)}.` },
+  { re: /frost|nattefrost|glat|isvejr|minus/i, test: (d) => d.min < 0, label: 'Frost', detail: (d, st) => `Prognose: ned til ${deg(d.min)}° i ${st} ${dayName(d.dato)}.` },
+  { re: /storm|blæs|vind/i, test: (d) => d.vindstoed >= 20, label: 'Blæst', detail: (d, st) => `Prognose: vindstød op til ${Math.round(d.vindstoed)} m/s i ${st} ${dayName(d.dato)}.` },
+  { re: /hedebølge|hede|varmebølge|tropenat/i, test: (d) => d.max >= 25, label: 'Varme', detail: (d, st) => `Prognose: op til ${deg(d.max)}° i ${st} ${dayName(d.dato)}.` },
+  { re: /første (varme|lune|sol)|forårsdag|sommerdag|solskin|grill|varm/i, test: (d) => d.max >= 15, label: 'Lunt', detail: (d, st) => `Prognose: op til ${deg(d.max)}° i ${st} ${dayName(d.dato)}.` },
+  { re: /regn|byge|skybrud|våd|gråvejr/i, test: (d) => d.regn >= 5, label: 'Regn', detail: (d, st) => `Prognose: ${Math.round(d.regn)} mm regn i ${st} ${dayName(d.dato)}.` },
+  { re: /kulde|koldt|vinterkulde/i, test: (d) => d.max <= 3, label: 'Kulde', detail: (d, st) => `Prognose: højst ${deg(d.max)}° i ${st} ${dayName(d.dato)}.` }
+];
+
+function deg(v) { return Math.abs(v) < 1 ? v.toFixed(1).replace('.', ',') : String(Math.round(v)); }
+
+function dayShort(iso) {
+  const d = parseDate(iso); if (!d) return '';
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const n = dayDiff(d, today);
+  return n === 0 ? 'i dag' : n === 1 ? 'i morgen' : DAYS_DA[d.getDay()];
+}
+
+function dayName(iso) {
+  const d = parseDate(iso); if (!d) return '';
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const n = dayDiff(d, today);
+  return n === 0 ? 'i dag' : n === 1 ? 'i morgen' : `på ${DAYS_DA[d.getDay()]} (${fmtDate(d)})`;
+}
+
+function loadForecast() {
+  if (state.forecast || state.forecastLoading || state.forecastFailed) return;
+  if (!arr(state.calendar?.oejeblikke).some((m) => m.type === 'vejr')) return;
+  state.forecastLoading = true;
+  const p = state.profile || {};
+  const qs = new URLSearchParams({ marked: txt(p.marked), omraade: txt(p.omraade) });
+  fetch(`/api/weather?${qs}`).then((r) => r.ok ? r.json() : Promise.reject())
+    .then((data) => { state.forecast = data; })
+    .catch(() => { state.forecastFailed = true; })
+    .finally(() => { state.forecastLoading = false; if (state.view === 'calendar') render(); });
+}
+
+// Første dag i DMI's prognose, hvor en vejr-trigger rammer, på tværs af stederne.
+function weatherHit(m) {
+  const f = state.forecast;
+  if (!f || m.type !== 'vejr') return null;
+  const textOf = `${txt(m.navn)} ${txt(m.hvornaar)}`;
+  const rule = WX_RULES.find((r) => r.re.test(textOf));
+  if (!rule) return null;
+  let best = null;
+  for (const st of arr(f.steder)) for (const d of arr(st.dage)) {
+    if (d.max == null) continue;
+    if (rule.test(d) && (!best || d.dato < best.d.dato)) best = { d, st: st.navn };
+  }
+  return best ? { m, rule, label: `${rule.label} ${dayShort(best.d.dato)}`, detail: rule.detail(best.d, best.st) } : { m, rule, none: true };
+}
+
+function weatherAlerts() {
+  return arr(state.calendar?.oejeblikke).map(weatherHit).filter((x) => x && !x.none);
+}
+
+function forecastStrip() {
+  const f = state.forecast;
+  if (!f) return state.forecastLoading ? el('p', { class: 'muted', style: 'font-size:14px;margin:0 0 12px' }, 'Henter vejrprognosen…') : null;
+  const st = arr(f.steder)[0];
+  if (!st) return null;
+  return el('div', { class: 'wx-strip' },
+    el('div', { class: 'wx-strip-head' }, el('b', {}, `Prognose for ${arr(f.steder).length > 1 ? 'Danmark' : st.navn}`), el('span', { class: 'muted' }, arr(f.steder).length > 1 ? `Vist for ${st.navn}. Triggerne tjekkes i ${arr(f.steder).map((x) => x.navn).join(', ')}.` : 'De næste 2-3 døgn')),
+    el('div', { class: 'wx-days' }, ...arr(st.dage).map((d) => {
+      const dt = parseDate(d.dato);
+      const ic = d.sne >= 0.5 ? 'snow' : d.min < 0 ? 'snow' : d.regn >= 2 ? 'rain' : d.max >= 20 ? 'sun' : 'cloud';
+      return el('div', { class: 'wx-day' },
+        el('span', { class: 'wx-dn' }, dt ? DAYS_DA[dt.getDay()].slice(0, 3) : ''),
+        icon(ic, 18),
+        el('b', {}, `${Math.round(d.max)}°`), el('span', { class: 'muted' }, `${Math.round(d.min)}°`),
+        d.regn >= 1 ? el('span', { class: 'wx-rain' }, `${Math.round(d.regn)} mm`) : null);
+    })),
+    el('p', { class: 'muted', style: 'font-size:12px;margin:8px 0 0' }, 'Vejrdata: DMI (Danmarks Meteorologiske Institut), frie data. Prognosen rækker ca. 2,5 døgn frem og opdateres flere gange i døgnet.')
+  );
+}
+
+function track(name) {
+  try { fetch('/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'event', name }), keepalive: true }).catch(() => {}); } catch {}
+}
+
+// ---------- Kalendereksport ----------
+
+function icsFold(line) {
+  const out = [];
+  let cur = '';
+  for (const ch of line) {
+    if (new TextEncoder().encode(cur + ch).length > 73) { out.push(cur); cur = ' ' + ch; } else cur += ch;
+  }
+  out.push(cur);
+  return out.join('\r\n');
+}
+
+function icsDate(d) { return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; }
+
 function downloadIcs() {
-  const items = arr(state.calendar.oejeblikke).filter((m) => /^\d{4}-\d{2}-\d{2}$/.test(txt(m.dato)));
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kontekstkalenderen//DA', 'CALSCALE:GREGORIAN'];
+  const items = arr(state.calendar.oejeblikke).filter((m) => parseDate(m.dato));
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kontekstkalenderen//DA', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsEscape('Kontekstkalender: ' + txt(state.profile?.navn))}`];
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const event = (uid, day, summary, desc, alarm) => {
+    const next = new Date(day); next.setDate(next.getDate() + 1);
+    lines.push('BEGIN:VEVENT', `UID:${uid}@kontekstkalenderen`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${icsDate(day)}`, `DTEND;VALUE=DATE:${icsDate(next)}`, 'TRANSP:TRANSPARENT', `SUMMARY:${icsEscape(summary)}`, `DESCRIPTION:${icsEscape(desc)}`);
+    if (alarm) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(summary)}`, 'TRIGGER:-PT15H', 'END:VALARM');
+    lines.push('END:VEVENT');
+  };
   for (const m of items) {
-    const d = m.dato.replace(/-/g, '');
-    const next = new Date(m.dato + 'T00:00:00Z'); next.setUTCDate(next.getUTCDate() + 1);
-    const desc = [`Start: ${txt(m.start)}`, `Behov: ${txt(m.behov)}`, ...arr(m.budskaber).map((b) => `${txt(b.kundetype)}: ${txt(b.budskab)}`), `Tekstforslag: ${txt(m.tekstforslag)}`].join('\n');
-    lines.push('BEGIN:VEVENT', `UID:${m.id}-${d}@kontekstkalenderen`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${next.toISOString().slice(0, 10).replace(/-/g, '')}`, `SUMMARY:${icsEscape(m.navn)}`, `DESCRIPTION:${icsEscape(desc)}`, 'END:VEVENT');
+    const day = parseDate(m.dato);
+    const start = campaignStart(m);
+    const desc = [
+      isBrandMoment(m) ? 'BRANDMOMENT' : 'Taktisk aktivering',
+      m.soejle ? `Brandsøjle: ${txt(m.soejle)}` : '',
+      `Kundeindsigt: ${txt(m.behov)}`,
+      `Headline: ${txt(m.tekstforslag)}`,
+      m.skaevVinkel ? `Skæv vinkel: ${txt(m.skaevVinkel)}` : '',
+      ...arr(m.budskaber).map((b) => `${txt(b.kundetype)}: ${txt(b.budskab)}`),
+      `Kanaler: ${arr(m.kanaler).join(', ')}`,
+      '', 'Fra Kontekstkalenderen'
+    ].filter((x) => x !== '').join('\n');
+    event(`${m.id}-${icsDate(day)}`, day, `${isBrandMoment(m) ? '★ ' : ''}${txt(m.navn)}`, desc, false);
+    if (start && start < day) event(`${m.id}-start-${icsDate(start)}`, start, `Kampagnestart: ${txt(m.navn)}`, `Start kommunikationen nu. ${txt(m.navn)} er ${fmtDate(day)}.\n\n${desc}`, true);
   }
   lines.push('END:VCALENDAR');
-  downloadFile('kontekstkalender.ics', lines.join('\r\n'), 'text/calendar');
+  downloadFile('kontekstkalender.ics', lines.map(icsFold).join('\r\n') + '\r\n', 'text/calendar;charset=utf-8');
+  track('ics');
 }
 
 function weatherGuide() {
@@ -745,6 +934,7 @@ function creativePicker(makePackage) {
 
 function renderCalendar() {
   const items = arr(state.calendar.oejeblikke);
+  loadForecast();
   const now = new Date();
   const base = now.getFullYear() * 12 + now.getMonth();
   const cols = Array.from({ length: 12 }, (_, i) => ({ idx: base + i, items: [] }));
@@ -769,6 +959,7 @@ function renderCalendar() {
     try {
       state.packages[key] = await api('package', { profile: p, moment: s, platforms: state.platforms }, `Laver kreativt input til ${state.platforms.length} kanal${state.platforms.length > 1 ? 'er' : ''}`);
       state.typeIdx = 0; state.channelTab = '';
+      track('pakke');
       setView('package');
     } catch (err) { showError(err); }
   };
@@ -779,15 +970,26 @@ function renderCalendar() {
         el('h1', { class: 'page-title' }, `Kontekstkalender for ${txt(p.navn)}`),
         el('p', { class: 'muted', style: 'margin:0;font-size:17px' }, `${items.length} kontekster · ${txt(p.marked)}${p.omraade && p.marked !== 'hele landet' ? ' (' + p.omraade + ')' : ''} · de næste 12 måneder`)
       ),
-      el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
-        el('button', { class: 'btn ghost', onclick: () => setView('profile') }, '← Justér profil'),
-        el('button', { class: 'btn', onclick: downloadIcs }, 'Eksportér til kalender (.ics)')
+      el('div', { class: 'cal-actions' },
+        state.shared ? null : el('button', { class: 'btn ghost', onclick: () => setView('profile') }, '← Justér profil'),
+        el('button', { class: 'btn ghost', onclick: shareCalendar }, icon('share', 16), 'Del'),
+        el('button', { class: 'btn ghost', onclick: () => { track('workshop'); setView('workshop'); } }, icon('print', 16), 'Workshopark'),
+        el('button', { class: 'btn ghost', onclick: downloadIcs }, icon('download', 16), 'Til kalender')
       )
     ),
+    state.shared ? el('div', { class: 'shared-banner' }, icon('share', 16), el('span', {}, el('b', {}, 'Du ser en delt kontekstkalender. '), `Linket virker til ${fmtDate(new Date(state.shared.udloeber))}.`), el('a', { href: '/', class: 'linkish', style: 'margin:0 0 0 auto' }, 'Lav din egen →')) : null,
+    state.share ? el('div', { class: 'share-box', role: 'status' },
+      el('div', { class: 'share-row' },
+        el('input', { class: 'input', readonly: true, value: state.share.url, 'aria-label': 'Delbart link', onfocus: (e) => e.target.select() }),
+        el('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(state.share.url); state.share.copied = true; render(); } catch { alert('Kopiering blev blokeret af browseren. Markér linket, og kopiér det selv.'); } } }, state.share.copied ? 'Kopieret ✓' : 'Kopiér link'),
+        el('button', { class: 'linkish', style: 'margin:0', 'aria-label': 'Luk', onclick: () => { state.share = null; render(); } }, 'Luk')),
+      el('p', { class: 'muted', style: 'margin:8px 0 0;font-size:13px' }, `Alle med linket kan se kalenderen. Den gemmes anonymt og slettes automatisk ${fmtDate(new Date(state.share.udloeber))}.`)) : null,
     (() => {
       let n = 0;
       const sec = {};
       const thread = brandThread(items);
+      const rd = radar();
+      if (rd) sec.nu = ++n;
       if (thread) sec.traad = ++n;
       sec.kal = ++n;
       if (weather.length) sec.vejr = ++n;
@@ -796,8 +998,9 @@ function renderCalendar() {
       sec.mangler = ++n;
       state._sec = sec;
       return [
-        jumpNav([thread && [sec.traad, 'sec-traad', 'Rød tråd'], [sec.kal, 'sec-kal', 'Kalender'], weather.length && [sec.vejr, 'sec-vejr', 'Vejr-triggere'], undated.length && [sec.perioder, 'sec-perioder', 'Perioder og nye forslag'], [sec.side, 'sec-side', 'Tjek en side'], [sec.mangler, 'sec-mangler', 'Mangler der noget?']]),
+        jumpNav([rd && [sec.nu, 'sec-nu', 'Det skal I nu'], thread && [sec.traad, 'sec-traad', 'Rød tråd'], [sec.kal, 'sec-kal', 'Kalender'], weather.length && [sec.vejr, 'sec-vejr', 'Vejr-triggere'], undated.length && [sec.perioder, 'sec-perioder', 'Perioder og nye forslag'], [sec.side, 'sec-side', 'Tjek en side'], [sec.mangler, 'sec-mangler', 'Mangler der noget?']]),
         el('p', { class: 'how-to' }, icon('bulb', 16), el('span', {}, el('b', {}, 'Sådan bruger du siden: '), 'Klik på en kontekst i kalenderen for at se indsigt, budskaber og en skæv vinkel. Vælg derefter kanaler, og få kreativt input. Brug det som afsæt for årsplanen eller en brainstorm med teamet.')),
+        rd ? [secHead(sec.nu, 'sec-nu', 'Det skal I nu', 'Kontekster, hvor kampagnen skal i gang inden for 30 dage, beregnet ud fra jeres købsrejse.'), rd] : null,
         thread ? [secHead(sec.traad, 'sec-traad', 'Årets røde tråd', 'Brandet styrer, konteksterne er anledningen. Klik på en brandsøjle for at se dens kontekster.'), thread, contentGaps(items)] : contentGaps(items),
         secHead(sec.kal, 'sec-kal', 'Kalenderen', 'Årets kontekster måned for måned. Brandmomenter er markeret med stjerne.')
       ].flat();
@@ -821,6 +1024,7 @@ function renderCalendar() {
         ),
         weather.length ? secHead(state._sec.vejr, 'sec-vejr', 'Vejr-triggere', 'Ingen fast dato. Aktiveres, når vejret ændrer sig i dit marked.') : null,
         weather.length ? el('div', { class: 'card weather', style: 'margin-top:0' },
+          forecastStrip(),
           el('div', { class: `weather-list${state.showDetails ? '' : ' compact'}` }, ...weather.map(itemButton)),
           weatherGuide()
         ) : null,
@@ -846,6 +1050,15 @@ function renderCalendar() {
         el('div', { class: 'label' }, 'Kundeindsigt'), el('p', {}, txt(s.behov)),
         el('div', { class: 'dark', style: 'padding:18px' }, el('div', { class: 'eyebrow' }, 'Headline-forslag'), el('div', { class: 'quote' }, txt(s.tekstforslag))),
         s.skaevVinkel ? el('div', { class: 'wild' }, el('div', { class: 'wild-head' }, icon('rocket', 16), 'Skæv vinkel'), el('p', {}, txt(s.skaevVinkel))) : null,
+        (() => {
+          if (s.type !== 'vejr') return null;
+          const wx = weatherHit(s);
+          if (!state.forecast) return null;
+          if (!wx) return el('p', { class: 'content-line has', style: 'margin-top:12px' }, icon('cloud', 15), 'Vi kan ikke koble denne trigger til prognosen automatisk. Hold øje med vejret selv.');
+          return wx.none
+            ? el('p', { class: 'content-line has', style: 'margin-top:12px' }, icon('cloud', 15), 'Live-prognose fra DMI: Triggeren rammer ikke de næste 2-3 døgn.')
+            : el('p', { class: 'content-line gap', style: 'margin-top:12px' }, icon('thermo', 15), el('span', {}, el('b', {}, 'Live-prognose fra DMI: '), wx.detail, ' Gør kreativerne klar nu.'));
+        })(),
         el('button', { type: 'button', class: 'more-btn', 'aria-expanded': String(state.moreOpen), onclick: () => { state.moreOpen = !state.moreOpen; render(); } },
           el('span', {}, state.moreOpen ? 'Færre detaljer' : 'Flere detaljer'), el('small', {}, state.moreOpen ? '' : 'Kampagnestart, budskab pr. segment, produkter, kanaler'), el('i', { class: state.moreOpen ? 'up' : '' })),
         state.moreOpen ? el('div', { class: 'more' },
@@ -862,6 +1075,7 @@ function renderCalendar() {
           voteButtons(`k:${s.id}`, (dir) => sendFeedback({ type: 'stem-kontekst', id: s.id, vote: dir, kontekst: isNew(s) ? { navn: s.navn, type: s.type, tidspunkt: s.hvornaar, geografi: /hele landet/i.test(txt(s.geografi)) ? 'national' : 'regional', relevans: s.behov } : null }))),
         el('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, PRIVACY_NOTE),
         creativePicker(makePackage),
+        el('button', { type: 'button', class: 'btn ghost', style: 'width:100%;margin-top:10px', onclick: () => makeBrief(s) }, icon('doc', 16), isBrandMoment(s) ? 'Lav kampagnebrief til brandmomentet' : 'Lav kampagnebrief'),
         errorBox()
       ) : null
     )
@@ -930,6 +1144,7 @@ function renderPackage() {
       ),
       el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
         el('button', { class: 'btn ghost', onclick: csv }, 'Download som CSV'),
+        el('button', { class: 'btn ghost', onclick: () => makeBrief(selected()) }, icon('doc', 16), 'Lav kampagnebrief'),
         el('button', { class: 'btn', onclick: copyAll }, 'Kopiér alt')
       )
     ),
@@ -1081,6 +1296,7 @@ async function runPageCheck(url) {
     const result = await api('page', { profile: state.profile, url: value, kontekster }, 'Tjekker siden');
     state.pageResult = result;
     state.pageHistory = [result, ...arr(state.pageHistory).filter((r) => r.url !== result.url)].slice(0, 5);
+    track('sidetjek');
     setView('page');
   } catch (err) {
     state.pageError = err.message || String(err);
@@ -1164,12 +1380,181 @@ function renderPage() {
   );
 }
 
+// ---------- Deling ----------
+
+async function shareCalendar() {
+  if (state.shared && state.shareId) {
+    state.share = { url: `${location.origin}/?del=${state.shareId}`, udloeber: state.shared.udloeber };
+    return render();
+  }
+  try {
+    const res = await fetch('/api/share', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profile: state.profile, calendar: state.calendar }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw new Error(data.error || 'Kalenderen kunne ikke deles lige nu.');
+    state.share = { url: `${location.origin}/?del=${data.id}`, udloeber: data.udloeber };
+    track('delt');
+    render();
+  } catch (err) { alert(err.message); }
+}
+
+async function openShared(id) {
+  document.getElementById('loading-text').textContent = 'Henter den delte kalender';
+  const loading = document.getElementById('loading');
+  loading.hidden = false;
+  try {
+    const res = await fetch(`/api/share?id=${encodeURIComponent(id)}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw new Error(data.error || 'Kalenderen kunne ikke hentes.');
+    state.profile = data.profile;
+    state.calendar = data.calendar;
+    state.shared = { udloeber: data.udloeber };
+    state.shareId = id;
+    state.platforms = platformsFromSignals(state.profile);
+    const items = arr(state.calendar.oejeblikke);
+    state.selectedId = (items.find((m) => m.dato && m.id !== 'loenningsdag') || items[0] || {}).id || null;
+    state.view = 'calendar';
+    track('delt-aabnet');
+  } catch (err) {
+    state.view = 'start';
+    state.error = err.message;
+  } finally {
+    loading.hidden = true;
+    render();
+  }
+}
+
+// ---------- Workshopark ----------
+
+function renderWorkshop() {
+  const p = state.profile;
+  const b = brandOf(p);
+  const items = arr(state.calendar.oejeblikke).filter((m) => m.id !== 'loenningsdag');
+  const dated = items.filter((m) => parseDate(m.dato)).sort((a, c) => a.dato.localeCompare(c.dato));
+  const big = items.filter(isBrandMoment);
+  const rd = radarItems();
+  const lines = (n) => el('div', { class: 'ws-lines' }, ...Array.from({ length: n }, () => el('span', {})));
+  return el('div', { class: 'wrap ws' },
+    el('div', { class: 'no-print ws-bar' },
+      el('button', { class: 'linkish', style: 'margin:0', onclick: () => setView('calendar') }, '← Tilbage til kontekstkalenderen'),
+      el('button', { class: 'btn', onclick: () => window.print() }, icon('print', 16), 'Print eller gem som PDF')),
+    el('section', { class: 'ws-page' },
+      el('div', { class: 'eyebrow-dark' }, 'Workshop · Kontekstkalenderen'),
+      el('h1', {}, `Årsplan for ${txt(p.navn)}`),
+      el('p', { class: 'muted' }, `Udarbejdet ${fmtDate(new Date())} ${new Date().getFullYear()} · ${items.length} kontekster · ${big.length} brandmomenter`),
+      el('div', { class: 'ws-grid' },
+        el('div', {},
+          el('h2', {}, 'Brandet'),
+          b.loefte ? el('p', { class: 'ws-promise' }, txt(b.loefte)) : null,
+          el('ul', {}, ...b.soejler.filter((x) => txt(x.navn)).map((x) => el('li', {}, el('b', {}, txt(x.navn)), x.beskrivelse ? `: ${txt(x.beskrivelse)}` : ''))),
+          state.calendar.roedTraad ? [el('h2', {}, 'Årets røde tråd'), el('p', {}, txt(state.calendar.roedTraad))] : null),
+        el('div', {},
+          el('h2', {}, 'Forslag til dagsorden (90 min.)'),
+          el('ol', { class: 'ws-agenda' },
+            el('li', {}, el('b', {}, '10 min. Brandet: '), 'Er brandløfte og søjler skarpe nok? Ret dem til.'),
+            el('li', {}, el('b', {}, '30 min. Brandmomenter: '), 'Gennemgå årets store indsatser. Hvilke skal vi satse på?'),
+            el('li', {}, el('b', {}, '20 min. Skæve vinkler: '), 'Vælg én modig idé pr. brandmoment, og byg videre på den.'),
+            el('li', {}, el('b', {}, '20 min. Prioritering: '), 'Fordel ansvar, deadlines og budget.'),
+            el('li', {}, el('b', {}, '10 min. Næste skridt: '), 'Hvad skal i gang de næste 30 dage?')),
+          rd.length ? [el('h2', {}, 'Det skal i gang de næste 30 dage'), el('ul', {}, ...rd.map((x) => el('li', {}, el('b', {}, txt(x.m.navn)), `: kampagnestart ${fmtDate(x.start)}`)))] : null))),
+    el('section', { class: 'ws-page' },
+      el('h2', {}, 'Årsoverblik'),
+      el('table', { class: 'ws-table' },
+        el('thead', {}, el('tr', {}, ...['Dato', 'Kontekst', 'Brandsøjle', 'Kampagnestart', 'Prioritet'].map((h) => el('th', {}, h)))),
+        el('tbody', {}, ...dated.map((m) => {
+          const st = campaignStart(m);
+          return el('tr', { class: isBrandMoment(m) ? 'big' : '' }, el('td', {}, fmtDate(parseDate(m.dato))), el('td', {}, txt(m.navn)), el('td', {}, txt(m.soejle)), el('td', {}, st ? fmtDate(st) : ''), el('td', {}, isBrandMoment(m) ? '★ Brandmoment' : 'Taktisk'));
+        }))),
+      items.some((m) => !parseDate(m.dato)) ? [el('h2', {}, 'Vejr-triggere og perioder'), el('ul', {}, ...items.filter((m) => !parseDate(m.dato)).map((m) => el('li', {}, el('b', {}, txt(m.navn)), `: ${txt(m.hvornaar)}`)))] : null),
+    ...(big.length ? big : items.slice(0, 5)).map((m) => el('section', { class: 'ws-page ws-moment' },
+      el('div', { class: 'eyebrow-dark' }, isBrandMoment(m) ? '★ Brandmoment' : 'Kontekst', m.soejle ? ` · ${txt(m.soejle)}` : ''),
+      el('h2', { class: 'ws-mh' }, txt(m.navn)),
+      el('p', { class: 'muted' }, txt(m.hvornaar), campaignStart(m) ? ` · Kampagnestart ${fmtDate(campaignStart(m))}` : ''),
+      el('div', { class: 'ws-grid' },
+        el('div', {},
+          el('h3', {}, 'Kundeindsigt'), el('p', {}, txt(m.behov)),
+          el('h3', {}, 'Headline-forslag'), el('p', { class: 'ws-promise' }, txt(m.tekstforslag)),
+          m.skaevVinkel ? [el('h3', {}, 'Skæv vinkel'), el('p', {}, txt(m.skaevVinkel))] : null,
+          el('h3', {}, 'Budskab pr. segment'), el('ul', {}, ...arr(m.budskaber).map((x) => el('li', {}, el('b', {}, txt(x.kundetype)), `: ${txt(x.budskab)}`)))),
+        el('div', {},
+          el('h3', {}, 'Vores idéer'), lines(8),
+          el('div', { class: 'ws-fields' }, ...['Ansvarlig', 'Deadline', 'Budget', 'Kanaler'].map((f) => el('div', {}, el('span', {}, f), el('i', {})))))))),
+    el('p', { class: 'muted ws-foot' }, 'Lavet med Kontekstkalenderen · Brug det som inspiration og afsæt.')
+  );
+}
+
+// ---------- Kampagnebrief ----------
+
+async function makeBrief(m) {
+  if (!m) return;
+  const pkgKey = Object.keys(state.packages || {}).find((k) => k.startsWith(`${m.id}|`));
+  const pkg = pkgKey ? state.packages[pkgKey] : null;
+  state.briefs = state.briefs || {};
+  if (state.briefs[m.id]) { state.briefId = m.id; return setView('brief'); }
+  try {
+    state.briefs[m.id] = await api('brief', { profile: state.profile, moment: { ...m, kampagnestart: campaignStart(m) ? fmtDate(campaignStart(m)) : '' }, pakke: pkg ? { kernebudskab: pkg.kernebudskab, vinkler: pkg.vinkler, brandbaerer: pkg.brandbaerer, kanalfokus: pkg.kanalfokus } : null, platforms: state.platforms }, 'Skriver kampagnebrief');
+    state.briefId = m.id;
+    track('brief');
+    setView('brief');
+  } catch (err) { showError(err); }
+}
+
+function briefAsText(br) {
+  const L = [br.titel, '', 'BAGGRUND', br.baggrund, '', 'MÅL', `Forretning: ${br.forretningsmaal}`, `Kommunikation: ${br.kommunikationsmaal}`, '', 'MÅLGRUPPE'];
+  arr(br.maalgruppe).forEach((x) => L.push(`- ${x.segment}: ${x.indsigt}`));
+  L.push('', 'KERNEIDÉ', br.kerneide, '', 'REASONS TO BELIEVE', ...arr(br.reasonsToBelieve).map((x) => `- ${x}`), '', 'TONE', br.tone, '', 'MANDATORIES', ...arr(br.mandatories).map((x) => `- ${x}`), '', 'KANALER');
+  arr(br.kanaler).forEach((x) => L.push(`- ${x.kanal}: ${x.rolle}`));
+  L.push('', 'TIDSPLAN');
+  arr(br.tidsplan).forEach((x) => L.push(`- ${x.fase} (${x.periode}): ${x.aktivitet}`));
+  L.push('', 'KPI\'ER');
+  arr(br.kpier).forEach((x) => L.push(`- ${x.kpi}: ${x.hvorfor}`));
+  L.push('', 'LEVERANCER', ...arr(br.leverancer).map((x) => `- ${x}`), '', 'ÅBNE SPØRGSMÅL', ...arr(br.aabneSpoergsmaal).map((x) => `- ${x}`));
+  return L.join('\n');
+}
+
+function renderBrief() {
+  const br = state.briefs[state.briefId];
+  const m = arr(state.calendar?.oejeblikke).find((x) => x.id === state.briefId) || {};
+  const copy = async () => { try { await navigator.clipboard.writeText(briefAsText(br)); alert('Briefen er kopieret.'); } catch { alert('Kopiering blev blokeret af browseren.'); } };
+  const sec = (t, ...c) => el('section', { class: 'br-sec' }, el('h2', {}, t), ...c);
+  const list = (xs) => el('ul', {}, ...arr(xs).map((x) => el('li', {}, txt(x))));
+  return el('div', { class: 'wrap brief' },
+    el('div', { class: 'no-print ws-bar' },
+      el('button', { class: 'linkish', style: 'margin:0', onclick: () => setView('calendar') }, '← Tilbage til kontekstkalenderen'),
+      el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
+        el('button', { class: 'btn ghost', onclick: copy }, 'Kopiér briefen'),
+        el('button', { class: 'btn', onclick: () => window.print() }, icon('print', 16), 'Print eller gem som PDF'))),
+    el('article', { class: 'br-doc' },
+      el('div', { class: 'eyebrow-dark' }, 'Kampagnebrief', isBrandMoment(m) ? ' · ★ Brandmoment' : '', m.soejle ? ` · ${txt(m.soejle)}` : ''),
+      el('h1', {}, txt(br.titel)),
+      el('p', { class: 'muted' }, txt(state.profile?.navn), ' · ', txt(m.hvornaar)),
+      el('div', { class: 'br-core' }, el('div', { class: 'eyebrow' }, 'Kerneidé'), el('div', { class: 'br-idea' }, txt(br.kerneide))),
+      sec('Baggrund', el('p', {}, txt(br.baggrund))),
+      el('div', { class: 'br-two' },
+        sec('Forretningsmål', el('p', {}, txt(br.forretningsmaal))),
+        sec('Kommunikationsmål', el('p', {}, txt(br.kommunikationsmaal)))),
+      sec('Målgruppe og indsigt', el('ul', {}, ...arr(br.maalgruppe).map((x) => el('li', {}, el('b', {}, txt(x.segment)), `: ${txt(x.indsigt)}`)))),
+      el('div', { class: 'br-two' },
+        sec('Reasons to believe', list(br.reasonsToBelieve)),
+        sec('Mandatories', list(br.mandatories))),
+      sec('Tone', el('p', {}, txt(br.tone))),
+      sec('Kanaler og roller', el('table', { class: 'ws-table' }, el('tbody', {}, ...arr(br.kanaler).map((x) => el('tr', {}, el('td', {}, el('b', {}, txt(x.kanal))), el('td', {}, txt(x.rolle))))))),
+      sec('Tidsplan', el('table', { class: 'ws-table' }, el('tbody', {}, ...arr(br.tidsplan).map((x) => el('tr', {}, el('td', {}, el('b', {}, txt(x.fase))), el('td', {}, txt(x.periode)), el('td', {}, txt(x.aktivitet))))))),
+      sec('KPI\'er', el('ul', {}, ...arr(br.kpier).map((x) => el('li', {}, el('b', {}, txt(x.kpi)), `: ${txt(x.hvorfor)}`)))),
+      el('div', { class: 'br-two' },
+        sec('Leverancer', list(br.leverancer)),
+        sec('Åbne spørgsmål', list(br.aabneSpoergsmaal))),
+      el('p', { class: 'muted', style: 'font-size:13px;margin-top:24px' }, 'Udkast fra Kontekstkalenderen. Tilpas budget, deadlines og ansvar, før briefen sendes videre.'))
+  );
+}
+
 function render() {
   updateSteps();
-  const views = { start: renderStart, profile: renderProfile, calendar: renderCalendar, package: renderPackage, page: renderPage };
-  if ((state.view !== 'start' && !state.profile) || ((state.view === 'calendar' || state.view === 'package') && !state.calendar) || (state.view === 'page' && !state.pageResult)) state.view = 'start';
+  const views = { start: renderStart, profile: renderProfile, calendar: renderCalendar, package: renderPackage, page: renderPage, workshop: renderWorkshop, brief: renderBrief };
+  if ((state.view !== 'start' && !state.profile) || ((state.view === 'calendar' || state.view === 'package') && !state.calendar) || (state.view === 'page' && !state.pageResult) || ((state.view === 'workshop' || state.view === 'brief') && !state.calendar) || (state.view === 'brief' && !state.briefs?.[state.briefId])) state.view = 'start';
   app.replaceChildren(views[state.view]());
 }
 
 document.querySelector('[data-nav="start"]').addEventListener('click', (e) => { e.preventDefault(); setView('start'); });
-render();
+const sharedId = new URLSearchParams(location.search).get('del');
+if (sharedId) openShared(sharedId.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24));
+else render();
