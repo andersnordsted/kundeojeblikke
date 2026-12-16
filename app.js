@@ -273,7 +273,7 @@ function yearWheel() {
 
 // ---------- Feedback og forslag ----------
 
-const BRANCHER = ['Mode og tilbehør', 'Sport og fritid', 'Bolig og have', 'Mad og drikke', 'Skønhed og sundhed', 'Rejser og oplevelser', 'Restaurant og café', 'Service og håndværk', 'Børn og familie', 'Elektronik og teknik', 'B2B software og IT', 'B2B rådgivning og services', 'Finans og forsikring', 'Andet'];
+const BRANCHER = ['Mode og tilbehør', 'Sport og fritid', 'Bolig og have', 'Mad og drikke', 'Skønhed og sundhed', 'Rejser og oplevelser', 'Restaurant og café', 'Service og håndværk', 'Børn og familie', 'Elektronik og teknik', 'Bil og transport', 'Uddannelse og kurser', 'Kultur og events', 'Bolig og ejendomshandel', 'Energi og forsyning', 'Organisation og offentlig', 'B2B software og IT', 'B2B rådgivning og services', 'Finans og forsikring', 'Andet'];
 const PRIVACY_NOTE = 'Feedback og forslag gemmes anonymt (kun branche og kontekst) og bruges til at gøre værktøjet bedre.';
 
 function sendFeedback(payload) {
@@ -336,7 +336,7 @@ function suggestForm() {
 
 function renderStart() {
   const urlInput = el('input', { id: 'url', class: 'input', type: 'text', inputmode: 'url', placeholder: 'www.dinvirksomhed.dk', value: state.url, autocomplete: 'url' });
-  const desc = el('textarea', { id: 'desc', placeholder: 'Fx: Vi er en webshop med løbesko, løbetøj og udstyr til motionister i hele Danmark.' }, state.description);
+  const desc = el('textarea', { id: 'desc', placeholder: 'Fx: Vi er en tandklinik i Aarhus, et rederi med ruter til Oslo eller en webshop med løbeudstyr. Fortæl, hvad I sælger, til hvem, og hvad der gør jer særlige.' }, state.description);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -534,6 +534,7 @@ function editSection(key, ic, title, summary, editor, opts = {}) {
   );
 }
 
+const FORRETNING_LABEL = { webshop: 'Webshop', butik: 'Fysiske butikker', booking: 'Tidsbestilling og ydelser', rejser: 'Rejser, transport og oplevelser', restaurant: 'Restaurant, café eller hotel', b2b: 'B2B-løsninger og rådgivning', abonnement: 'Abonnement eller software', organisation: 'Organisation eller offentlig', andet: 'Andet' };
 const KOEB_LABEL = { spontan: 'Spontant køb (0-7 dage)', planlagt: 'Planlagt køb (2-6 uger)', arrangement: 'Arrangement (2-6 måneder)', b2b: 'B2B med budget (3-12 måneder)' };
 const KUNDER_LABEL = { private: 'B2C', virksomheder: 'B2B', begge: 'B2C og B2B' };
 
@@ -582,6 +583,7 @@ function renderProfile() {
           editSection('maal', 'target', 'Målretning',
             el('ul', { class: 'sum-list' },
               el('li', {}, el('b', {}, 'Branche: '), txt(p.branche)),
+              p.forretning ? el('li', {}, el('b', {}, 'Forretning: '), FORRETNING_LABEL[p.forretning] || txt(p.forretning), p.konvertering ? ` · kunden skal ${txt(p.konvertering)}` : '') : null,
               el('li', {}, el('b', {}, 'Købsrejse: '), KOEB_LABEL[p.koebsrejse] || txt(p.koebsrejse)),
               el('li', {}, el('b', {}, 'Marked: '), txt(p.marked), p.omraade && p.marked !== 'hele landet' ? ` (${p.omraade})` : ''),
               el('li', {}, el('b', {}, 'Kunder: '), KUNDER_LABEL[p.kunder] || txt(p.kunder))),
@@ -589,6 +591,12 @@ function renderProfile() {
               el('div', { class: 'field-label' }, 'Branche'),
               el('select', { class: 'input sm', style: 'max-width:420px;margin-bottom:16px', 'aria-label': 'Branche', onchange: (e) => { p.branche = e.target.value; } },
                 ...BRANCHER.map((x) => el('option', { value: x, selected: p.branche === x }, x))),
+              el('div', { class: 'field-label' }, 'Forretningstype'),
+              el('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'Styrer sprog, call to action og forslag til jeres sider.'),
+              el('select', { class: 'input sm', style: 'max-width:420px;margin-bottom:10px', 'aria-label': 'Forretningstype', onchange: (e) => { p.forretning = e.target.value; } },
+                ...Object.entries(FORRETNING_LABEL).map(([v, l]) => el('option', { value: v, selected: p.forretning === v }, l))),
+              el('label', { class: 'field-label', for: 'konv', style: 'font-weight:500;font-size:14px' }, 'Det vigtigste, kunden skal gøre'),
+              el('input', { id: 'konv', class: 'input', style: 'height:44px;max-width:420px;margin-bottom:16px', placeholder: 'Fx booke en rejse, bestille tid, købe online', value: txt(p.konvertering), oninput: (e) => { p.konvertering = e.target.value; } }),
               el('div', { class: 'field-label' }, 'Købsrejse og lead time'),
               el('p', { class: 'muted', style: 'margin:0 0 8px;font-size:14px' }, 'Bestemmer, hvor tidligt kommunikationen skal starte før hver kontekst.'),
               choiceGroup('Købsrejse', 'koebsrejse', [['spontan', 'Spontant', '0-7 dage før'], ['planlagt', 'Planlagt', '2-6 uger før'], ['arrangement', 'Arrangement', '2-6 måneder før'], ['b2b', 'B2B med budget', '3-12 måneder før']]),
@@ -1067,6 +1075,7 @@ function renderCalendar() {
         isNew(s) ? el('div', { class: 'tip blue' }, el('b', {}, 'Ny kontekst foreslået af AI'), el('p', {}, 'Den står ikke i biblioteket endnu. Synes du, den er relevant, så giv den tommel op nedenfor.')) : null,
         hasContentData() ? el('p', { class: `content-line ${s.harIndhold ? 'has' : 'gap'}` }, icon(s.harIndhold ? 'check' : 'bulb', 15), s.harIndhold ? 'I har allerede indhold på sitet, der passer til konteksten.' : 'Mangler indhold på sitet. Oplagt emne til en guide eller artikel.') : null,
         el('div', { class: 'label' }, 'Kundeindsigt'), el('p', {}, txt(s.behov)),
+        s.match ? el('p', { class: 'match-line' }, icon('target', 15), el('span', {}, el('b', {}, 'Hvorfor jer: '), txt(s.match))) : null,
         el('div', { class: 'dark', style: 'padding:18px' }, el('div', { class: 'eyebrow' }, 'Headline-forslag'), el('div', { class: 'quote' }, txt(s.tekstforslag))),
         s.skaevVinkel ? el('div', { class: 'wild' }, el('div', { class: 'wild-head' }, icon('rocket', 16), 'Skæv vinkel'), el('p', {}, txt(s.skaevVinkel))) : null,
         effectLine(s),
@@ -1161,7 +1170,7 @@ function evaluate(a, b) {
 
 const VERDICT = { 'sikker-bedre': 'Sikker forbedring', 'sikker-daarligere': 'Kontrollen klarede sig bedre', tendens: 'Tendens, men ikke sikker endnu', usikker: 'Ingen sikker forskel' };
 const MAAL = {
-  klikrate: ['Klikrate', 'Visninger', 'Klik'], konvertering: ['Konverteringsrate', 'Besøg', 'Køb eller leads'],
+  klikrate: ['Klikrate', 'Visninger', 'Klik'], konvertering: ['Konverteringsrate', 'Besøg', 'Køb, bookinger eller leads'],
   aabningsrate: ['Åbningsrate', 'Modtagere', 'Åbninger'], andet: ['Succesrate', 'Antal i alt', 'Succeser']
 };
 const KONTROL = { generisk: 'Generisk version i samme periode (anbefalet)', 'sidste-aar': 'Samme periode sidste år', foer: 'Perioden før (mindst præcist)', andet: 'Andet' };
@@ -1546,7 +1555,7 @@ async function runPageCheck(url) {
 
 function pageCheckCard() {
   const domain = siteOrigin();
-  const input = el('input', { id: 'page-url', class: 'input', type: 'text', inputmode: 'url', autocomplete: 'off', placeholder: domain ? `${domain}/kategori/vinterjakker` : 'dinvirksomhed.dk/kategori/vinterjakker', value: state.pageDraft || '', 'aria-label': 'Adresse på siden', oninput: (e) => { state.pageDraft = e.target.value; } });
+  const input = el('input', { id: 'page-url', class: 'input', type: 'text', inputmode: 'url', autocomplete: 'off', placeholder: domain ? `${domain}/kampagneside` : 'dinvirksomhed.dk/kampagneside', value: state.pageDraft || '', 'aria-label': 'Adresse på siden', oninput: (e) => { state.pageDraft = e.target.value; } });
   return el('section', { class: 'card page-check' },
     el('form', { class: 'page-form', onsubmit: (e) => { e.preventDefault(); runPageCheck(input.value); } },
       input,
@@ -1800,7 +1809,7 @@ const CHANNELS = [
 
 function suggestedPage() {
   const sider = arr(state.profile?.sider);
-  const pick = sider.find((x) => /kategori|produkt/i.test(x.navn)) || sider.find((x) => x.navn === 'Forside');
+  const pick = sider.find((x) => x.navn !== 'Forside') || sider[0];
   return pick ? pick.url : (state.profile?.url || '');
 }
 
@@ -1916,7 +1925,7 @@ function channelTiles(c) {
       sider.filter((x) => !c.webUrls.includes(x.url)).length && c.webUrls.length < MAX_PAGES ? el('div', { class: 'chips', style: 'margin-top:8px' }, el('span', { class: 'muted', style: 'font-size:13px' }, 'Forslag fra jeres site:'),
         ...sider.filter((x) => !c.webUrls.includes(x.url)).map((x) => el('button', { type: 'button', class: 'chip pick', onclick: () => addCampaignUrl(c, x.url) }, '+ ', txt(x.navn)))) : null,
       c.webUrls.length < MAX_PAGES ? el('form', { class: 'web-add', onsubmit: (e) => { e.preventDefault(); addCampaignUrl(c, c.addUrl); } },
-        el('input', { class: 'input', 'aria-label': 'Tilføj en anden side', value: c.addUrl || '', placeholder: domain ? `Anden side, fx ${domain}/kategori/vinterjakker` : 'Anden side, fx dinvirksomhed.dk/kategori', oninput: (e) => { c.addUrl = e.target.value; } }),
+        el('input', { class: 'input', 'aria-label': 'Tilføj en anden side', value: c.addUrl || '', placeholder: domain ? `Anden side, fx ${domain}/kampagneside` : 'Anden side, fx dinvirksomhed.dk/kampagneside', oninput: (e) => { c.addUrl = e.target.value; } }),
         el('button', { type: 'submit', class: 'btn ghost small' }, 'Tilføj')) : null,
       el('label', { class: `web-landing${c.landing ? ' on' : ''}` },
         el('input', { type: 'checkbox', checked: c.landing, onchange: (e) => { c.landing = e.target.checked; render(); } }),
@@ -2043,6 +2052,7 @@ function renderCampaign() {
             el('button', { class: 'btn big', disabled: !n, onclick: runCampaign }, 'Lav kampagne ', icon('arrow', 18)))),
         el('aside', { class: 'card camp-side' },
           el('div', { class: 'label' }, 'Kundeindsigt'), el('p', {}, txt(m.behov)),
+          m.match ? el('p', { class: 'match-line' }, icon('target', 15), el('span', {}, el('b', {}, 'Hvorfor jer: '), txt(m.match))) : null,
           el('div', { class: 'dark', style: 'padding:16px' }, el('div', { class: 'eyebrow' }, 'Headline-forslag'), el('div', { class: 'quote', style: 'font-size:18px' }, txt(m.tekstforslag))),
           m.skaevVinkel ? el('div', { class: 'wild' }, el('div', { class: 'wild-head' }, icon('rocket', 16), 'Skæv vinkel'), el('p', {}, txt(m.skaevVinkel))) : null,
           effectLine(m))));
