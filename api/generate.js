@@ -290,10 +290,19 @@ async function callApi(key, body, mode) {
   return fetch(API_URL, { method: 'POST', headers, body });
 }
 
+// Engelsk version: instruktionerne er på dansk, men alt indhold skrives på engelsk.
+const LANG_EN = `OUTPUT LANGUAGE: ENGLISH. The instructions above are in Danish. Follow them exactly, but write every text value in the JSON in clear, natural English (British spelling), including names of contexts, headlines, ad copy, newsletter copy, explanations and lists. This applies even when the company's website is in Danish: translate what you take from it.
+- Danish holidays, traditions and seasons keep a short English name, with the Danish name in brackets where it helps, e.g. "Shrovetide (Fastelavn)", "Great Prayer Day (Store Bededag)", "Autumn half-term (efterårsferie)".
+- Write dates in English, e.g. "Sunday 31 October", "From 17 October", "Weeks 7 and 8".
+- Keep ids, enum values and JSON keys exactly as specified. Company names, brand names and product names stay as they are.
+- Amounts stay in Danish kroner (DKK) when relevant.`;
+
 async function askAI(system, user, maxTokens, schema) {
   const key = getKey();
   if (!key) throw new Error('Serveren mangler en API-nøgle (ANTHROPIC_API_KEY).');
-  const base = { model: MODEL, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] };
+  const lang = usageStore.getStore()?.lang;
+  const sys = lang === 'en' ? `${system}\n\n${LANG_EN}` : system;
+  const base = { model: MODEL, max_tokens: lang === 'en' ? Math.round(maxTokens * 1.1) : maxTokens, system: sys, messages: [{ role: 'user', content: user }] };
   let useSchema = Boolean(schema);
 
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -842,10 +851,11 @@ export default async function handler(req, res) {
     return;
   }
   const started = Date.now();
-  const usage = { input: 0, output: 0 };
+  const usage = { input: 0, output: 0, lang: 'da' };
   let step = 'ukendt';
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    usage.lang = body.lang === 'en' ? 'en' : 'da';
     step = ['profile', 'calendar', 'package', 'page', 'landing', 'brief', 'competitors', 'personalize'].includes(body.step) ? body.step : 'ukendt';
     let result;
     const host = String(req.headers?.host || '').replace(/[^a-z0-9.:-]/gi, '');
