@@ -83,12 +83,20 @@ function progressUi() {
   };
 }
 
-async function api(step, payload, message) {
+async function postGenerate(step, payload) {
+  const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ step, ...payload }) });
+  const data = await res.json().catch(() => ({ error: 'Serveren svarede ikke som ventet.' }));
+  if (!res.ok || data.error) { const e = new Error(data.error || 'Noget gik galt.'); e.code = data.code; e.step = step; throw e; }
+  return data;
+}
+
+// Viser progress bar mens én eller flere forespørgsler kører samtidig.
+async function withProgress(steps, message, task) {
   const loading = document.getElementById('loading');
   document.getElementById('loading-text').textContent = message;
   const ui = progressUi();
-  const total = expectedSeconds(step, payload);
-  const phases = PHASES[step] || [];
+  const total = Math.max(...steps.map(([st, pl]) => expectedSeconds(st, pl))) + (steps.length > 1 ? 4 : 0);
+  const phases = steps.flatMap(([st]) => PHASES[st] || []);
   const started = Date.now();
   const tick = (done) => {
     const t = (Date.now() - started) / 1000;
@@ -108,18 +116,23 @@ async function api(step, payload, message) {
   loading.hidden = false;
   state.error = '';
   try {
-    const res = await fetch('/api/generate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ step, ...payload }) });
-    const data = await res.json().catch(() => ({ error: 'Serveren svarede ikke som ventet.' }));
-    if (!res.ok || data.error) { const e = new Error(data.error || 'Noget gik galt.'); e.code = data.code; throw e; }
-    rememberSeconds(step, (Date.now() - started) / 1000);
+    const out = await task((st) => rememberSeconds(st, (Date.now() - started) / 1000));
     clearInterval(timer);
     tick(true);
     await new Promise((r) => setTimeout(r, 250));
-    return data;
+    return out;
   } finally {
     clearInterval(timer);
     loading.hidden = true;
   }
+}
+
+async function api(step, payload, message) {
+  return withProgress([[step, payload]], message, async (done) => {
+    const data = await postGenerate(step, payload);
+    done(step);
+    return data;
+  });
 }
 
 function showError(err) {
@@ -127,11 +140,15 @@ function showError(err) {
   render();
 }
 
+const STEP_LABELS = [['profile', 'Profil'], ['calendar', 'Vælg kontekst'], ['campaign', 'Kampagne'], ['measure', 'Mål og del']];
 function updateSteps() {
   const steps = document.getElementById('steps');
   steps.hidden = state.view === 'start';
-  const order = ['profile', 'calendar', 'package'];
-  const cur = order.indexOf(['page', 'workshop', 'brief'].includes(state.view) ? 'calendar' : state.view);
+  if (steps.children.length !== STEP_LABELS.length) {
+    steps.replaceChildren(...STEP_LABELS.map(([id, label], i) => el('li', { 'data-step': id }, `${i + 1} ${label}`)));
+  }
+  const map = { page: 'calendar', workshop: 'calendar', brief: 'measure', package: 'campaign' };
+  const cur = STEP_LABELS.findIndex(([id]) => id === (map[state.view] || state.view));
   steps.querySelectorAll('li').forEach((li, i) => {
     li.className = i < cur ? 'done' : i === cur ? 'current' : '';
     if (i === cur) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
@@ -151,6 +168,8 @@ const ICON_PATHS = {
   print: '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>',
   doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   snow: '<path d="M12 2v20M4 6l16 12M20 6 4 18"/><path d="m9 3 3 2 3-2M9 21l3-2 3 2"/>',
   rain: '<path d="M20 15.5A4.5 4.5 0 0 0 17.5 7 6 6 0 0 0 6 9a4 4 0 0 0 0 8h11"/><path d="M8 19v2M12 19v3M16 19v2"/>',
   thermo: '<path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',
@@ -992,27 +1011,27 @@ function renderCalendar() {
         el('button', { class: 'linkish', style: 'margin:0', 'aria-label': 'Luk', onclick: () => { state.share = null; render(); } }, 'Luk')),
       el('p', { class: 'muted', style: 'margin:8px 0 0;font-size:13px' }, `Alle med linket kan se kalenderen. Den gemmes anonymt og slettes automatisk ${fmtDate(new Date(state.share.udloeber))}.`)) : null,
     (() => {
-      let n = 0;
-      const sec = {};
-      const thread = brandThread(items);
+      const tab = state.calTab || 'kalender';
       const rd = radar();
-      if (rd) sec.nu = ++n;
-      if (thread) sec.traad = ++n;
-      sec.kal = ++n;
-      if (weather.length) sec.vejr = ++n;
-      if (undated.length) sec.perioder = ++n;
-      sec.effekt = ++n;
-      sec.side = ++n;
-      sec.mangler = ++n;
-      state._sec = sec;
+      const tabs = [['kalender', 'calendar', 'Kalender'], ['aar', 'pillars', 'Årsoverblik'], ['effekt', 'chart', 'Effekt']];
       return [
-        jumpNav([rd && [sec.nu, 'sec-nu', 'Det skal I nu'], thread && [sec.traad, 'sec-traad', 'Rød tråd'], [sec.kal, 'sec-kal', 'Kalender'], weather.length && [sec.vejr, 'sec-vejr', 'Vejr-triggere'], undated.length && [sec.perioder, 'sec-perioder', 'Perioder og nye forslag'], [sec.effekt, 'sec-effekt', 'Effekt'], [sec.side, 'sec-side', 'Tjek en side'], [sec.mangler, 'sec-mangler', 'Mangler der noget?']]),
-        el('p', { class: 'how-to' }, icon('bulb', 16), el('span', {}, el('b', {}, 'Sådan bruger du siden: '), 'Klik på en kontekst i kalenderen for at se indsigt, budskaber og en skæv vinkel. Vælg derefter kanaler, og få kreativt input. Brug det som afsæt for årsplanen eller en brainstorm med teamet.')),
-        rd ? [secHead(sec.nu, 'sec-nu', 'Det skal I nu', 'Kontekster, hvor kampagnen skal i gang inden for 30 dage, beregnet ud fra jeres købsrejse.'), rd] : null,
-        thread ? [secHead(sec.traad, 'sec-traad', 'Årets røde tråd', 'Brandet styrer, konteksterne er anledningen. Klik på en brandsøjle for at se dens kontekster.'), thread, contentGaps(items)] : contentGaps(items),
-        secHead(sec.kal, 'sec-kal', 'Kalenderen', 'Årets kontekster måned for måned. Brandmomenter er markeret med stjerne.')
+        el('div', { class: 'cal-tabs', role: 'tablist', 'aria-label': 'Visning' }, ...tabs.map(([id, ic, label]) =>
+          el('button', { type: 'button', role: 'tab', class: 'cal-tab', 'aria-selected': String(tab === id), onclick: () => { state.calTab = id; render(); } }, icon(ic, 16), label))),
+        tab === 'kalender' ? el('p', { class: 'how-to slim' }, icon('bulb', 16), el('span', {}, 'Vælg en kontekst, og lav en kampagne til den.')) : null,
+        tab === 'kalender' && rd ? [el('h2', { class: 'sub-h' }, 'Det skal I nu'), rd] : null
       ].flat();
     })(),
+    state.calTab === 'aar' ? el('div', { class: 'row' }, el('div', { class: 'grow' },
+      (() => { const t = brandThread(items); return t ? [el('h2', { class: 'sub-h', style: 'margin-top:0' }, 'Årets røde tråd'), el('p', { class: 'muted sub-p' }, 'Brandet styrer, konteksterne er anledningen. Klik på en brandsøjle for at filtrere kalenderen.'), t] : []; })(),
+      contentGaps(items),
+      weather.length ? [el('h2', { class: 'sub-h' }, 'Vejr-triggere'), el('p', { class: 'muted sub-p' }, 'Ingen fast dato. Aktiveres, når vejret ændrer sig i dit marked.'),
+        el('div', { class: 'card weather', style: 'margin-top:0' }, forecastStrip(), el('div', { class: 'weather-list compact' }, ...weather.map(itemButton)), weatherGuide())] : null,
+      undated.length ? [el('h2', { class: 'sub-h' }, 'Perioder og nye forslag'), el('p', { class: 'muted sub-p' }, 'Kontekster uden fast dato og nye kontekster foreslået af AI.'),
+        el('div', { class: 'card' }, el('div', { class: 'weather-list undated compact', style: 'margin-top:0' }, ...undated.map(itemButton)))] : null,
+      el('h2', { class: 'sub-h' }, 'Mangler der en kontekst?'), suggestForm()
+    ), s ? detailPanel() : null) : null,
+    state.calTab === 'effekt' ? el('div', {}, el('p', { class: 'muted', style: 'margin:0 0 14px' }, 'Registrér resultaterne af jeres tests, og se om kontekstvinklen faktisk skaber værdi.'), effectSection()) : null,
+    (state.calTab || 'kalender') !== 'kalender' ? null : el('div', { class: 'cal-main' },
     el('div', { class: 'legend' },
       ...[['fast', 'calendar', 'Fast dato'], ['saeson', 'leaf', 'Sæson'], ['kontekst', 'clock', 'Tidsskifte'], ['vejr', 'sun', 'Vejr-trigger'], ['b2b', 'briefcase', 'B2B']]
         .map(([t, ic, label]) => el('span', { class: `legend-item t-${t}` }, icon(ic, 14), label)),
@@ -1030,24 +1049,13 @@ function renderCalendar() {
             ...c.items.map(itemButton)
           )))
         ),
-        weather.length ? secHead(state._sec.vejr, 'sec-vejr', 'Vejr-triggere', 'Ingen fast dato. Aktiveres, når vejret ændrer sig i dit marked.') : null,
-        weather.length ? el('div', { class: 'card weather', style: 'margin-top:0' },
-          forecastStrip(),
-          el('div', { class: `weather-list${state.showDetails ? '' : ' compact'}` }, ...weather.map(itemButton)),
-          weatherGuide()
-        ) : null,
-        undated.length ? secHead(state._sec.perioder, 'sec-perioder', 'Perioder og nye forslag', 'Kontekster uden fast dato og nye kontekster foreslået af AI.') : null,
-        undated.length ? el('div', { class: 'card' },
-          el('div', { class: `weather-list undated${state.showDetails ? '' : ' compact'}`, style: 'margin-top:0' }, ...undated.map(itemButton))
-        ) : null,
-        secHead(state._sec.effekt, 'sec-effekt', 'Effekt af jeres tiltag', 'Registrér resultaterne af jeres tests, og se om kontekstvinklen faktisk skaber værdi.'),
-        effectSection(),
-        secHead(state._sec.side, 'sec-side', 'Tjek en side på jeres website', 'Få konkrete forslag til, hvordan en kategori-, landings- eller produktside kan bruge konteksten de næste 3 måneder.'),
-        pageCheckCard(),
-        secHead(state._sec.mangler, 'sec-mangler', 'Mangler der en kontekst?', 'Hjælp med at gøre biblioteket bedre for alle.'),
-        suggestForm()
+        weather.length || undated.length ? el('p', { class: 'muted', style: 'font-size:14px;margin:12px 0 0' }, `Plus ${weather.length ? weather.length + ' vejr-triggere' : ''}${weather.length && undated.length ? ' og ' : ''}${undated.length ? undated.length + ' perioder og nye forslag' : ''} under `, el('button', { type: 'button', class: 'linkish', style: 'margin:0', onclick: () => { state.calTab = 'aar'; render(); } }, 'Årsoverblik'), '.') : null
       ),
-      s ? el('aside', { class: 'side card detail', 'aria-label': 'Valgt kontekst' },
+      s ? detailPanel() : null
+    )));
+
+  function detailPanel() {
+    return el('aside', { class: 'side card detail', 'aria-label': 'Valgt kontekst' },
         el('div', { class: `detail-head t-${s.type}` }, icon(contextIcon(s), 32, 'ic detail-ic'),
           el('div', {}, el('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px' }, el('span', { class: 'pill on-tint' }, TYPE_NAMES[s.type] || s.type), el('span', { class: 'pill on-tint' }, txt(s.geografi))),
             el('h2', {}, txt(s.navn)))),
@@ -1070,6 +1078,8 @@ function renderCalendar() {
             ? el('p', { class: 'content-line has', style: 'margin-top:12px' }, icon('cloud', 15), 'Live-prognose fra DMI: Triggeren rammer ikke de næste 2-3 døgn.')
             : el('p', { class: 'content-line gap', style: 'margin-top:12px' }, icon('thermo', 15), el('span', {}, el('b', {}, 'Live-prognose fra DMI: '), wx.detail, ' Gør kreativerne klar nu.'));
         })(),
+        el('button', { class: 'btn big cta-camp', onclick: () => startCampaign(s) }, state.campaignResults?.[s.id] ? 'Åbn kampagnen ' : 'Lav kampagne ', icon('arrow', 18)),
+        el('p', { class: 'muted', style: 'font-size:13px;margin:6px 0 0;text-align:center' }, 'Annoncer, nyhedsbrev og optimering af jeres website'),
         el('button', { type: 'button', class: 'more-btn', 'aria-expanded': String(state.moreOpen), onclick: () => { state.moreOpen = !state.moreOpen; render(); } },
           el('span', {}, state.moreOpen ? 'Færre detaljer' : 'Flere detaljer'), el('small', {}, state.moreOpen ? '' : 'Kampagnestart, budskab pr. segment, produkter, kanaler'), el('i', { class: state.moreOpen ? 'up' : '' })),
         state.moreOpen ? el('div', { class: 'more' },
@@ -1085,12 +1095,9 @@ function renderCalendar() {
           el('span', {}, 'Relevant for jer?'),
           voteButtons(`k:${s.id}`, (dir) => sendFeedback({ type: 'stem-kontekst', id: s.id, vote: dir, kontekst: isNew(s) ? { navn: s.navn, type: s.type, tidspunkt: s.hvornaar, geografi: /hele landet/i.test(txt(s.geografi)) ? 'national' : 'regional', relevans: s.behov } : null }))),
         el('p', { class: 'muted', style: 'font-size:12px;margin:4px 0 0' }, PRIVACY_NOTE),
-        creativePicker(makePackage),
-        el('button', { type: 'button', class: 'btn ghost', style: 'width:100%;margin-top:10px', onclick: () => makeBrief(s) }, icon('doc', 16), isBrandMoment(s) ? 'Lav kampagnebrief til brandmomentet' : 'Lav kampagnebrief'),
         errorBox()
-      ) : null
-    )
-  );
+      );
+  }
 }
 
 // ---------- 4. Kreativ pakke ----------
@@ -1314,7 +1321,7 @@ function measurePlan(pkg, m) {
   const mp = pkg.maaleplan || {};
   const ev = parseDate(m.dato);
   const campaign = `${utmSlug(m.navn)}-${(ev || new Date()).getFullYear()}`;
-  if (state.utmBase === undefined || state.utmBaseFor !== state.packageKey) { state.utmBase = state.profile?.url || ''; state.utmBaseFor = state.packageKey; }
+  if (state.utmBase === undefined || state.utmBaseFor !== state.packageKey) { state.utmBase = (campaignResult()?.channels.includes('website') && campaignResult()?.webUrl) || state.profile?.url || ''; state.utmBaseFor = state.packageKey; }
   const plats = state.packageKey.split('|')[1]?.split(',').filter((id) => UTM[id]) || [];
   const rows = plats.flatMap((id) => {
     const pl = PLATFORMS.find((x) => x.id === id) || { navn: id };
@@ -1755,7 +1762,7 @@ function renderBrief() {
   const list = (xs) => el('ul', {}, ...arr(xs).map((x) => el('li', {}, txt(x))));
   return el('div', { class: 'wrap brief' },
     el('div', { class: 'no-print ws-bar' },
-      el('button', { class: 'linkish', style: 'margin:0', onclick: () => setView('calendar') }, '← Tilbage til kontekstkalenderen'),
+      el('button', { class: 'linkish', style: 'margin:0', onclick: () => setView(state.campaign?.id === state.briefId && campaignResult() ? 'measure' : 'calendar') }, state.campaign?.id === state.briefId && campaignResult() ? '← Tilbage til Mål og del' : '← Tilbage til kontekstkalenderen'),
       el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' },
         el('button', { class: 'btn ghost', onclick: copy }, 'Kopiér briefen'),
         el('button', { class: 'btn', onclick: () => window.print() }, icon('print', 16), 'Print eller gem som PDF'))),
@@ -1783,10 +1790,276 @@ function renderBrief() {
   );
 }
 
+// ---------- Trin 3: Kampagne ----------
+
+const CHANNELS = [
+  ...PLATFORMS,
+  { id: 'website', navn: 'Website', note: 'Optimér en side på sitet til konteksten', ic: 'globe' }
+];
+
+function suggestedPage() {
+  const sider = arr(state.profile?.sider);
+  const pick = sider.find((x) => /kategori|produkt/i.test(x.navn)) || sider.find((x) => x.navn === 'Forside');
+  return pick ? pick.url : (state.profile?.url || '');
+}
+
+function startCampaign(m) {
+  if (!m) return;
+  const prev = state.campaign && state.campaign.id === m.id ? state.campaign : null;
+  state.campaign = prev || { id: m.id, channels: [...state.platforms, ...(state.profile?.url ? ['website'] : [])], webUrl: suggestedPage(), phase: 'setup', tab: '', seg: 0 };
+  if (!prev && state.campaignResults?.[m.id]) state.campaign.phase = 'result';
+  setView('campaign');
+}
+
+function campaignMoment() { return arr(state.calendar?.oejeblikke).find((x) => x.id === state.campaign?.id); }
+function campaignResult() { return state.campaignResults?.[state.campaign?.id]; }
+
+async function runCampaign() {
+  const c = state.campaign;
+  const m = campaignMoment();
+  const social = c.channels.filter((id) => id !== 'website');
+  const web = c.channels.includes('website');
+  if (!social.length && !web) { c.error = 'Vælg mindst én kanal.'; return render(); }
+  if (web && !txt(c.webUrl).trim()) { c.error = 'Skriv adressen på den side, der skal optimeres.'; return render(); }
+  c.error = '';
+  const kontekster = arr(state.calendar?.oejeblikke).map((x) => ({ navn: x.navn, hvornaar: x.hvornaar, dato: x.dato, soejle: x.soejle, prioritet: x.prioritet }));
+  const start = campaignStart(m);
+  const moment = { ...m, kampagnestart: start ? fmtDate(start) : '' };
+  const steps = [];
+  if (social.length) steps.push(['package', { platforms: social }]);
+  if (web) steps.push(['page', {}]);
+  try {
+    const result = await withProgress(steps, `Laver kampagne til ${c.channels.length} kanal${c.channels.length > 1 ? 'er' : ''}`, async (done) => {
+      const jobs = [];
+      if (social.length) jobs.push(postGenerate('package', { profile: state.profile, moment: m, platforms: social }).then((d) => { done('package'); return ['pkg', d]; }));
+      if (web) jobs.push(postGenerate('page', { profile: state.profile, url: c.webUrl, moment, kontekster }).then((d) => { done('page'); return ['page', d]; }).catch((err) => ['pageError', err.message]));
+      return Object.fromEntries(await Promise.all(jobs));
+    });
+    state.campaignResults = state.campaignResults || {};
+    state.campaignResults[m.id] = { ...result, channels: [...c.channels], webUrl: c.webUrl };
+    if (result.pkg) { state.packageKey = `${m.id}|${social.join(',')}`; state.packages[state.packageKey] = result.pkg; }
+    if (result.page) state.pageHistory = [result.page, ...arr(state.pageHistory).filter((r) => r.url !== result.page.url)].slice(0, 5);
+    c.phase = 'result';
+    c.tab = '';
+    c.seg = 0;
+    if (result.pkg) track('pakke');
+    if (result.page) track('sidetjek');
+    render();
+    window.scrollTo(0, 0);
+  } catch (err) {
+    c.error = err.message;
+    render();
+  }
+}
+
+function contextStrip(m) {
+  const start = campaignStart(m);
+  return el('div', { class: 'ctx-strip' },
+    el('span', { class: `title-badge t-${m.type}` }, icon(contextIcon(m), 24)),
+    el('div', { class: 'ctx-strip-txt' },
+      el('div', { class: 'ctx-strip-top' }, isBrandMoment(m) ? el('span', { class: 'bm-badge' }, icon('star', 11), el('span', { class: 'bm-txt' }, 'Brandmoment')) : null, m.soejle ? pillarTag(m.soejle) : null),
+      el('h1', { class: 'page-title', style: 'margin:2px 0 2px' }, txt(m.navn)),
+      el('p', { class: 'muted', style: 'margin:0' }, txt(m.hvornaar), start ? ` · Kampagnestart ${fmtDate(start)}` : '')));
+}
+
+function channelTiles(c) {
+  const domain = siteOrigin();
+  const toggle = (id) => { c.channels = c.channels.includes(id) ? c.channels.filter((x) => x !== id) : [...c.channels, id]; if (id !== 'website') state.platforms = c.channels.filter((x) => x !== 'website'); render(); };
+  const sider = arr(state.profile?.sider);
+  return el('div', {},
+    el('div', { class: 'ch-grid' }, ...CHANNELS.map((ch) => {
+      const on = c.channels.includes(ch.id);
+      return el('button', { type: 'button', class: `ch-tile${on ? ' on' : ''}${ch.id === 'website' ? ' web' : ''}`, 'aria-pressed': String(on), onclick: () => toggle(ch.id) },
+        el('span', { class: 'ch-tile-ic' }, icon(ch.ic, 22)),
+        el('span', { class: 'ch-tile-txt' }, el('b', {}, ch.navn), el('small', {}, ch.note)),
+        el('span', { class: 'ch-tile-check', 'aria-hidden': 'true' }, on ? icon('check', 16) : null));
+    })),
+    c.channels.includes('website') ? el('div', { class: 'web-pick' },
+      el('label', { class: 'field-label', for: 'web-url' }, 'Hvilken side skal optimeres til konteksten?'),
+      el('input', { id: 'web-url', class: 'input', style: 'height:48px', value: c.webUrl || '', placeholder: domain ? `${domain}/kategori/vinterjakker` : 'dinvirksomhed.dk/kategori', oninput: (e) => { c.webUrl = e.target.value; } }),
+      sider.length ? el('div', { class: 'chips', style: 'margin-top:8px' }, el('span', { class: 'muted', style: 'font-size:13px' }, 'Forslag fra jeres site:'),
+        ...sider.map((x) => el('button', { type: 'button', class: `chip pick${c.webUrl === x.url ? ' on' : ''}`, onclick: () => { c.webUrl = x.url; render(); } }, txt(x.navn)))) : null,
+      domain ? el('p', { class: 'muted', style: 'font-size:13px;margin:8px 0 0' }, `Siden skal ligge på ${domain}. Vælg den side, kunderne lander på, fx en kategori- eller kampagneside.`) : null) : null
+  );
+}
+
+function websiteResult(r, err) {
+  if (err) return el('section', { class: 'card' }, el('h2', { class: 'card-title' }, icon('globe', 20, 'ic title-ic'), 'Website'), el('div', { class: 'error' }, txt(err)), el('p', { class: 'muted' }, 'De øvrige kanaler er lavet. Prøv en anden side under "Skift kanaler".'));
+  if (!r) return null;
+  const fe = r.foerEfter || {};
+  return el('div', { class: 'stack' },
+    el('section', { class: 'card platform' },
+      el('header', {}, el('div', { class: 'pf-title' }, el('span', { class: 'pf-ic' }, icon('globe', 20)), el('h2', {}, 'Website')), el('span', { class: 'muted', style: 'font-size:13px;overflow-wrap:anywhere' }, `${prettyUrl(r.url)}${r.sidetype ? ' · ' + txt(r.sidetype) : ''}`)),
+      el('p', { style: 'margin:0 0 14px' }, txt(r.opsummering)),
+      (fe.foer || fe.efter) ? el('div', { class: 'fe' },
+        el('section', { class: 'fe-before' }, el('div', { class: 'eyebrow-dark' }, 'Før'), el('div', { class: 'fe-h' }, txt(fe.foer) || '–')),
+        el('div', { class: 'fe-arrow', 'aria-hidden': 'true' }, '→'),
+        el('section', { class: 'fe-after' }, el('div', { class: 'eyebrow' }, 'Efter'), el('div', { class: 'fe-h' }, txt(fe.efter)), fe.underrubrik ? el('p', {}, txt(fe.underrubrik)) : null)) : null),
+    el('section', { class: 'card' },
+      el('h3', { class: 'card-title', style: 'margin:0 0 12px;font-size:18px' }, icon('list', 18, 'ic title-ic'), 'Ændringer på siden'),
+      el('ol', { class: 'chg' }, ...arr(r.aendringer).map((a, i) => el('li', { class: 'chg-item flat' },
+        el('span', { class: 'chg-num' }, String(i + 1)),
+        el('div', { class: 'chg-body' },
+          el('div', { class: 'chips', style: 'margin-bottom:6px' }, el('span', { class: 'pill' }, txt(a.omraade))),
+          el('p', { class: 'chg-forslag' }, txt(a.forslag)),
+          a.nu ? el('p', { class: 'chg-nu' }, el('b', {}, 'Nu: '), txt(a.nu)) : null,
+          a.maal ? el('p', { class: 'chg-maal' }, icon('target', 14), el('span', {}, el('b', {}, 'Mål: '), txt(a.maal))) : null))))),
+    arr(r.plan).length ? el('section', { class: 'card' },
+      el('h3', { class: 'card-title', style: 'margin:0 0 16px;font-size:18px' }, icon('calendar', 18, 'ic title-ic'), 'Plan for siden'),
+      el('div', { class: 'plan' }, ...arr(r.plan).map((p) => el('div', { class: 'plan-step' }, el('span', { class: 'plan-dot' }), el('b', {}, txt(p.periode)), el('p', {}, txt(p.fokus)))))) : null
+  );
+}
+
+function socialResult(pkg, id, seg, m) {
+  const types = arr(pkg.kundetyper);
+  const k = types[seg] || types[0] || {};
+  const cards = {
+    meta: () => k.meta && platform('Meta feed', 'Facebook og Instagram', field('Primær tekst', k.meta?.primaer, 125), field('Overskrift', k.meta?.overskrift, 40), field('Knap', k.meta?.knap), direction('Kreativ retning', k.meta?.retning)),
+    stories: () => k.stories && platform('Stories og Reels', 'Instagram og Facebook · 9:16', field('Hook, første 2 sekunder', k.stories?.hook, 40), list('Tekst på skærmen', k.stories?.skaerm), direction('Kreativ retning', k.stories?.retning)),
+    google: () => k.google && platform('Google Søgning', 'Responsiv søgeannonce', list('Overskrifter', k.google?.overskrifter, 30), list('Beskrivelser', k.google?.beskrivelser, 90), direction('Søgeord at byde på', arr(k.google?.soegeord).join(', '))),
+    display: () => k.display && platform('Display', 'Responsive bannere', field('Kort overskrift', k.display?.kort, 30), field('Lang overskrift', k.display?.lang, 90), field('Beskrivelse', k.display?.beskrivelse, 90), direction('Kreativ retning', k.display?.retning)),
+    snapchat: () => k.snapchat && platform('Snapchat', 'Snap Ads · 9:16', field('Overskrift', k.snapchat?.overskrift, 34), direction('Kreativ retning', k.snapchat?.retning)),
+    nyhedsbrev: () => k.nyhedsbrev && platform('Nyhedsbrev', `Udsendes: ${txt(m.start)}`, field('Emnelinje', k.nyhedsbrev?.emne, 50), field('Preheader', k.nyhedsbrev?.preheader, 90), direction('Indholdsidé', k.nyhedsbrev?.ide))
+  };
+  const card = cards[id] ? cards[id]() : null;
+  return el('div', {},
+    types.length > 1 ? el('div', { class: 'seg-tabs', role: 'tablist', 'aria-label': 'Segment' },
+      el('span', { class: 'muted', style: 'font-size:13px;margin-right:4px' }, 'Segment:'),
+      ...types.map((t, i) => el('button', { type: 'button', role: 'tab', class: 'seg-tab', 'aria-selected': String(i === seg), onclick: () => { state.campaign.seg = i; render(); } }, txt(t.kundetype)))) : null,
+    card || el('p', { class: 'muted' }, 'Ingen copy til denne kanal.'));
+}
+
+function renderCampaign() {
+  const c = state.campaign;
+  const m = campaignMoment();
+  if (!c || !m) { state.view = 'calendar'; return renderCalendar(); }
+  const r = c.phase === 'result' ? campaignResult() : null;
+  const back = el('button', { class: 'linkish', style: 'margin:0 0 10px', onclick: () => setView('calendar') }, '← Vælg en anden kontekst');
+
+  if (!r) {
+    const n = c.channels.length;
+    return el('div', { class: 'wrap', style: 'padding-bottom:64px' },
+      back,
+      contextStrip(m),
+      el('div', { class: 'camp-setup' },
+        el('section', { class: 'card camp-main' },
+          el('div', { class: 'step-eyebrow' }, 'Vælg kanaler'),
+          el('h2', { style: 'margin:2px 0 4px' }, 'Hvor skal kampagnen ud?'),
+          el('p', { class: 'muted', style: 'margin:0 0 16px' }, 'Alle kanaler får den samme kerneidé, tilpasset formatet. Vælg Website for at få konkrete ændringer til en side på jeres site.'),
+          channelTiles(c),
+          c.error ? el('div', { class: 'error', role: 'alert', style: 'margin-top:14px' }, c.error) : null,
+          el('div', { class: 'camp-go' },
+            el('span', { class: 'muted' }, n ? `${n} kanal${n > 1 ? 'er' : ''} valgt` : 'Ingen kanaler valgt'),
+            el('button', { class: 'btn big', disabled: !n, onclick: runCampaign }, 'Lav kampagne ', icon('arrow', 18)))),
+        el('aside', { class: 'card camp-side' },
+          el('div', { class: 'label' }, 'Kundeindsigt'), el('p', {}, txt(m.behov)),
+          el('div', { class: 'dark', style: 'padding:16px' }, el('div', { class: 'eyebrow' }, 'Headline-forslag'), el('div', { class: 'quote', style: 'font-size:18px' }, txt(m.tekstforslag))),
+          m.skaevVinkel ? el('div', { class: 'wild' }, el('div', { class: 'wild-head' }, icon('rocket', 16), 'Skæv vinkel'), el('p', {}, txt(m.skaevVinkel))) : null,
+          effectLine(m))));
+  }
+
+  const pkg = r.pkg;
+  const ids = r.channels.filter((id) => id === 'website' || (pkg && arr(pkg.kundetyper).some((k) => k[id])));
+  const focus = arr(pkg?.kanalfokus?.kanaler).join(' ').toLowerCase();
+  const isFocus = (id) => { const nm = (CHANNELS.find((x) => x.id === id)?.navn || '').toLowerCase(); return focus && (focus.includes(nm) || focus.includes(nm.split(' ')[0])); };
+  if (!ids.includes(c.tab)) c.tab = ids.find(isFocus) || ids[0];
+  const copyAll = async () => {
+    const parts = [];
+    if (pkg) parts.push(packageRows(pkg).filter(([, , v]) => txt(v)).map(([a, b, v]) => `${a}${b ? ' · ' + b : ''}: ${v}`).join('\n'));
+    if (r.page) parts.push(pageAsText(r.page));
+    try { await navigator.clipboard.writeText(`${m.navn}\n\n${parts.join('\n\n')}`); alert('Hele kampagnen er kopieret.'); } catch { alert('Kopiering blev blokeret af browseren.'); }
+  };
+  const csv = () => {
+    if (!pkg) return;
+    const q = (v) => `"${txt(v).replace(/"/g, '""')}"`;
+    const body = [['Kanal', 'Felt', 'Tekst', 'Tegn'], ...packageRows(pkg).filter(([, , v]) => txt(v)).map((row) => [...row, txt(row[2]).length])].map((row) => row.map(q).join(';')).join('\r\n');
+    downloadFile(`kampagne-${m.id}.csv`, '﻿' + body, 'text/csv');
+  };
+
+  return el('div', { class: 'wrap', style: 'padding-bottom:64px' },
+    back,
+    el('div', { class: 'camp-head' }, contextStrip(m),
+      el('div', { class: 'camp-actions' },
+        el('button', { class: 'btn ghost small', onclick: () => { c.phase = 'setup'; render(); } }, 'Skift kanaler'),
+        pkg ? el('button', { class: 'btn ghost small', onclick: csv }, icon('download', 15), 'CSV') : null,
+        el('button', { class: 'btn ghost small', onclick: copyAll }, 'Kopiér alt'))),
+    pkg ? el('section', { class: 'dark camp-hero' },
+      el('div', { class: 'camp-hero-main' },
+        el('div', { class: 'eyebrow' }, 'Kerneidé'),
+        el('div', { class: 'display camp-idea' }, txt(pkg.kernebudskab)),
+        arr(pkg.vinkler).length ? el('div', { class: 'camp-angles' }, ...arr(pkg.vinkler).map((v) => el('span', { title: txt(v.tekst) }, txt(v.navn)))) : null),
+      arr(pkg.udAfBoksen).length ? el('div', { class: 'camp-wild' },
+        el('div', { class: 'wild-head', style: 'color:#FCD34D' }, icon('rocket', 16), 'Skæve idéer'),
+        ...arr(pkg.udAfBoksen).map((w) => el('details', {}, el('summary', {}, txt(w.titel)), el('p', {}, txt(w.ide)), w.hvorfor ? el('p', { class: 'camp-why' }, txt(w.hvorfor)) : null))) : null) : null,
+    el('div', { class: 'camp-body' },
+      el('nav', { class: 'camp-nav', 'aria-label': 'Kanaler' },
+        el('div', { class: 'label', style: 'margin:0 0 8px' }, 'Kanaler'),
+        ...ids.map((id) => {
+          const ch = CHANNELS.find((x) => x.id === id);
+          return el('button', { type: 'button', class: `camp-nav-item${c.tab === id ? ' on' : ''}`, 'aria-current': c.tab === id ? 'true' : null, onclick: () => { c.tab = id; render(); } },
+            icon(ch.ic, 18), el('span', {}, ch.navn), isFocus(id) ? el('span', { class: 'focus-dot', title: 'Prioritér ved begrænset budget' }, icon('star', 12)) : null);
+        }),
+        r.pageError && !ids.includes('website') ? el('button', { type: 'button', class: `camp-nav-item${c.tab === 'website' ? ' on' : ''}`, onclick: () => { c.tab = 'website'; render(); } }, icon('globe', 18), el('span', {}, 'Website'), el('span', { class: 'err-dot' }, '!')) : null,
+        pkg?.kanalfokus ? el('p', { class: 'camp-focus' }, icon('star', 13), el('span', {}, el('b', {}, 'Kanalfokus: '), txt(pkg.kanalfokus.begrundelse))) : null),
+      el('div', { class: 'camp-content' },
+        c.tab === 'website' ? websiteResult(r.page, r.pageError) : pkg ? socialResult(pkg, c.tab, c.seg || 0, m) : null,
+        arr(pkg?.brandbaerer).length ? el('section', { class: 'card', style: 'margin-top:16px' },
+          el('h3', { class: 'card-title', style: 'margin:0 0 4px;font-size:17px' }, icon('pillars', 18, 'ic title-ic'), 'Skal gå igen i alle kanaler'),
+          el('ul', { class: 'carriers', style: 'margin-top:10px' }, ...arr(pkg.brandbaerer).map((x) => el('li', {}, icon('check', 16), el('span', {}, txt(x)))))) : null)),
+    el('div', { class: 'camp-next' },
+      el('div', {},
+        el('b', {}, 'Var kampagnen brugbar?'),
+        voteButtons(`i:${m.id}|${r.channels.join(',')}`, (dir) => sendFeedback({ type: 'stem-input', vote: dir, kontekst: m.navn, kernebudskab: pkg?.kernebudskab, vinkler: arr(pkg?.vinkler).map((v) => txt(v.navn)) }), ['Brugbar', 'Ikke brugbar'])),
+      el('button', { class: 'btn big', onclick: () => setView('measure') }, 'Næste: Mål og del ', icon('arrow', 18))),
+    el('p', { class: 'muted', style: 'font-size:13px;margin-top:16px' }, 'Brug kampagnen som inspiration og afsæt. Tegngrænserne følger platformenes anbefalinger. Gennemgå copy og fakta, før noget går i produktion.')
+  );
+}
+
+// ---------- Trin 4: Mål og del ----------
+
+function renderMeasure() {
+  const m = campaignMoment();
+  const r = campaignResult();
+  if (!m || !r) { state.view = 'calendar'; return renderCalendar(); }
+  const social = r.channels.filter((id) => id !== 'website');
+  state.packageKey = `${m.id}|${social.join(',')}`;
+  if (state.effectForm === undefined || state.effectFormFor !== m.id) { state.effectForm = null; state.effectFormFor = m.id; }
+  return el('div', { class: 'wrap', style: 'padding-bottom:64px' },
+    el('button', { class: 'linkish', style: 'margin:0 0 10px', onclick: () => setView('campaign') }, '← Tilbage til kampagnen'),
+    contextStrip(m),
+    el('div', { class: 'measure-grid' },
+      el('div', { class: 'stack' },
+        el('div', { class: 'step-eyebrow', style: 'margin-top:8px' }, 'Før kampagnen'),
+        el('h2', { style: 'margin:0' }, 'Sådan måler I, om det virker'),
+        r.pkg ? measurePlan(r.pkg, m) : el('p', { class: 'muted' }, 'Måleplanen følger med, når kampagnen har annoncekanaler.'),
+        el('div', { class: 'step-eyebrow', style: 'margin-top:20px' }, 'Efter kampagnen'),
+        el('h2', { style: 'margin:0' }, 'Registrér resultatet'),
+        effectSection()),
+      el('aside', { class: 'stack measure-side' },
+        el('section', { class: 'card' },
+          el('h3', { class: 'card-title', style: 'margin:0 0 6px;font-size:18px' }, icon('doc', 18, 'ic title-ic'), 'Kampagnebrief'),
+          el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:14px' }, 'Klassisk brief til bureauet eller teamet, bygget på kampagnen.'),
+          el('button', { class: 'btn', style: 'width:100%', onclick: () => makeBrief(m) }, state.briefs?.[m.id] ? 'Åbn briefen' : 'Lav kampagnebrief')),
+        el('section', { class: 'card' },
+          el('h3', { class: 'card-title', style: 'margin:0 0 6px;font-size:18px' }, icon('share', 18, 'ic title-ic'), 'Del med teamet'),
+          el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:14px' }, 'Send kalenderen til kollegaer, eller tag den med til workshoppen.'),
+          el('div', { class: 'stack', style: 'gap:8px' },
+            el('button', { class: 'btn ghost', style: 'width:100%', onclick: () => { shareCalendar(); } }, icon('share', 16), 'Del link til kalenderen'),
+            el('button', { class: 'btn ghost', style: 'width:100%', onclick: () => { track('workshop'); setView('workshop'); } }, icon('print', 16), 'Workshopark'),
+            el('button', { class: 'btn ghost', style: 'width:100%', onclick: downloadIcs }, icon('download', 16), 'Til Outlook eller Google Kalender')),
+          state.share ? el('div', { class: 'share-box', style: 'margin:12px 0 0' },
+            el('input', { class: 'input', readonly: true, value: state.share.url, onfocus: (e) => e.target.select(), 'aria-label': 'Delbart link', style: 'width:100%;height:42px' }),
+            el('button', { class: 'btn small', style: 'margin-top:8px', onclick: async () => { try { await navigator.clipboard.writeText(state.share.url); state.share.copied = true; render(); } catch { alert('Markér linket, og kopiér det selv.'); } } }, state.share.copied ? 'Kopieret ✓' : 'Kopiér link')) : null),
+        el('section', { class: 'card' },
+          el('h3', { class: 'card-title', style: 'margin:0 0 6px;font-size:18px' }, icon('calendar', 18, 'ic title-ic'), 'Næste kontekst'),
+          el('p', { class: 'muted', style: 'margin:0 0 12px;font-size:14px' }, 'Gå tilbage til kalenderen, og lav den næste kampagne.'),
+          el('button', { class: 'btn ghost', style: 'width:100%', onclick: () => setView('calendar') }, 'Til kontekstkalenderen')))));
+}
+
 function render() {
   updateSteps();
-  const views = { start: renderStart, profile: renderProfile, calendar: renderCalendar, package: renderPackage, page: renderPage, workshop: renderWorkshop, brief: renderBrief };
-  if ((state.view !== 'start' && !state.profile) || ((state.view === 'calendar' || state.view === 'package') && !state.calendar) || (state.view === 'page' && !state.pageResult) || ((state.view === 'workshop' || state.view === 'brief') && !state.calendar) || (state.view === 'brief' && !state.briefs?.[state.briefId])) state.view = 'start';
+  const views = { start: renderStart, profile: renderProfile, calendar: renderCalendar, package: renderCampaign, campaign: renderCampaign, measure: renderMeasure, page: renderPage, workshop: renderWorkshop, brief: renderBrief };
+  if ((state.view !== 'start' && !state.profile) || (['calendar', 'package', 'campaign', 'measure'].includes(state.view) && !state.calendar) || (state.view === 'page' && !state.pageResult) || ((state.view === 'workshop' || state.view === 'brief') && !state.calendar) || (state.view === 'brief' && !state.briefs?.[state.briefId])) state.view = 'start';
   app.replaceChildren(views[state.view]());
 }
 
