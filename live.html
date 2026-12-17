@@ -37,7 +37,7 @@
   .ai-vars{display:grid;gap:8px}.ai-var{display:grid;gap:2px;border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:10px 12px}.ai-var b{font-size:15.5px}.ai-var small{color:var(--muted)}
   .ai-var.ok{border-left-color:#18a35a}.ai-var.no{border-left-color:#d23c2f;opacity:.85}.ai-var.no b{text-decoration:line-through;text-decoration-color:#d23c2f}.ai-var.test{border-left-color:#257de0}
   .ai-st{font-size:12px;font-weight:700}.ok .ai-st{color:#0d7a45}.no .ai-st{color:#b42318}.test .ai-st{color:#1d4ed8}
-  .money{border-color:#bfe3cf;background:#f3fbf6}.money-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.money-grid b{display:block;font-family:'Space Grotesk',sans-serif;font-size:26px}.money-grid small{color:var(--muted);font-size:13px;line-height:1.35;display:block}
+  .money{border-color:#bfe3cf;background:#f3fbf6}.money-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.money-grid b{display:block;font-family:'Space Grotesk',sans-serif;font-size:26px}.money-grid small{color:var(--muted);font-size:13px;line-height:1.35;display:block}
   .cases{margin:0 0 28px;scroll-margin-top:16px}.cases h2{font-family:'Space Grotesk',sans-serif;font-size:clamp(24px,2.6vw,32px);margin:0 0 4px}.cases-sub,.cases-more{color:var(--muted);margin:0 0 14px}.cases-more{margin:12px 0 0}
   .case-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .case-big{display:flex;align-items:baseline;gap:8px;margin:10px 0 2px;flex-wrap:wrap}.case-big b{font-family:'Space Grotesk',sans-serif;font-size:40px;line-height:1;color:var(--ink)}.case-big span{color:var(--muted);font-weight:600}
@@ -293,6 +293,19 @@
   @media (max-width:760px){.me-bring li span{display:none}}
   .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 22px;max-width:640px}.trio div{background:#fff;border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:12px;padding:10px 12px;display:grid;gap:2px}.trio b{font-family:'Space Grotesk',sans-serif;font-size:16px}.trio span{color:var(--muted);font-size:13px;line-height:1.35}
   @media (max-width:760px){.trio{gap:6px;margin-bottom:16px}.trio div{padding:8px}.trio b{font-size:14px}.trio span{font-size:11.5px}}
+  .me{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:start;margin-top:18px}
+  .me-id{align-items:center}.me-id h1{font-size:clamp(32px,4vw,48px);line-height:1.02}.me-role{margin:6px 0 0;color:var(--blue);font-weight:600;font-size:15px}
+  .me-lead{font-size:clamp(18px,1.7vw,21px);margin:4px 0 16px}
+  .me-cta{margin:0 0 12px}.me-cta button.btn-p{font:inherit;font-weight:700;border:0;cursor:pointer}
+  .me-career{margin:0;font-size:14px}
+  .proof{background:#0f1b33;color:#fff;border-radius:20px;padding:22px 24px}
+  .proof-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}.proof-h h2{font-family:'Space Grotesk',sans-serif;font-size:20px;margin:0}.proof-h a{color:#9fb6ff;font-weight:600;font-size:14px}
+  .proof-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .proof-grid div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;display:grid;gap:4px;align-content:start}
+  .proof-grid b{font-family:'Space Grotesk',sans-serif;font-size:30px;line-height:1;color:#fff}.proof-grid span{font-size:13.5px;line-height:1.4;color:#d4dbea}.proof-grid small{font-size:12px;color:#8fa0c2;font-weight:600}
+  .proof .me-tools span{background:rgba(255,255,255,.1);color:#e6ebf5}
+  @media (max-width:900px){.me{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:760px){.me{margin-top:4px}.me-id h1{font-size:28px}.me-lead{font-size:16.5px}.proof{padding:18px}.proof-grid{gap:8px}.proof-grid div{padding:11px}.proof-grid b{font-size:24px}.proof-grid span{font-size:12.5px}.me-cta{flex-wrap:wrap}.me-cta .btn-s:last-child{display:none}}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -625,7 +638,6 @@ function testView(s, P, realArm, arm, armName) {
     </div>
     ${CUSTOM?.eksempel ? (() => { const aov = 1850; const kr4 = extra * aov; const yr = kr4 * 13; const fmtk = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', EN ? '.' : ',')} ${T('mio. kr.', 'm DKK')}` : `${Math.round(n / 1000).toLocaleString(EN ? 'en-GB' : 'da-DK')} ${T('t. kr.', 'k DKK')}`; return `<div class="tst-card money"><div class="lbl">${T('Hvad betyder det i kroner?', 'What does it mean in money?')}</div>
       <div class="money-grid"><div><b>${fmtk(kr4)}</b><small>${T(`ekstra omsætning på 4 uger (${extra.toLocaleString('da-DK')} køb × ${aov.toLocaleString('da-DK')} kr. i snitordre)`, `extra revenue in 4 weeks (${extra.toLocaleString('en-GB')} purchases × DKK ${aov.toLocaleString('en-GB')} average order)`)}</small></div>
-      <div><b>${fmtk(yr)}</b><small>${T('om året, hvis effekten holder', 'per year if the effect holds')}</small></div>
       <div><b>${fmtk(800 * 2400)}</b><small>${T('hvis 10 % af 8.000 kunder i risiko bliver, med en kundeværdi på 2.400 kr. om året', 'if 10% of 8,000 at-risk customers stay, at a customer value of DKK 2,400 a year')}</small></div></div>
       <p class="sub" style="margin:8px 0 0">${T('Regneeksempel med fiktive tal. Pointen er at oversætte testresultater til kundeværdi, før man prioriterer.', 'Worked example with fictional numbers. The point is to translate test results into customer value before prioritising.')}</p></div>`; })() : ''}
     <div class="tst-grid">
@@ -907,32 +919,24 @@ function render() {
   app.replaceChildren(h(`
   <section class="me">
     <div class="me-txt">
-      <div class="badge">${T('CX, personalisering og dataaktivering', 'CX, personalisation and data activation')}</div>
-      <div class="me-id">${PHOTO ? `<img class="me-photo" src="${PHOTO}" alt="Anders Uhlbæk Nordsted" width="76" height="76">` : '<span class="me-photo ini" aria-hidden="true">AN</span>'}<h1>Anders Uhlbæk Nordsted</h1></div>
-      <p class="me-lead">${T('Kommercielt tænkende med teknisk forståelse. Jeg starter med forretningsmålet, forstår teknikken bag og samler kanaler og teams om én kundeoplevelse, der kan måles i kroner.', 'Commercially minded with technical understanding. I start with the business goal, understand the technology behind it and bring channels and teams together around one customer experience that can be measured in money.')}</p>
+      <div class="me-id">${PHOTO ? `<img class="me-photo" src="${PHOTO}" alt="Anders Uhlbæk Nordsted" width="76" height="76">` : '<span class="me-photo ini" aria-hidden="true">AN</span>'}<div><h1>Anders Uhlbæk Nordsted</h1><p class="me-role">${T('CX, personalisering og dataaktivering', 'CX, personalisation and data activation')} · ${T('10+ år', '10+ years')}</p></div></div>
+      <p class="me-lead">${T('Jeg starter med forretningsmålet, forstår teknikken bag og samler kanaler og teams om én kundeoplevelse, der kan måles i kroner.', 'I start with the business goal, understand the technology behind it and bring channels and teams together around one customer experience that can be measured in money.')}</p>
       <div class="trio">
         <div><b>${T('Kommerciel', 'Commercial')}</b><span>${T('Prioriterer efter effekt og måler i kroner', 'Prioritise by impact and measure in money')}</span></div>
         <div><b>${T('Teknisk', 'Technical')}</b><span>${T('CDP, Sitecore, clean rooms og DSP\'er indefra', 'CDP, Sitecore, clean rooms and DSPs from the inside')}</span></div>
         <div><b>${T('På tværs', 'Across')}</b><span>${T('CRM, app, web og paid med udviklere og bureauer', 'CRM, app, web and paid with developers and agencies')}</span></div>
       </div>
-      <p class="me-career">${T('10+ år', '10+ years')} · Jubii · Adform · Viaplay · Danske Spil · Lomax</p>
-      <div class="quick"><b>${T('På 30 sekunder', 'In 30 seconds')}</b>
-        <button type="button" data-jump="1">${svg('spark', 16)} ${T('Se forsiden skifte med vejret', 'See the homepage change with the weather')}</button>
-        <button type="button" data-jump="2">${svg('user', 16)} ${T('Se kunderejse, RFM og samtykke', 'See journey, RFM and consent')}</button>
-        <button type="button" data-jump="3">${svg('bolt', 16)} ${T('Se AI-varianter og test', 'See AI variants and testing')}</button>
-        <a class="quick-a" href="#cases">${svg('check', 16)} ${T('Se udvalgte cases: 13 mio. kr. (estimeret), 40.000+ permissions, clean rooms og 22 tests', 'See selected cases: DKK 13m (estimated), 40,000+ permissions, clean rooms and 22 tests')}</a>
-      </div>
-      <div class="me-cta"><a class="btn-p" href="#tur">${T('Se hvordan jeg tænker', 'See how I think')} ${svg('arrow', 16)}</a><a class="btn-s" href="${LI}" target="_blank" rel="noopener">LinkedIn</a></div>
+      <div class="me-cta"><button type="button" class="btn-p" data-jump="2">${T('Se demoen', 'See the demo')} ${svg('arrow', 16)}</button><a class="btn-s" href="mailto:anders.u.nordsted@gmail.com">${T('Skriv til mig', 'Email me')}</a><a class="btn-s" href="${LI}" target="_blank" rel="noopener">LinkedIn</a></div>
+      <p class="me-career">Jubii · Adform · Viaplay · Danske Spil · Lomax</p>
     </div>
-    <aside class="me-bring">
-      <h2>${T('Det får I med mig', 'What you get with me')}</h2>
-      <p class="me-intro">${T('En sjælden kombination: Jeg taler forretning med ledelsen og teknik med udviklerne, og jeg driver projekterne fra idé til målbar effekt på tværs af CRM, data, paid, brand og bureauer.', 'A rare combination: I talk business with leadership and tech with developers, and drive projects from idea to measurable impact across CRM, data, paid, brand and agencies.')}</p>
-      <ul>
-        <li><b>${T('Personalisering, der kan ses på bundlinjen', 'Personalisation that shows on the bottom line')}</b><span>${T('Jeg omsætter CDP-data til regler, der viser hver kunde det mest relevante.', 'I turn CDP data into rules that show each customer what matters most.')}</span><em>${T('Estimeret løft på 13 mio. kr. om året i Danske Spils app', 'Estimated DKK 13m annual uplift in the Danske Spil app')}</em></li>
-        <li><b>${T('Mere first-party data at arbejde med', 'More first-party data to work with')}</b><span>${T('Jeg skaber det datagrundlag, personaliseringen kræver, med samtykke som udgangspunkt.', 'I build the data foundation personalisation needs, with consent as the starting point.')}</span><em>${T('40.000+ nye permissions via app, web og sociale medier', '40,000+ new permissions via app, web and social')}</em></li>
-        <li><b>${T('Data, der virker i både egne og betalte kanaler', 'Data that works in owned and paid channels')}</b><span>${T('Jeg kender hele kæden fra CRM og app til programmatic, så budskab og data hænger sammen.', 'I know the whole chain from CRM and app to programmatic, so message and data hold together.')}</span><em>${T('Clean rooms med TV 2, Ekstra Bladet og B.T.: billigere retargeting uden cookies', 'Clean rooms with TV 2, Ekstra Bladet and B.T.: cheaper retargeting without cookies')}</em></li>
-        <li><b>${T('Beslutninger på data, ikke mavefornemmelse', 'Decisions on data, not gut feeling')}</b><span>${T('Jeg bygger testkulturen, så idéer bliver prioriteret og bevist, før de skaleres.', 'I build the testing culture, so ideas are prioritised and proven before they scale.')}</span><em>${T('22 A/B-tests på én sæson hos Lomax', '22 A/B tests in one season at Lomax')}</em></li>
-      </ul>
+    <aside class="proof" aria-label="${T('Udvalgte resultater', 'Selected results')}">
+      <div class="proof-h"><h2>${T('Udvalgte resultater', 'Selected results')}</h2><a href="#cases">${T('Se cases', 'See cases')}</a></div>
+      <div class="proof-grid">
+        <div><b>${T('10+ mio. kr.', 'DKK 10m+')}</b><span>${T('estimeret årligt løft fra personalisering i appen med CDP-data og Sitecore', 'estimated annual uplift from app personalisation with CDP data and Sitecore')}</span><small>Danske Spil</small></div>
+        <div><b>40.000+</b><span>${T('nye permissions, så der var mere first-party data at aktivere', 'new permissions, giving more first-party data to activate')}</span><small>Danske Spil</small></div>
+        <div><b>${T('3 medier', '3 publishers')}</b><span>${T('clean rooms med TV 2, Ekstra Bladet og B.T.: billigere retargeting uden cookies', 'clean rooms with TV 2, Ekstra Bladet and B.T.: cheaper retargeting without cookies')}</span><small>Danske Spil</small></div>
+        <div><b>20+</b><span>${T('A/B-tests på 5 måneder og en fast testrytme i B2B-e-handel', 'A/B tests in 5 months and a steady testing rhythm in B2B e-commerce')}</span><small>Lomax</small></div>
+      </div>
       <p class="me-tools">${['Segment CDP', 'Sitecore', 'GA4', 'Mixpanel', 'A/B-test', 'DV360', 'Adform'].map((t) => `<span>${t}</span>`).join('')}</p>
     </aside>
   </section>
@@ -969,10 +973,10 @@ function render() {
     <p class="cases-sub">${T('Demoen er fiktiv, men casene her er fra mit arbejde. Jeg drev projekterne, og de blev til i tæt samarbejde med udviklere, bureauer og kolleger.', 'The demo is fictional, but these cases are from my work. I drove the projects, delivered in close collaboration with developers, agencies and colleagues.')}</p>
     <div class="case-grid">
       <article class="case"><div class="case-org">Danske Spil <small>2021–2025</small></div>
-        <div class="case-big"><b>${T('13 mio. kr.', 'DKK 13m')}</b><span>${T('estimeret årligt løft', 'estimated annual uplift')}</span></div>
+        <div class="case-big"><b>${T('10+ mio. kr.', 'DKK 10m+')}</b><span>${T('estimeret årligt løft', 'estimated annual uplift')}</span></div>
         <h3>${T('Personaliseringslag i appen', 'Personalisation layer in the app')}</h3>
         <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev udviklingen af et personaliseringslag i appen. CDP-data styrede regler i Sitecore, så kunder, der allerede havde en aktiv kupon til næste trækning, fik vist de produkter, der var mest relevante for netop dem, i stedet for det, der var i fokus.', 'Drove the development of a personalisation layer in the app. CDP data drove rules in Sitecore, so customers who already had an active coupon for the next draw were shown the products most relevant to them instead of the one in focus.')}</dd>
-        <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Et estimeret løft på 13 mio. kr. om året, fordi budskabet ramte det, kunden ikke allerede havde.', 'An estimated uplift of DKK 13m a year, because the message hit what the customer did not already have.')}</dd></dl></article>
+        <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Et estimeret løft på over 10 mio. kr. om året, fordi budskabet ramte det, kunden ikke allerede havde.', 'An estimated uplift of over DKK 10m a year, because the message hit what the customer did not already have.')}</dd></dl></article>
       <article class="case"><div class="case-org">Danske Spil <small>2021–2025</small></div>
         <div class="case-big"><b>40.000+</b><span>${T('permissions', 'permissions')}</span></div>
         <h3>${T('Permissions via aktiveringskonkurrence', 'Permissions via an activation competition')}</h3>
@@ -984,10 +988,10 @@ function render() {
         <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev opsætningen af datamatch-clean-rooms via SFTP med TV 2, Ekstra Bladet og B.T., så vores first-party data kunne matches med mediernes egne brugere.', 'Drove the set-up of data-matching clean rooms via SFTP with TV 2, Ekstra Bladet and B.T., so our first-party data could be matched with the publishers\' own users.')}</dd>
         <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Lavere priser på retargeting, fordi vi kunne købe visninger, der kun var genkendelige og værdifulde for os. Og nye muligheder for relevant annoncering ud fra first-party data i stedet for cookies.', 'Lower retargeting prices, because we could buy impressions that were only recognisable and valuable to us. And new options for relevant advertising based on first-party data instead of cookies.')}</dd></dl></article>
       <article class="case"><div class="case-org">Lomax <small>${T('2026–nu', '2026–now')}</small></div>
-        <div class="case-big"><b>22</b><span>${T('A/B-tests i efteråret', 'A/B tests this autumn')}</span></div>
+        <div class="case-big"><b>20+</b><span>${T('A/B-tests på 5 måneder', 'A/B tests in 5 months')}</span></div>
         <h3>${T('Eksperimentering i B2B-e-handel', 'Experimentation in B2B e-commerce')}</h3>
         <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Driver arbejdet med at finde friktion i kunderejsen med adfærdsdata, omsætte det til prioriterede hypoteser og bygge en tværfaglig eksperimenteringsproces sammen med udviklere og forretningen.', 'Drive the work of finding friction in the journey with behavioural data, turning it into prioritised hypotheses and building a cross-functional experimentation process with developers and the business.')}</dd>
-        <dt>${T('Resultatet', 'The result')}</dt><dd>${T('22 A/B-tests på én sæson og en fast rytme, hvor beslutninger bygger på data.', '22 A/B tests in one season and a steady rhythm where decisions rest on data.')}</dd></dl></article>
+        <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Over 20 A/B-tests på 5 måneder og en fast rytme, hvor beslutninger bygger på data.', 'Over 20 A/B tests in 5 months and a steady rhythm where decisions rest on data.')}</dd></dl></article>
     </div>
     <p class="cases-more">${T('Detaljerne fortæller jeg gerne om i en samtale.', 'Happy to go into detail in a conversation.')}</p>
   </section>
