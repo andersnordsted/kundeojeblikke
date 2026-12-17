@@ -1,5 +1,12 @@
 {
   "functions": {
     "api/generate.js": { "maxDuration": 300 }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "anders-nordsted.vercel.app" }],
+      "destination": "/live.html"
+    }
+  ]
 }

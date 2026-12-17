@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anders Uhlbæk Nordsted · Kundeaktivering og personalisering</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Anders Uhlbæk Nordsted · CX, personalisering og dataaktivering">
+<meta property="og:description" content="En interaktiv demo af, hvordan jeg tænker kunderejser, kundedata med samtykke og orkestrering på tværs af kanaler.">
+<meta property="og:image" content="https://anders-nordsted.vercel.app/og.png">
+<meta property="og:url" content="https://anders-nordsted.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Anders Uhlbæk Nordsted viser, hvordan han tænker kundeaktivering: kontekst, kundedata med samtykke, aktivering på tværs af kanaler og test.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -18,6 +24,7 @@
   .me-cta{display:flex;gap:10px;flex-wrap:wrap}
   .btn-p,.btn-s{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;border-radius:12px;padding:12px 18px;cursor:pointer;text-decoration:none}
   .btn-p{background:var(--blue);color:#fff;border:0}.btn-s{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .me-mark{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;color:#fff;letter-spacing:.02em}
   .me-bring{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 24px}
   .me-open{display:inline-flex;gap:8px;align-items:center;margin:0 0 14px;font-size:13.5px;font-weight:600;color:#0d7a45;background:#e6f6ee;border-radius:999px;padding:6px 12px}
   .me-bring h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:0 0 10px}
@@ -251,9 +258,9 @@
 </head>
 <body>
 <header class="top wrap" style="max-width:1240px">
-  <a href="/" class="logo">
-    <span class="logo-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.5" fill="#fff"/></svg></span>
-    <span class="logo-text">Kontekst<b>365</b> · Live</span>
+  <a href="#" class="logo" aria-label="Anders Uhlbæk Nordsted">
+    <span class="logo-mark me-mark" aria-hidden="true">AN</span>
+    <span class="logo-text">Anders Uhlbæk Nordsted</span>
   </a>
   <div class="lang" role="group" id="lang"></div>
 </header>
@@ -773,7 +780,7 @@ function render() {
           <h3>${CUSTOM ? T('Lige nu hos os', 'Right now') : T('Lige nu hos os', 'Right now at our bakery')}</h3>
           <div class="prods">${shown.prods.map((k, i) => { const p = PRODUCTS[k]; const why = arm === 'A' ? '' : shown.layer && P.favorit?.includes(k) ? T('Din favorit', 'Your favourite') : i === 0 ? T('Valgt til konteksten', 'Picked for the context') : banner && !heroIsHoliday && k === banner.prod ? T('Fra kampagnen', 'From the campaign') : ''; return `<div class="prod"><div class="pic">${svg(p.ic, 64, 1.4)}</div><b>${esc(p.n)}</b><small>${CUSTOM ? esc(p.p) : p.p}</small>${why ? `<br><span class="why">${why}</span>` : ''}</div>`; }).join('')}</div>
         </div>
-        ${CUSTOM ? `<div class="shop-strip">${s.hol ? `<span>${svg('calendar', 14)} ${esc(s.hol.navn)}</span>` : ''}<span>${svg('pin', 14)} ${esc(S.city)}</span><span>${svg('spark', 14)} ${T('Fiktiv demo bygget af Kontekst365', 'Fictional demo built by Kontekst365')}</span></div>` : ''}
+        ${CUSTOM ? `<div class="shop-strip">${s.hol ? `<span>${svg('calendar', 14)} ${esc(s.hol.navn)}</span>` : ''}<span>${svg('pin', 14)} ${esc(S.city)}</span><span>${svg('spark', 14)} ${T('Fiktiv demo', 'Fictional demo')}</span></div>` : ''}
         ${CUSTOM ? '' : `
         <div class="shop-strip">
           ${s.hol ? `<span>${svg('calendar', 14)} ${esc(s.hol.navn)} ${T(s.hol.om === 0 ? 'i dag' : `om ${s.hol.om} dage`, s.hol.om === 0 ? 'today' : `in ${s.hol.om} days`)}</span>` : ''}
@@ -792,9 +799,9 @@ function render() {
     1: { tanke: T('Jeg starter med de signaler, alle besøgende har: tidspunkt, ugedag, sæson og vejr. De kræver intet samtykke og gør budskabet relevant fra første besøg. Reglerne er prioriteret, så den vigtigste anledning vinder.', 'I start with the signals every visitor has: time, weekday, season and weather. They need no consent and make the message relevant from the first visit. The rules are prioritised, so the most important occasion wins.'),
       gjort: [T('Bygget segmenteringslogik, der kombinerer first-party, kontekstuelle og adfærdsdata (Danske Spil)', 'Built segmentation logic combining first-party, contextual and behavioural data (Danske Spil)'), T('Lagt strategien for first-party data, så den kan bruges på tværs af kanaler', 'Set the first-party data strategy so it can be used across channels'), T('Bygget samtykkebaseret aktiveringslogik og en fælles datataksonomi (Danske Spil)', 'Built consent-based activation logic and a shared data taxonomy (Danske Spil)')] },
     2: { tanke: T('Personalisering kræver, at vi ved, hvem kunden er: login, appen eller et genkendt klik fra en mail. Og at kunden har sagt ja. Ellers er det konteksten, der bærer. Når vi kender kunden, afgør livscyklus og RFM, om vi skal aktivere, fastholde eller vinde tilbage.', 'Personalisation requires knowing who the customer is: sign-in, the app or a recognised email click. And that the customer has said yes. Otherwise context carries the experience. Once we know the customer, lifecycle and RFM decide whether to activate, retain or win back.'),
-      gjort: [T('Designet kunderejser og beslutningslogik i CDP\'en med triggerbaseret aktivering på CRM, e-mail, app og paid (Danske Spil)', 'Designed customer journeys and decisioning logic in the CDP with trigger-based activation across CRM, email, app and paid (Danske Spil)'), T('Bygget segmenteringsarkitektur på adfærds-, præference- og medlemsdata', 'Built segmentation architecture on behavioural, preference and membership data'), T('RFM-scoring, livscyklusmodeller og regelbaseret personalisering i Sitecore', 'RFM scoring, lifecycle models and rules-based personalisation in Sitecore')] },
+      gjort: [T('Designet kunderejser og beslutningslogik i CDP\'en med triggerbaseret aktivering på CRM, e-mail, app og paid (Danske Spil)', 'Designed customer journeys and decisioning logic in the CDP with trigger-based activation across CRM, email, app and paid (Danske Spil)'), T('Bygget segmentering på adfærds-, præference- og medlemsdata, herunder RFM og livscyklus', 'Built segmentation on behavioural, preference and membership data, including RFM and lifecycle'), T('Udvikler personalisering og CRO på tværs af B2B-kunderejsen (Lomax)', 'Developing personalisation and CRO across the B2B customer journey (Lomax)')] },
     3: { tanke: T('Kunden oplever ikke kanaler, men én oplevelse. Derfor styres budskabet ét sted, ud fra kundens tilstand, og hver kanal får sin rolle. Og intet skaleres, før en kontrolgruppe har vist, at det virker.', 'Customers don\'t experience channels, they experience one brand. So the message is decided in one place, based on the customer\'s state, and each channel gets its role. And nothing scales until a control group has shown that it works.'),
-      gjort: [T('Orkestreret kunderejser fra CDP\'en til CRM, e-mail, app, web og paid, så budskabet hang sammen (Danske Spil)', 'Orchestrated journeys from the CDP to CRM, email, app, web and paid, so the message held together (Danske Spil)'), T('Etableret test-and-learn på tværs af kunderejserne med hypoteser og A/B-test', 'Established test-and-learn across customer journeys with hypotheses and A/B testing'), T('Dynamisk indhold og budskaber styret af kundens tilstand i livscyklussen', 'Dynamic content and messages driven by the customer\'s lifecycle state')] }
+      gjort: [T('Orkestreret kunderejser fra CDP\'en til CRM, e-mail, app, web og paid, så budskabet hang sammen (Danske Spil)', 'Orchestrated journeys from the CDP to CRM, email, app, web and paid, so the message held together (Danske Spil)'), T('Bygger en tværfaglig eksperimenteringsproces fra hypotese til prioritering og validering (Lomax), og etablerede test-and-learn hos Danske Spil', 'Building a cross-functional experimentation process from hypothesis to prioritisation and validation (Lomax), and established test-and-learn at Danske Spil'), T('Dynamisk indhold og budskaber styret af kundens tilstand i livscyklussen', 'Dynamic content and messages driven by the customer\'s lifecycle state')] }
   };
   const step = S.step;
   const chip = (attr, val, label, on) => `<button type="button" ${attr}="${val}" aria-pressed="${String(on)}">${label}</button>`;
@@ -836,7 +843,7 @@ function render() {
       <div class="badge">${T('CX · Personalisering · Dataaktivering på tværs af kanaler', 'CX · Personalisation · Cross-channel data activation')}</div>
       <h1>Anders Uhlbæk Nordsted</h1>
       <p class="me-lead">${T('Jeg designer kundeoplevelser, hvor first-party data og kontekst gør hvert møde med kunden relevant, og hvor web, app, CRM og annoncering fortæller den samme historie.', 'I design customer experiences where first-party data and context make every customer encounter relevant, and where web, app, CRM and advertising tell the same story.')}</p>
-      <p class="me-career">${T('10+ år', '10+ years')} · Jubii · Adform · Viaplay · Danske Spil</p>
+      <p class="me-career">${T('10+ år', '10+ years')} · Jubii · Adform · Viaplay · Danske Spil · Lomax</p>
       <div class="me-cta"><a class="btn-p" href="#tur">${T('Se hvordan jeg tænker', 'See how I think')} ${svg('arrow', 16)}</a><a class="btn-s" href="${LI}" target="_blank" rel="noopener">LinkedIn</a></div>
     </div>
     <aside class="me-bring">
@@ -960,8 +967,8 @@ function render() {
   </section>
 
   <section class="contact">
-    <div><h2>${T('Lad os tage en snak', 'Let\'s talk')}</h2><p>${T('Siden er bygget af mig med AI som værktøj, ligesom Kontekst365: et selvbygget inspirationsværktøj, der omsætter kontekst og data til kampagner og marketingaktiviteter.', 'I built this page with AI as a tool, just like Kontekst365: a self-built inspiration tool that turns context and data into campaigns and marketing activities.')}</p></div>
-    <div class="me-cta"><a class="btn-p" href="${LI}" target="_blank" rel="noopener">${T('Skriv til mig på LinkedIn', 'Message me on LinkedIn')}</a><a class="btn-s" href="/">${T('Se Kontekst365', 'See Kontekst365')}</a></div>
+    <div><h2>${T('Lad os tage en snak', 'Let\'s talk')}</h2><p>${T('Demoen er bygget af mig med AI som værktøj. Jeg fortæller gerne mere om, hvordan tankerne kan bruges hos jer.', 'I built this demo with AI as a tool. I am happy to talk about how the thinking could work for you.')}</p></div>
+    <div class="me-cta"><a class="btn-p" href="${LI}" target="_blank" rel="noopener">${T('Skriv til mig på LinkedIn', 'Message me on LinkedIn')}</a></div>
   </section>`));
 
   app.querySelector('#city')?.addEventListener('change', (e) => { S.city = e.target.value; try { localStorage.setItem('k365-live-by', S.city); } catch {} loadWeather(); });
