@@ -910,14 +910,14 @@ function render() {
         <button type="button" data-jump="1">${svg('spark', 16)} ${T('Se forsiden skifte med vejret', 'See the homepage change with the weather')}</button>
         <button type="button" data-jump="2">${svg('user', 16)} ${T('Se kunderejse, RFM og samtykke', 'See journey, RFM and consent')}</button>
         <button type="button" data-jump="3">${svg('bolt', 16)} ${T('Se AI-varianter og test', 'See AI variants and testing')}</button>
-        <a class="quick-a" href="#cases">${svg('check', 16)} ${T('Se mine resultater: 13 mio. kr., 40.000+ permissions, 22 tests', 'See my results: DKK 13m, 40,000+ permissions, 22 tests')}</a>
+        <a class="quick-a" href="#cases">${svg('check', 16)} ${T('Se udvalgte cases: 13 mio. kr. (estimeret), 40.000+ permissions, 22 tests', 'See selected cases: DKK 13m (estimated), 40,000+ permissions, 22 tests')}</a>
       </div>
       <div class="me-cta"><a class="btn-p" href="#tur">${T('Se hvordan jeg tænker', 'See how I think')} ${svg('arrow', 16)}</a><a class="btn-s" href="${LI}" target="_blank" rel="noopener">LinkedIn</a></div>
     </div>
     <aside class="me-bring">
       <h2>${T('Det får I med mig', 'What you get with me')}</h2>
       <ul>
-        <li><b>${T('Kunderejser, der virker i drift', 'Customer journeys that work in production')}</b><span>${T('Fx et personaliseringslag i Danske Spils app, der gav 13 mio. kr. i årligt løft.', 'E.g. a personalisation layer in the Danske Spil app that delivered DKK 13m in annual uplift.')}</span></li>
+        <li><b>${T('Kunderejser, der virker i drift', 'Customer journeys that work in production')}</b><span>${T('Fx et personaliseringslag i Danske Spils app med et estimeret løft på 13 mio. kr. om året.', 'E.g. a personalisation layer in the Danske Spil app with an estimated annual uplift of DKK 13m.')}</span></li>
         <li><b>${T('Owned og paid i samme tanke', 'Owned and paid in one thought')}</b><span>${T('Kender både CRM, app og web og annonceplatformene, så data og budskab hænger sammen.', 'Know CRM, app and web as well as the ad platforms, so data and message hold together.')}</span></li>
         <li><b>${T('Samtykke og test som udgangspunkt', 'Consent and testing as the starting point')}</b><span>${T('Personalisering, der respekterer kunden, og som er bevist med en kontrolgruppe, før den skaleres.', 'Personalisation that respects the customer, proven against a control group before it scales.')}</span></li>
       </ul>
@@ -953,23 +953,23 @@ function render() {
   </section>
 
   <section class="cases" id="cases">
-    <h2>${T('Fra praksis', 'From practice')}</h2>
-    <p class="cases-sub">${T('Demoen er fiktiv. Resultaterne her er fra mit arbejde.', 'The demo is fictional. These results are from my work.')}</p>
+    <h2>${T('Udvalgte cases', 'Selected cases')}</h2>
+    <p class="cases-sub">${T('Demoen er fiktiv, men casene her er fra mit arbejde. Jeg drev projekterne, og de blev til i tæt samarbejde med udviklere, bureauer og kolleger.', 'The demo is fictional, but these cases are from my work. I drove the projects, delivered in close collaboration with developers, agencies and colleagues.')}</p>
     <div class="case-grid">
       <article class="case"><div class="case-org">Danske Spil <small>2021–2025</small></div>
-        <div class="case-big"><b>${T('13 mio. kr.', 'DKK 13m')}</b><span>${T('i årligt løft', 'annual uplift')}</span></div>
+        <div class="case-big"><b>${T('13 mio. kr.', 'DKK 13m')}</b><span>${T('estimeret årligt løft', 'estimated annual uplift')}</span></div>
         <h3>${T('Personaliseringslag i appen', 'Personalisation layer in the app')}</h3>
-        <dl><dt>${T('Det gjorde jeg', 'What I did')}</dt><dd>${T('Byggede et lag, der brugte data om kunden. Havde kunden allerede en aktiv kupon til næste trækning, viste appen i stedet andre relevante produkter end det, der var i fokus.', 'Built a layer that used customer data. If the customer already had an active coupon for the next draw, the app showed other relevant products instead of the one in focus.')}</dd>
-        <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Et løft på 13 mio. kr. om året, fordi budskabet ramte det, kunden ikke allerede havde.', 'An uplift of DKK 13m a year, because the message hit what the customer did not already have.')}</dd></dl></article>
+        <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev udviklingen af et lag, der brugte data om kunden. Havde kunden allerede en aktiv kupon til næste trækning, viste appen i stedet andre relevante produkter end det, der var i fokus.', 'Drove the development of a layer that used customer data. If the customer already had an active coupon for the next draw, the app showed other relevant products instead of the one in focus.')}</dd>
+        <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Et estimeret løft på 13 mio. kr. om året, fordi budskabet ramte det, kunden ikke allerede havde.', 'An estimated uplift of DKK 13m a year, because the message hit what the customer did not already have.')}</dd></dl></article>
       <article class="case"><div class="case-org">Danske Spil <small>2021–2025</small></div>
         <div class="case-big"><b>40.000+</b><span>${T('permissions', 'permissions')}</span></div>
         <h3>${T('Onboarding og permissions gennem app og web', 'Onboarding and permissions via app and web')}</h3>
-        <dl><dt>${T('Det gjorde jeg', 'What I did')}</dt><dd>${T('Lavede et onboarding-flow til nye kunder, der ikke kom i gang med at spille. Dialogspørgsmål tog fat i de kendte barrierer og hjalp kunden videre. Aktiveringer i app og web blev samtidig brugt til at indsamle samtykke.', 'Created an onboarding flow for new customers who did not get started. Dialogue questions addressed known barriers and helped the customer on. Activations in app and web were also used to collect consent.')}</dd>
+        <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev et onboarding-flow til nye kunder, der ikke kom i gang med at spille. Dialogspørgsmål tog fat i de kendte barrierer og hjalp kunden videre. Aktiveringer i app og web blev samtidig brugt til at indsamle samtykke.', 'Drove an onboarding flow for new customers who did not get started. Dialogue questions addressed known barriers and helped the customer on. Activations in app and web were also used to collect consent.')}</dd>
         <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Over 40.000 permissions, som gav et større fundament for at aktivere first-party data på tværs af kanaler.', 'Over 40,000 permissions, giving a bigger foundation for activating first-party data across channels.')}</dd></dl></article>
       <article class="case"><div class="case-org">Lomax <small>${T('2026–nu', '2026–now')}</small></div>
         <div class="case-big"><b>22</b><span>${T('A/B-tests i efteråret', 'A/B tests this autumn')}</span></div>
         <h3>${T('Eksperimentering i B2B-e-handel', 'Experimentation in B2B e-commerce')}</h3>
-        <dl><dt>${T('Det gjorde jeg', 'What I did')}</dt><dd>${T('Finder friktion i kunderejsen med adfærdsdata, omsætter det til prioriterede hypoteser og bygger en tværfaglig eksperimenteringsproces.', 'Find friction in the journey with behavioural data, turn it into prioritised hypotheses and build a cross-functional experimentation process.')}</dd>
+        <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Driver arbejdet med at finde friktion i kunderejsen med adfærdsdata, omsætte det til prioriterede hypoteser og bygge en tværfaglig eksperimenteringsproces sammen med udviklere og forretningen.', 'Drive the work of finding friction in the journey with behavioural data, turning it into prioritised hypotheses and building a cross-functional experimentation process with developers and the business.')}</dd>
         <dt>${T('Resultatet', 'The result')}</dt><dd>${T('22 A/B-tests på én sæson og en fast rytme, hvor beslutninger bygger på data.', '22 A/B tests in one season and a steady rhythm where decisions rest on data.')}</dd></dl></article>
     </div>
     <p class="cases-more">${T('Detaljerne fortæller jeg gerne om i en samtale.', 'Happy to go into detail in a conversation.')}</p>
