@@ -3,14 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kontekst Live: personalisering uden persondata</title>
-<meta name="description" content="Demo: en forside, der tilpasser sig tidspunkt, ugedag, højtider og live-vejr fra DMI, uden cookies og uden persondata.">
+<title>Anders Uhlbæk Nordsted · Kundeaktivering og personalisering</title>
+<meta name="description" content="Anders Uhlbæk Nordsted viser, hvordan han tænker kundeaktivering: kontekst, kundedata med samtykke, aktivering på tværs af kanaler og test.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 <style>
   body{background:#F4F5F7}
   .lv-wrap{max-width:1240px;margin:0 auto;padding:0 24px 64px}
+  .me{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center;margin:10px 0 40px}
+  .me h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(34px,4.6vw,52px);line-height:1.02;margin:10px 0 12px;letter-spacing:-.01em}
+  .me-lead{font-size:clamp(17px,1.6vw,20px);line-height:1.45;margin:0 0 10px;max-width:620px}
+  .me-career{color:var(--muted);margin:0 0 20px;font-size:15px}
+  .me-cta{display:flex;gap:10px;flex-wrap:wrap}
+  .btn-p,.btn-s{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;border-radius:12px;padding:12px 18px;cursor:pointer;text-decoration:none}
+  .btn-p{background:var(--blue);color:#fff;border:0}.btn-s{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .me-bring{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 24px}
+  .me-open{display:inline-flex;gap:8px;align-items:center;margin:0 0 14px;font-size:13.5px;font-weight:600;color:#0d7a45;background:#e6f6ee;border-radius:999px;padding:6px 12px}
+  .me-bring h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:0 0 10px}
+  .me-bring ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:12px}
+  .me-bring li{display:grid;gap:2px;padding-left:14px;border-left:3px solid var(--blue)}.me-bring li b{font-size:15.5px}.me-bring li span{color:var(--muted);font-size:14.5px;line-height:1.45}
+  .me-tools{display:flex;flex-wrap:wrap;gap:6px;margin:0}.me-tools span{font-size:12.5px;font-weight:600;background:#f1f4f9;border-radius:8px;padding:5px 9px}
+  .me-pillars{display:grid;gap:10px}
+  .pillar{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;text-align:left;font:inherit;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;cursor:pointer}
+  .pillar:hover{border-color:var(--blue)}.pillar .pn{grid-row:span 2;align-self:center}
+  .pillar b{font-size:16px}.pillar small{color:var(--muted)}
+  .pn{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#e8f0fd;color:var(--blue);font-weight:800}
+  .pillar-core{margin:2px 0 0;color:var(--muted);font-size:13.5px;text-align:center}
+  .tour{scroll-margin-top:16px;margin-bottom:28px}
+  .tour-head h2,.din h2,.contact h2{font-family:'Space Grotesk',sans-serif;font-size:clamp(24px,2.6vw,32px);margin:0 0 6px}
+  .tour-head p{color:var(--muted);margin:0 0 16px}
+  .ex-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}.ex-pick>span{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+  .steps button{display:flex;gap:12px;align-items:center;text-align:left;font:inherit;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+  .steps button b{display:block;font-size:15px}.steps button small{color:var(--muted);font-size:13px}
+  .steps button[aria-selected="true"]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
+  .steps button[aria-selected="true"] .pn{background:var(--blue);color:#fff}
+  .tour-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+  .ctls{display:flex;flex-wrap:wrap;gap:10px 22px;margin-bottom:10px}
+  .ctl{display:flex;flex-direction:column;gap:6px}.ctl>span{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .seg.wrap{flex-wrap:wrap}
+  .cap{margin:0 0 12px;color:var(--muted);font-size:15px}.cap b{color:var(--ink)}
+  .think{position:sticky;top:20px;display:flex;flex-direction:column;gap:12px}
+  .think-card,.mini-data{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+  .think-card .lbl{font-size:12.5px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
+  .think-card p{margin:0 0 16px;line-height:1.5}
+  .think-card ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.think-card li{display:flex;gap:8px;font-size:14.5px;line-height:1.4}.think-card li svg{flex:none;margin-top:3px;color:#00875a}
+  .mini-data b{display:block;margin-bottom:6px}
+  .nav-btns{display:flex;justify-content:space-between;gap:10px}
+  .engine{background:#fff;border:1px solid var(--line);border-radius:16px;padding:0 18px;margin:0 0 28px}
+  .engine summary{cursor:pointer;font-weight:700;padding:16px 0;list-style-position:inside}
+  .engine[open]{padding-bottom:18px}.engine .lv-grid{margin-top:4px}.engine .shop{margin-top:14px}
+  .din{margin:0 0 28px;scroll-margin-top:16px}.din .own{margin-top:10px}
+  .contact{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;background:#0f1b33;color:#fff;border-radius:20px;padding:26px 28px;margin:0 0 30px}
+  .contact p{margin:0;color:#c6cfdf}.contact .btn-s{background:transparent;color:#fff;border-color:#3a4a6b}
+  @media (max-width:900px){.me,.tour-grid{grid-template-columns:minmax(0,1fr)}.think{position:static}}
+  @media (max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}}
   .lv-intro{display:flex;justify-content:space-between;gap:24px;align-items:flex-end;flex-wrap:wrap;margin:8px 0 22px}
   .lv-intro h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(30px,4vw,44px);line-height:1.05;margin:6px 0 8px}
   .lv-intro p{margin:0;color:var(--muted);max-width:640px;font-size:17px}
@@ -93,6 +141,49 @@
   .own-reset{font:inherit;font-weight:600;border:1px solid var(--line);border-radius:10px;padding:11px 14px;background:#fff;cursor:pointer}
   .own-msg{grid-column:1/-1;margin:0;font-size:14px;color:var(--muted)}.own-msg.err{color:#b42318}
   .own-logo{font-size:18px}
+  .who{border:1px solid #e6e1d8;border-radius:999px;padding:4px 12px;font-weight:600;display:inline-flex;gap:6px;align-items:center}.who.in{background:#e8f0fd;border-color:#c9dbf8;color:#1d4ed8}
+  .shop.ex{font-family:'Archivo',Inter,sans-serif;background:#fff;color:#16181d}
+  .ex-usp{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;background:#16181d;color:#d9dce3;font-size:12.5px;padding:7px 16px}.ex-usp span{display:inline-flex;gap:6px;align-items:center}.ex-usp svg{color:#ffc21a}
+  .ex-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;padding:14px 24px}
+  .ex-logo{display:flex;align-items:center;gap:6px;font-stretch:80%;font-size:24px;letter-spacing:-.02em;line-height:1}.ex-logo b{font-weight:800}.ex-logo>span:last-child{font-weight:400;color:#6b7080}
+  .ex-mark{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#ffc21a;color:#16181d}
+  .ex-search{display:flex;align-items:center;gap:8px;border:2px solid #16181d;border-radius:999px;padding:9px 16px;color:#80859a;font-size:14px;min-width:0}.ex-search span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .ex-icons{display:flex;gap:16px}.ex-ic{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:#3a3f4d;min-width:44px}.ex-ic.in{color:#16181d}.ex-ic.in svg{color:#e0a100}.ex-ic.in small{font-weight:700}
+  .ex-cats{display:flex;gap:22px;padding:0 24px 12px;border-bottom:1px solid #eceef2;font-size:14px;font-weight:600;overflow-x:auto;white-space:nowrap}.ex-cats .hot{color:#d23c2f}
+  .ex-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:center;gap:10px;padding:38px 32px;color:#fff;background:radial-gradient(circle at 74% 55%,color-mix(in srgb,var(--glow) 55%,transparent) 0,transparent 46%),#16181d;min-height:330px;overflow:hidden}
+  .ex-kicker{font-size:14px;font-weight:600;color:color-mix(in srgb,var(--glow) 55%,#fff);margin-bottom:10px}
+  .ex-hero h2{font-stretch:78%;font-weight:800;font-size:clamp(30px,3.6vw,46px);line-height:.98;letter-spacing:-.02em;margin:0 0 14px;max-width:14ch}
+  .ex-hero p{margin:0 0 22px;color:#c9ccd6;font-size:16px;line-height:1.45;max-width:40ch}
+  .ex-cta{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:999px;padding:13px 22px;background:#ffc21a;color:#16181d}
+  .ex-stage{position:relative;display:grid;place-items:center;min-height:220px}
+  .ex-disc{display:grid;place-items:center;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff}
+  .ex-sticker{position:absolute;right:4%;bottom:6%;background:#ffc21a;color:#16181d;border-radius:14px;padding:10px 14px;transform:rotate(-4deg);box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:200px}.ex-sticker small{display:block;font-size:12px;font-weight:600}.ex-sticker b{display:block;font-stretch:80%;font-size:28px;font-weight:800;line-height:1.05}.ex-sticker em{font-style:normal;font-size:12px;font-weight:700}
+  .shop.ex,.shop.ex *{box-sizing:border-box}
+  .ex-hero .tag{position:absolute;top:14px;right:14px;display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600}
+  .ex-prods-wrap{padding:24px}.ex-prods-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}.ex-prods-h h3{margin:0;font-stretch:85%;font-size:22px;font-weight:800}.ex-prods-h span{font-size:14px;font-weight:600;text-decoration:underline}
+  .ex-prods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .ex-card{display:flex;flex-direction:column;gap:4px;font-size:13px}
+  .ex-pic{position:relative;display:grid;place-items:center;aspect-ratio:1/0.85;background:#f2f3f6;border-radius:12px;color:#2a2e38;margin-bottom:6px}
+  .ex-why{position:absolute;top:8px;left:8px;background:#16181d;color:#ffc21a;font-weight:700;font-size:11.5px;border-radius:999px;padding:3px 9px}
+  .ex-cat{color:#6b7080;font-size:12px}.ex-name{font-size:14.5px;line-height:1.25;min-height:2.5em}
+  .ex-rate{display:flex;align-items:center;gap:6px;color:#6b7080}.ex-stars{display:inline-flex;gap:2px}.ex-stars i{width:10px;height:10px;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);background:#d5d8df}.ex-stars i.f{background:#e0a100}
+  .ex-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:4px}.ex-price b{font-stretch:80%;font-size:22px;font-weight:800}.ex-price s{color:#80859a}.ex-price small{color:#6b7080;font-size:12px}
+  .ex-stock{color:#18864b;font-size:12px;font-weight:600}.ex-stock::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#18a35a;margin-right:6px}.ex-stock.dig{color:#6b7080}.ex-stock.dig::before{background:#9aa1b0}
+  .ex-add{margin-top:8px;font:inherit;font-weight:700;border:2px solid #16181d;background:#fff;border-radius:999px;padding:8px 10px}
+  .ex-desc{color:#6b7080}
+  @media (max-width:760px){.ex-hero .tag{position:static;justify-self:start;margin-bottom:14px;order:-1}.ex-head{grid-template-columns:auto 1fr;padding:12px 16px}.ex-search{grid-column:1/-1;order:3}.ex-icons{justify-self:end}.ex-ic small{display:none}.ex-icons{gap:12px}.ex-ic{min-width:0}.ex-cats{padding:0 16px 10px}.ex-hero{grid-template-columns:minmax(0,1fr);padding:30px 20px}.ex-stage{min-height:180px}.ex-disc{width:170px;height:170px}.ex-prods{grid-template-columns:repeat(2,minmax(0,1fr))}.ex-prods-wrap{padding:18px 16px}.ex-usp span:nth-child(n+2){display:none}}
+  .lc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 14px}
+  .lc-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:10px}.lc-head small{color:var(--muted)}
+  .lc-stages{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;counter-reset:st}
+  .lc-stages li{position:relative;background:#f4f6fa;border-radius:10px;padding:8px 10px}.lc-stages li b{display:block;font-size:14px}.lc-stages li small{color:var(--muted);font-size:12px;line-height:1.3;display:block}
+  .lc-stages li.on{background:var(--blue);color:#fff}.lc-stages li.on small{color:#dbe6ff}
+  .lc-grid{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:18px}
+  .lc .lbl{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}.lc .lbl.no{color:#b42318;margin-top:10px}
+  .rfm-row{display:grid;grid-template-columns:80px 1fr 14px;align-items:center;gap:8px;font-size:14px;margin:4px 0}.dots{display:flex;gap:4px}.dots i{width:14px;height:14px;border-radius:4px;background:#e3e8f0}.dots i.f{background:var(--blue)}
+  .rfm-seg{margin-top:8px;display:inline-block;background:#e8f0fd;color:#1d4ed8;font-weight:700;font-size:13px;border-radius:999px;padding:4px 10px}
+  .nba p{margin:0;font-size:14.5px;line-height:1.45}
+  @media (max-width:640px){.lc-stages{grid-template-columns:repeat(5,minmax(0,1fr))}.lc-stages li small{display:none}.lc-stages li{padding:6px;text-align:center}.lc-stages li b{font-size:12px}.lc-grid{grid-template-columns:minmax(0,1fr)}}
+  .nudge{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:12px 26px;background:#fff7e0;border-bottom:1px solid #f0e2b8;font-size:14.5px}.nudge span{flex:1}.nudge button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:7px 14px;background:#111;color:#fff}
   @media (max-width:760px){.own{grid-template-columns:minmax(0,1fr)}}
   .lv-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto}
   .lv-tabs button{border:0;background:none;font:inherit;font-weight:600;color:var(--muted);padding:12px 16px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
@@ -174,7 +265,7 @@ const LANG = (() => { const q = new URLSearchParams(location.search).get('lang')
 const EN = LANG === 'en';
 const T = (da, en) => (EN ? en : da);
 document.documentElement.lang = LANG;
-if (EN) document.title = 'Kontekst Live: personalisation without personal data';
+if (EN) document.title = 'Anders Uhlbæk Nordsted · Customer activation and personalisation';
 
 // ---------- Ikoner (enkle streger) ----------
 const ICON = {
@@ -197,6 +288,15 @@ const ICON = {
   thermo: '<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0z"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+  tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
   tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -237,7 +337,7 @@ const S = {
   city: (() => { try { return localStorage.getItem('k365-live-by') || 'København'; } catch { return 'København'; } })(),
   wx: null, wxStatus: 'loading',
   sim: { hour: null, weekday: null, weather: 'live', date: 'today' },
-  persona: 'anon', consent: true, tab: 'web', arm: null, loading: null, loadError: ''
+  persona: 'anon', consent: true, tab: 'web', arm: null, loading: null, loadError: '', step: 1, tab3: 'kanaler', explore: false, ex: 'elektronik', ident: 'login'
 };
 
 async function loadWeather() {
@@ -316,7 +416,7 @@ const BANNERS = {
   sankthans: { ic: 'sun', t: (s) => T(`Sankthans om ${s.hol.om} dage: brød og snobrødsdej til bålet.`, `Midsummer in ${s.hol.om} days: bread and twist-bread dough for the bonfire.`), prod: 'flute' },
   nytaar: { ic: 'spark', t: (s) => T(`Nytår om ${s.hol.om} dage: kransekage til midnat.`, `New Year in ${s.hol.om} days: marzipan ring cake for midnight.`), prod: 'kage' }
 };
-const bannerFor = (s) => (s.hol && s.hol.om <= s.hol.vindue && BANNERS[s.hol.id]) ? BANNERS[s.hol.id] : null;
+const bannerFor = (s) => (!CUSTOM && s.hol && s.hol.om <= s.hol.vindue && BANNERS[s.hol.id]) ? BANNERS[s.hol.id] : null;
 
 let PRODUCTS = {
   kaffe: { ic: 'cup', n: T('Kaffe', 'Coffee'), p: '35 kr.' }, croissant: { ic: 'croissant', n: T('Smørcroissant', 'Butter croissant'), p: '28 kr.' }, rugbroed: { ic: 'bread', n: T('Surdejsrugbrød', 'Sourdough rye'), p: '45 kr.' },
@@ -337,8 +437,8 @@ const wxPhrase = (s) => !s.w ? '' : s.w.sne >= 0.5 ? T('Det sner, så vi bringer
 
 // Lægger kundedata oven på kontekst-versionen. Uden samtykke vises kontekst-versionen uændret.
 function personalize(v, s, P, rule) {
-  if (!P.kendt || !S.consent) return { ...v, layer: null };
-  if (P.custom) { const c = P.copy; return { ...v, eyebrow: c.eyebrow, h: c.overskrift, p: `${c.tekst} ${wxPhrase(s) && !CUSTOM ? wxPhrase(s) : ''}`.trim(), cta: c.knap, prods: [...P.favorit, ...v.prods.filter((k) => !P.favorit.includes(k))].filter((k) => PRODUCTS[k]).slice(0, 3), layer: P.id }; }
+  if (!P.kendt || !S.consent || S.ident === 'none') return { ...v, layer: null };
+  if (P.custom) { const c = P.copy; return { ...v, mood: (CUSTOM && BASE_MOOD[CUSTOM.stemning]) || v.mood, art: PRODUCTS[P.favorit[0]]?.ic || v.art, eyebrow: v.eyebrow && v.eyebrow !== CUSTOM?.navn ? `${c.eyebrow} · ${v.eyebrow}` : c.eyebrow, h: c.overskrift, p: `${c.tekst} ${wxPhrase(s) && !CUSTOM ? wxPhrase(s) : ''}`.trim(), cta: c.knap, prods: [...P.favorit, ...v.prods.filter((k) => !P.favorit.includes(k))].filter((k) => PRODUCTS[k]).slice(0, CUSTOM?.eksempel ? 4 : 3), layer: P.id }; }
   const o = { ...v, prods: [...v.prods], layer: P.id };
   const ph = wxPhrase(s);
   if (P.id === 'stam') {
@@ -460,8 +560,8 @@ function testView(s, P, realArm, arm, armName) {
       <p class="sub" style="margin:10px 0 0">${T('C sammenlignes kun med kendte kunder i B, så forskellen skyldes kundedata og ikke, at kendte kunder i forvejen køber mere.', 'C is only compared with known customers in B, so the difference comes from customer data and not from known customers already buying more.')}</p>
     </div>
     <div class="tst-grid">
-      <div class="tst-card big"><div class="lbl">${T('Ekstra bestillinger', 'Extra orders')}</div><div class="kpi">+${extra.toLocaleString(EN ? 'en-GB' : 'da-DK')}</div><p>${T('på 4 uger ud over, hvad kontrollen ville have givet.', 'in 4 weeks on top of what the control would have delivered.')}</p></div>
-      <div class="tst-card"><div class="lbl">Guardrails</div><ul class="gr"><li>${svg('check', 14)} ${T('Afmeldinger: 0,21 % mod 0,19 % (ingen sikker forskel)', 'Unsubscribes: 0.21% vs 0.19% (no significant difference)')}</li><li>${svg('check', 14)} ${T('Kurvværdi: 61 kr. mod 59 kr.', 'Basket value: DKK 61 vs DKK 59')}</li><li>${svg('check', 14)} ${T('Klager over "for personligt": 0', 'Complaints about "too personal": 0')}</li></ul></div>
+      <div class="tst-card big"><div class="lbl">${CUSTOM ? T('Ekstra køb', 'Extra purchases') : T('Ekstra bestillinger', 'Extra orders')}</div><div class="kpi">+${extra.toLocaleString(EN ? 'en-GB' : 'da-DK')}</div><p>${T('på 4 uger ud over, hvad kontrollen ville have givet.', 'in 4 weeks on top of what the control would have delivered.')}</p></div>
+      <div class="tst-card"><div class="lbl">Guardrails</div><ul class="gr">${CUSTOM ? CUSTOM.test.guardrails.map((g) => `<li>${svg('check', 14)} ${esc(g.charAt(0).toUpperCase() + g.slice(1))}: ${T('ingen sikker forskel', 'no significant difference')}</li>`).join('') : `<li>${svg('check', 14)} ${T('Afmeldinger: 0,21 % mod 0,19 % (ingen sikker forskel)', 'Unsubscribes: 0.21% vs 0.19% (no significant difference)')}</li><li>${svg('check', 14)} ${T('Kurvværdi: 61 kr. mod 59 kr.', 'Basket value: DKK 61 vs DKK 59')}</li><li>${svg('check', 14)} ${T('Klager over "for personligt": 0', 'Complaints about "too personal": 0')}</li>`}</ul></div>
       <div class="tst-card"><div class="lbl">${T('Næste test', 'Next test')}</div><p>${CUSTOM ? esc(CUSTOM.test.naeste) : T('Vejr-annoncer på Meta: geo-test med Aarhus som testområde og Odense som kontrol, så effekten på tværs af kanaler kan måles uden cookies.', 'Weather ads on Meta: a geo test with Aarhus as test area and Odense as control, so the cross-channel impact can be measured without cookies.')}</p></div>
     </div>
   </div>`;
@@ -494,9 +594,9 @@ const BASE_MOOD = { groen: 'lunch', blaa: 'frost', varm: 'morning', moerk: 'nigh
 function useCustom(d) {
   CUSTOM = d;
   if (!d) { ({ RULES, PRODUCTS, PERSONAS } = BAKERY); return; }
-  PRODUCTS = Object.fromEntries(d.produkter.map((x) => [x.id, { ic: 'tag', n: x.navn, p: x.kort }]));
+  PRODUCTS = Object.fromEntries(d.produkter.map((x) => [x.id, { ic: x.ic || 'tag', n: x.navn, p: x.kort, model: x.model, pris: x.pris, plus: x.plus, stjerner: x.stjerner, anm: x.anm, lager: x.lager }]));
   const fallbackProds = d.produkter.slice(0, 3).map((x) => x.id);
-  const fill = (ids) => { const a = ids.filter((id) => PRODUCTS[id]); for (const id of fallbackProds) if (a.length < 3 && !a.includes(id)) a.push(id); return a.slice(0, 3); };
+  const fill = (ids) => { const a = ids.filter((id) => PRODUCTS[id]); const n = d.eksempel ? 4 : 3; for (const id of d.produkter.map((x) => x.id)) if (a.length < n && !a.includes(id)) a.push(id); return a.slice(0, n); };
   RULES = d.regler.map((r) => ({ id: r.trigger, navn: r.navn, test: TRIG[r.trigger] || (() => false),
     v: () => ({ mood: MOOD[r.trigger] || BASE_MOOD[d.stemning] || 'morning', art: ART[r.trigger] || 'spark', eyebrow: r.eyebrow, h: r.overskrift, p: r.tekst, cta: r.knap, prods: fill(r.produkter) }) }));
   PERSONAS = { anon: { id: 'anon', label: T('Anonym besøgende', 'Anonymous visitor'), kendt: false } };
@@ -521,9 +621,59 @@ function customChannels(P) {
   return CUSTOM.kanaler.map((c) => {
     if (c.kraeverKendt && !P.kendt) return { k: c.kanal, rolle: c.rolle, off: true, why: T('Kun for kendte kunder.', 'Only for known customers.') };
     if (c.kraeverKendt && !S.consent) return { k: c.kanal, rolle: c.rolle, off: true, why: T('Kræver samtykke.', 'Requires consent.') };
-    return { k: c.kanal, rolle: c.rolle, msg: (known ? c.kendt : c.anonym).replace(/\{navn\}/g, P.navn || ''), known };
+    return { k: c.kanal, rolle: c.rolle, msg: (known && !(c.kanal === 'Website' && S.ident === 'none') ? c.kendt : c.anonym).replace(/\{navn\}/g, P.navn || ''), known };
   });
 }
+
+// ---------- Tre fiktive eksempler: elektronik, bank og tele ----------
+const R = (trigger, navn, eyebrow, overskrift, tekst, knap, produkter) => ({ trigger, navn, eyebrow, overskrift, tekst, knap, produkter });
+const K = (kanal, rolle, anonym, kendt, kraeverKendt) => ({ kanal, rolle, anonym, kendt, kraeverKendt });
+const F = (felt, vaerdi) => ({ felt, vaerdi });
+const EXAMPLES = {
+  elektronik: () => ({
+    eksempel: true, navn: 'Elektra Nord', host: 'elektranord.dk', stemning: 'moerk',
+    branche: T('68 butikker · webshop · app · Elektra Plus', '68 stores · webshop · app · Elektra Plus'),
+    beskrivelse: T('den fiktive elektronikkæde Elektra Nord med 68 butikker, webshop, app og medlemsprogrammet Elektra Plus', 'the fictional electronics chain Elektra Nord with 68 stores, a webshop, an app and the Elektra Plus membership'),
+    produkter: [
+      { id: 'tv', ic: 'tv', navn: T('TV og lyd', 'TV and audio'), kort: T('Opsætning hjemme hos dig', 'Set-up in your home'), model: 'Nordvision 55" QLED', pris: 5999, plus: 5499, stjerner: 4.6, anm: 312, lager: 23 },
+      { id: 'mobil', ic: 'phone', navn: T('Mobiler', 'Phones'), kort: T('Byt din gamle mobil', 'Trade in your old phone'), model: 'Pulse 15 Pro 256 GB', pris: 7499, plus: 6999, stjerner: 4.7, anm: 1208, lager: 41 },
+      { id: 'pc', ic: 'spark', navn: T('Computere', 'Computers'), kort: T('Til arbejde, skole og gaming', 'For work, school and gaming'), model: 'Kestrel 14 bærbar, 16 GB', pris: 6299, plus: 5899, stjerner: 4.5, anm: 287, lager: 18 },
+      { id: 'hvid', ic: 'home', navn: T('Hvidevarer', 'Appliances'), kort: T('Levering og installation', 'Delivery and installation'), model: 'Frisk 8 kg vaskemaskine', pris: 4199, plus: 3899, stjerner: 4.4, anm: 534, lager: 12 },
+      { id: 'blaeser', ic: 'wind', navn: T('Ventilatorer', 'Fans'), kort: T('Kølig luft på varme dage', 'Cool air on hot days'), model: 'Breeze 40 stående ventilator', pris: 449, plus: 399, stjerner: 4.3, anm: 96, lager: 52 },
+      { id: 'gaming', ic: 'gift', navn: T('Gaming', 'Gaming'), kort: T('Konsoller og spil', 'Consoles and games'), model: 'Nebula X konsol 1 TB', pris: 3999, plus: 3799, stjerner: 4.8, anm: 2140, lager: 9 },
+      { id: 'service', ic: 'shield', navn: T('Service og forsikring', 'Service and insurance'), kort: T('Reparation og udvidet garanti', 'Repairs and extended warranty'), model: 'Tryg+ 3 års dækning', pris: 299, plus: 249, stjerner: 4.2, anm: 77, lager: 0 }
+    ],
+    regler: [
+      R('blackfriday', 'Black Friday', 'Black Friday', T('Ugens skarpeste tilbud', 'This week\'s sharpest deals'), T('Medlemmer af Elektra Plus får adgang en dag før alle andre.', 'Elektra Plus members get access a day before everyone else.'), T('Se tilbuddene', 'See the deals'), ['tv', 'gaming', 'pc']),
+      R('varme', T('Hedebølge', 'Heatwave'), T('Hedebølge', 'Heatwave'), T('Sov køligt i nat', 'Sleep cool tonight'), T('Ventilatorer på lager i din nærmeste butik. Hent i dag.', 'Fans in stock at your nearest store. Collect today.'), T('Se ventilatorer', 'See fans'), ['blaeser', 'hvid']),
+      R('regn', T('Regnvejr', 'Rain'), T('Regnvejrsdag', 'Rainy day'), T('Gør regnvejret til filmaften', 'Turn the rain into movie night'), T('TV, lyd og gaming til en dag indenfor.', 'TV, audio and gaming for a day indoors.'), T('Se TV og lyd', 'See TV and audio'), ['tv', 'gaming']),
+      R('jul', T('Julegaver', 'Christmas gifts'), T('Jul om få dage', 'Christmas is close'), T('Gaven, de faktisk ønsker sig', 'The gift they actually want'), T('Bestil inden den 22., og hent i butikken. Byttes til og med 31. januar.', 'Order by the 22nd and collect in store. Exchange until 31 January.'), T('Find julegaven', 'Find the gift'), ['gaming', 'mobil', 'tv']),
+      R('efteraarsferie', T('Efterårsferie', 'Autumn break'), T('Efterårsferie', 'Autumn break'), T('Ferie med skærm, uden kedsomhed', 'A holiday with screens, minus the boredom'), T('Gaming og computere til en uge med fri.', 'Gaming and computers for a week off.'), T('Se gaming', 'See gaming'), ['gaming', 'pc']),
+      R('sommerferie', T('Sommerferie', 'Summer holiday'), T('Sommerferie', 'Summer holiday'), T('Klar til ferien', 'Ready for the holiday'), T('Mobiler, høretelefoner og powerbanks til turen.', 'Phones, headphones and power banks for the trip.'), T('Se rejseudstyr', 'See travel tech'), ['mobil', 'blaeser']),
+      R('loenningsdag', T('Lønningsdag', 'Payday'), T('Ny måned', 'New month'), T('Er det tid til det nye TV?', 'Time for that new TV?'), T('Se, hvordan det ser ud i jeres stue, med gratis opsætning til medlemmer.', 'See how it looks in your living room, with free set-up for members.'), T('Se TV', 'See TVs'), ['tv', 'hvid']),
+      R('weekend', T('Weekend', 'Weekend'), T('Weekend', 'Weekend'), T('Prøv det i butikken i weekenden', 'Try it in store this weekend'), T('Se de nye TV og mobiler, og få hjælp af en ekspert.', 'See the new TVs and phones and get help from an expert.'), T('Find din butik', 'Find your store'), ['tv', 'mobil']),
+      R('aften', T('Aften', 'Evening'), T('I aften', 'Tonight'), T('Bestil nu, hent i morgen', 'Order now, collect tomorrow'), T('Bestil inden kl. 22, så ligger varen klar i din butik i morgen.', 'Order before 10pm and it is ready in your store tomorrow.'), T('Se nyheder', 'See what\'s new'), ['mobil', 'pc', 'tv']),
+      R('standard', T('Standard', 'Default'), 'Elektra Nord', T('Elektronik med hjælp hele vejen', 'Electronics with help all the way'), T('68 butikker, webshop og app. Gratis opsætning for Elektra Plus-medlemmer.', '68 stores, webshop and app. Free set-up for Elektra Plus members.'), T('Se sortimentet', 'See the range'), ['tv', 'mobil', 'pc'])
+    ],
+    kunder: [
+      { id: 'plus', navn: 'Mads', segment: T('Elektra Plus · tech-entusiast', 'Elektra Plus · tech enthusiast'), beskrivelse: T('Køber ofte, mest online, interesseret i mobil og gaming.', 'Buys often, mostly online, into phones and gaming.'), data: [F(T('Medlemskab', 'Membership'), 'Elektra Plus'), F(T('Seneste køb', 'Latest purchase'), T('Mobil for 23 mdr. siden', 'Phone 23 months ago')), F(T('Interesse', 'Interest'), T('Mobil og gaming', 'Phones and gaming')), F(T('Kanaler', 'Channels'), T('App og e-mail', 'App and email'))], favoritter: ['mobil', 'gaming'], eyebrow: T('Hej Mads', 'Hi Mads'), overskrift: T('Din mobil er snart to år gammel', 'Your phone is nearly two years old'), tekst: T('Se, hvad du kan få for den i bytte, og få gratis overførsel af dine data i butikken.', 'See what it is worth as a trade-in, and get free data transfer in store.'), knap: T('Se byttepris', 'See trade-in price'), stadie: 'loyal', rfm: [4, 5, 4], rfmSeg: T('Champion', 'Champion'), nba: T('Byttetilbud på mobilen i appen, før han selv begynder at kigge hos andre.', 'A trade-in offer for his phone in the app, before he starts looking elsewhere.'), undgaa: T('Rabatkoder. Han køber alligevel, så rabat er bare tabt margin.', 'Discount codes. He buys anyway, so a discount is just lost margin.') },
+      { id: 'nyhjem', navn: 'Camilla', segment: T('Nyt hjem', 'New home'), beskrivelse: T('Har købt køleskab og vaskemaskine de seneste to måneder.', 'Has bought a fridge and a washing machine in the last two months.'), data: [F(T('Seneste køb', 'Latest purchases'), T('Køleskab, vaskemaskine', 'Fridge, washing machine')), F(T('Livsfase', 'Life stage'), T('Nyt hjem', 'New home')), F(T('Levering', 'Delivery'), T('Hjemmelevering', 'Home delivery'))], favoritter: ['hvid', 'tv'], eyebrow: T('Hej Camilla', 'Hi Camilla'), overskrift: T('Har du fået styr på stuen?', 'Is the living room sorted?'), tekst: T('Vi har leveret til dit nye hjem. Se TV med gratis opsætning til medlemmer.', 'We delivered to your new home. See TVs with free set-up for members.'), knap: T('Se TV', 'See TVs'), stadie: 'ny', rfm: [5, 2, 4], rfmSeg: T('Ny med høj værdi', 'New, high value'), nba: T('Onboarding: hjælp med det, hun har købt, og vis derefter det, der passer til et nyt hjem.', 'Onboarding: help with what she bought, then show what fits a new home.'), undgaa: T('Generelle tilbud i de første 30 dage. Første indtryk er service.', 'Generic offers in the first 30 days. The first impression is service.') },
+      { id: 'service', navn: 'Henrik', segment: T('Har en aktiv servicesag', 'Has an open service case'), beskrivelse: T('Har indleveret en vaskemaskine til reparation.', 'Has a washing machine in for repair.'), data: [F(T('Servicesag', 'Service case'), T('Vaskemaskine, til reparation', 'Washing machine, in repair')), F(T('Forventet klar', 'Expected ready'), T('Om 3 dage', 'In 3 days')), F(T('Kanaler', 'Channels'), T('SMS', 'SMS'))], favoritter: ['service'], eyebrow: T('Hej Henrik', 'Hi Henrik'), overskrift: T('Din vaskemaskine er klar om 3 dage', 'Your washing machine is ready in 3 days'), tekst: T('Vi viser ikke tilbud, mens din sag er åben. Følg sagen her.', 'We don\'t show offers while your case is open. Follow it here.'), knap: T('Følg din sag', 'Track your case'), stadie: 'aktiv', rfm: [3, 3, 3], rfmSeg: T('Stabil · åben servicesag', 'Steady · open service case'), nba: T('Service først: status på sagen via SMS, og en tak, når maskinen er hjemme igen.', 'Service first: case status by SMS, and a thank-you when the machine is back home.'), undgaa: T('Alt salg, indtil sagen er lukket. Også i annoncer.', 'All selling until the case is closed. Ads included.') },
+      { id: 'inaktiv', navn: 'Jonas', segment: T('Inaktiv i 14 måneder', 'Inactive for 14 months'), beskrivelse: T('Købte tit gaming og computere, men har ikke handlet i 14 måneder.', 'Used to buy gaming and computers often, but has not bought for 14 months.'), data: [F(T('Seneste køb', 'Latest purchase'), T('Gaming-pc for 14 mdr. siden', 'Gaming PC 14 months ago')), F(T('Køb i alt', 'Orders'), '9'), F(T('Nyhedsbrev', 'Newsletter'), T('Åbner sjældent', 'Rarely opens')), F(T('Interesse', 'Interest'), 'Gaming')], favoritter: ['pc', 'gaming'], eyebrow: T('Hej Jonas', 'Hi Jonas'), overskrift: T('Er din gaming-pc klar til de nye spil?', 'Is your gaming PC ready for the new games?'), tekst: T('Få et gratis tjek af din computer i butikken, og se, hvad en opgradering koster.', 'Get a free check of your computer in store and see what an upgrade costs.'), knap: T('Book gratis tjek', 'Book a free check'), stadie: 'inaktiv', rfm: [1, 4, 4], rfmSeg: T('Kan ikke undværes', 'Can\'t lose them'), nba: T('Win-back med et personligt budskab ud fra tidligere køb. Tilbud kommer først, hvis han ikke reagerer.', 'Win-back with a personal message based on past purchases. An offer only comes if he doesn\'t respond.'), undgaa: T('Flere massemails. Han åbner dem ikke, og risikoen for afmelding stiger.', 'More mass emails. He doesn\'t open them, and the unsubscribe risk rises.') }
+    ],
+    kanaler: [
+      K('Website', T('Forsiden skifter efter vejr, tidspunkt og kunde.', 'The homepage changes with weather, time and customer.'), T('Gør regnvejret til filmaften', 'Turn the rain into movie night'), T('{navn}, se hvad din gamle mobil er værd', '{navn}, see what your old phone is worth'), false),
+      K('App', T('Push ud fra livscyklus, fx når mobilen er ved at være to år.', 'Push by lifecycle, e.g. when the phone nears two years.'), '', T('{navn}, få 1.200 kr. for din gamle mobil', '{navn}, get DKK 1,200 for your old phone'), true),
+      K(T('E-mail', 'Email'), T('Indholdet vælges ud fra seneste køb og livsfase.', 'Content is chosen by latest purchase and life stage.'), '', T('{navn}, tilbehør til det, du lige har købt', '{navn}, accessories for what you just bought'), true),
+      K('Meta', T('Kunder med åben servicesag udelukkes fra tilbud.', 'Customers with an open service case are excluded from offers.'), T('Hedebølge? Ventilatorer på lager i din by', 'Heatwave? Fans in stock in your city'), T('Medlemspris til dig, {navn}', 'Member price for you, {navn}'), false),
+      K('Google', T('Søgeannoncer med lagerstatus i nærmeste butik.', 'Search ads with stock status at the nearest store.'), T('På lager i din nærmeste butik i dag', 'In stock at your nearest store today'), T('På lager i din nærmeste butik i dag', 'In stock at your nearest store today'), false),
+      K(T('Kundeservice', 'Customer service'), T('Rådgiveren ser kundens sager og køb, før samtalen starter.', 'The adviser sees the customer\'s cases and purchases before the call.'), '', T('{navn} · servicesag åben · ingen salg i samtalen', '{navn} · open case · no selling in the call'), true)
+    ],
+    test: { titel: T('Sælger kontekst og livscyklus mere på web og i app?', 'Do context and lifecycle sell more on web and in the app?'), hypotese: T('Kontekst slår standardforsiden, og kontekst + livscyklusdata slår kontekst alene for medlemmer.', 'Context beats the default homepage, and context + lifecycle data beats context alone for members.'), kpi: T('køb pr. besøg på web og i app', 'purchases per visit on web and in the app'), guardrails: [T('returrate', 'return rate'), T('afmeldinger', 'unsubscribes'), T('henvendelser til kundeservice', 'customer service contacts')], naeste: T('Geo-test af vejrannoncer med Region Midt som test og Region Syd som kontrol.', 'Geo test of weather ads with Central Denmark as test and Southern Denmark as control.') }
+  })
+};
+const EXAMPLE = () => EXAMPLES[S.ex] ? EXAMPLES[S.ex]() : EXAMPLES.elektronik();
+
 
 function render() {
   const s = signals();
@@ -537,7 +687,9 @@ function render() {
   const realArm = armFor(P, s);
   const autoArm = P.kendt && S.consent ? 'C' : 'B';
   const arm = S.arm || autoArm;
-  const CONTROL = { mood: 'afternoon', art: 'bread', eyebrow: 'Korn & Co.', h: T('Friskbagt hver dag siden 1987.', 'Freshly baked every day since 1987.'), p: T('Brød, kager og kaffe fra vores bagerier i hele landet.', 'Bread, cakes and coffee from our bakeries across the country.'), cta: T('Se sortimentet', 'See the range'), prods: ['rugbroed', 'croissant', 'kaffe'], layer: null };
+  const OWNED = CUSTOM && !CUSTOM.eksempel;
+  const STD = CUSTOM ? RULES[RULES.length - 1].v(s) : null;
+  const CONTROL = STD ? { ...STD, mood: 'afternoon' } : { mood: 'afternoon', art: 'bread', eyebrow: 'Korn & Co.', h: T('Friskbagt hver dag siden 1987.', 'Freshly baked every day since 1987.'), p: T('Brød, kager og kaffe fra vores bagerier i hele landet.', 'Bread, cakes and coffee from our bakeries across the country.'), cta: T('Se sortimentet', 'See the range'), prods: ['rugbroed', 'croissant', 'kaffe'], layer: null };
   const vP = personalize(v, s, P, hit);
   const shown = arm === 'A' ? CONTROL : arm === 'C' ? vP : { ...v, layer: null };
   const armName = { A: T('A · Kontrol (standardforside)', 'A · Control (default homepage)'), B: T('B · Kun kontekst', 'B · Context only'), C: T('C · Kontekst + kundedata', 'C · Context + customer data') };
@@ -548,22 +700,187 @@ function render() {
   const segBtn = (key, val, label) => `<button type="button" data-k="${key}" data-v="${val}" aria-pressed="${String(sim[key] === val)}">${label}</button>`;
   const hourLabel = sim.hour === null ? T('Nu (live)', 'Now (live)') : `${String(sim.hour).padStart(2, '0')}:00`;
 
+  const signedIn = S.step !== 1 && P.kendt && S.ident !== 'none';
+  const nudge = S.step === 2 && P.kendt && S.ident === 'none' ? T('Log ind, og se dine medlemspriser og fordele.', 'Sign in to see your member prices and benefits.') : S.step === 2 && S.ident === 'mail' && S.consent ? T('Du er genkendt fra nyhedsbrevet. Log ind, før du ser ordrer eller betaler.', 'You were recognised from the newsletter. Sign in before viewing orders or paying.') : '';
+  const kr = (n) => (EN ? 'DKK ' : '') + Number(n).toLocaleString(EN ? 'en-GB' : 'da-DK') + (EN ? '' : ' kr.');
+  const MOODC = { holiday: '#e0483e', snow: '#7cc4ff', rain: '#4f7cff', heat: '#ff7a2f', frost: '#6fd0ff', morning: '#ffc21a', lunch: '#2fd17d', afternoon: '#ffc21a', evening: '#8b6cff', night: '#4b5bd6', payday: '#2fd17d', weekend: '#ff5c8a', spring: '#ff8fc4', wind: '#62d6c6' };
+  const stars = (r) => `<span class="ex-stars" aria-label="${r} / 5">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= Math.round(r) ? 'f' : ''}"></i>`).join('')}</span>`;
+  const exShop = (shown, arm) => {
+    const ex = CUSTOM.eksempel;
+    const hp = PRODUCTS[shown.prods[0]] || {};
+    const glow = MOODC[shown.mood] || '#ffc21a';
+    const why = (k, i) => arm === 'A' ? '' : shown.layer && P.favorit?.includes(k) ? T('Til dig', 'For you') : i === 0 ? T('Valgt til i dag', 'Picked for today') : '';
+    const url = ex ? (signedIn && S.ident === 'app' ? `${T('Elektra Nord-appen', 'Elektra Nord app')} · ${T('fiktiv virksomhed', 'fictional company')}` : signedIn && S.ident === 'mail' ? `${esc(CUSTOM.host)}/?utm_source=nyhedsbrev&amp;kid=•••••• · ${T('fiktiv', 'fictional')}` : `${esc(CUSTOM.host)} · ${T('fiktiv virksomhed', 'fictional company')}`) : T(`Demo · ikke den rigtige side for ${esc(CUSTOM.host)}`, `Demo · not the real site for ${esc(CUSTOM.host)}`);
+    return `
+      <div class="shop ex" aria-label="${T('Eksempel på en personaliseret forside', 'Example of a personalised homepage')}">
+        <div class="shop-bar"><i></i><i></i><i></i><span class="shop-url">${url}</span></div>
+        ${ex ? `<div class="ex-usp"><span>${svg('truck', 14)} ${T('Fri fragt over 499 kr.', 'Free delivery over DKK 499')}</span><span>${svg('clock', 14)} ${T('Klik og hent på 1 time', 'Click & collect in 1 hour')}</span><span>${svg('check', 14)} ${T('30 dages returret', '30-day returns')}</span></div>` : ''}
+        <div class="ex-head">
+          <div class="ex-logo">${ex ? `<span class="ex-mark">${svg('bolt', 18, 2.2)}</span><b>elektra</b><span>nord</span>` : `<b>${esc(CUSTOM.navn)}</b>`}</div>
+          <div class="ex-search">${svg('search', 16)} <span>${ex ? T('Søg blandt 12.000 produkter', 'Search 12,000 products') : T('Søg', 'Search')}</span></div>
+          <div class="ex-icons">
+            ${ex ? `<span class="ex-ic">${svg('pin', 18)}<small>${signedIn && P.copy?.data ? esc(S.city) : esc(S.city)}</small></span>` : ''}
+            <span class="ex-ic ${signedIn ? 'in' : ''}">${svg('user', 18)}<small>${signedIn ? `${T('Hej', 'Hi')} ${esc(P.navn)}` : T('Log ind', 'Sign in')}</small></span>
+            ${ex ? `<span class="ex-ic">${svg('basket', 18)}<small>${T('Kurv', 'Basket')}</small></span>` : ''}
+          </div>
+        </div>
+        ${ex ? `<nav class="ex-cats">${[T('TV og lyd', 'TV and audio'), T('Mobiler', 'Phones'), T('Computere', 'Computers'), 'Gaming', T('Hvidevarer', 'Appliances'), 'Smart home', T('Service', 'Service')].map((c) => `<span>${c}</span>`).join('')}<span class="hot">${T('Tilbud', 'Deals')}</span></nav>` : `<nav class="ex-cats"><span>${esc(CUSTOM.branche)}</span></nav>`}
+        <section class="ex-hero" style="--glow:${glow}" aria-live="polite">
+          <div class="ex-copy">
+            <div class="ex-kicker">${esc(shown.eyebrow)}</div>
+            <h2>${esc(shown.h)}</h2>
+            <p>${esc(shown.p)}</p>
+            <button class="ex-cta" type="button">${esc(shown.cta)}</button>
+          </div>
+          <div class="ex-stage">
+            <div class="ex-disc">${svg(shown.art || hp.ic || 'spark', 150, 1.1)}</div>
+            ${ex && hp.pris && arm !== 'A' ? `<div class="ex-sticker"><small>${esc(hp.model)}</small><b>${kr(signedIn && shown.layer ? hp.plus : hp.pris)}</b>${signedIn && shown.layer ? `<em>${T('Plus-pris', 'Plus price')}</em>` : ''}</div>` : ''}
+          </div>
+          <span class="tag">${svg('spark', 14, 2)} ${arm === 'A' ? T('Kontrolgruppe: ingen personalisering', 'Control group: no personalisation') : `${T('Regel', 'Rule')} ${RULES.indexOf(hit) + 1}: ${esc(hit.navn)}${shown.layer ? ` + ${T('kundedata', 'customer data')}` : ''}`}</span>
+        </section>
+        ${nudge ? `<div class="nudge">${svg('user', 16)} <span>${nudge}</span><button type="button">${T('Log ind', 'Sign in')}</button></div>` : ''}
+        <div class="ex-prods-wrap">
+          <div class="ex-prods-h"><h3>${shown.layer ? T(`Udvalgt til dig, ${esc(P.navn)}`, `Picked for you, ${esc(P.navn)}`) : T('Populært lige nu', 'Popular right now')}</h3>${ex ? `<span>${T('Se alle', 'See all')}</span>` : ''}</div>
+          <div class="ex-prods">${shown.prods.map((k, i) => { const p = PRODUCTS[k]; if (!p) return ''; const w = why(k, i); return `<div class="ex-card">
+            <div class="ex-pic">${w ? `<span class="ex-why">${w}</span>` : ''}${svg(p.ic, 64, 1.2)}</div>
+            <div class="ex-cat">${esc(p.n)}</div>
+            <b class="ex-name">${esc(p.model || p.n)}</b>
+            ${p.stjerner ? `<div class="ex-rate">${stars(p.stjerner)} <small>${p.stjerner.toString().replace('.', EN ? '.' : ',')} (${p.anm})</small></div>` : `<small class="ex-desc">${esc(p.p)}</small>`}
+            ${p.pris ? `<div class="ex-price"><b>${kr(signedIn && shown.layer ? p.plus : p.pris)}</b>${signedIn && shown.layer ? `<s>${kr(p.pris)}</s>` : `<small>${T('Plus-pris', 'Plus price')} ${kr(p.plus)}</small>`}</div>
+            <div class="ex-stock ${p.lager ? '' : 'dig'}">${p.lager ? T(`På lager i ${p.lager} butikker`, `In stock in ${p.lager} stores`) : T('Digital ydelse', 'Digital service')}</div>
+            <button type="button" class="ex-add">${T('Læg i kurv', 'Add to basket')}</button>` : ''}
+          </div>`; }).join('')}</div>
+        </div>
+      </div>`;
+  };
+  const shopHtml = (shown, arm) => CUSTOM ? exShop(shown, arm) : `
+      <div class="shop" aria-label="${T('Eksempel på en personaliseret forside', 'Example of a personalised homepage')}">
+        <div class="shop-bar"><i></i><i></i><i></i><span class="shop-url">${CUSTOM?.eksempel ? (signedIn && S.ident === 'app' ? `${esc(CUSTOM.navn)} · ${T('app', 'app')} · ${T('fiktiv virksomhed', 'fictional company')}` : signedIn && S.ident === 'mail' ? `${esc(CUSTOM.host)}/?utm_source=nyhedsbrev&amp;kid=•••••• · ${T('fiktiv', 'fictional')}` : `${esc(CUSTOM.host)} · ${T('fiktiv virksomhed', 'fictional company')}`) : CUSTOM ? T(`Demo · ikke den rigtige side for ${esc(CUSTOM.host)}`, `Demo · not the real site for ${esc(CUSTOM.host)}`) : 'korn-og-co.dk'}</span></div>
+        ${CUSTOM ? `<div class="shop-nav"><div class="shop-logo own-logo">${esc(CUSTOM.navn)}</div><div class="shop-links"><span>${esc(CUSTOM.branche)}</span><span class="who ${signedIn ? 'in' : ''}">${signedIn ? `${svg('heart', 14)} ${T('Hej', 'Hi')} ${esc(P.navn)}` : T('Log ind', 'Sign in')}</span></div></div>` : `<div class="shop-nav"><div class="shop-logo">Korn <span>&amp;</span> Co.</div><div class="shop-links"><span>${T('Bestil', 'Order')}</span><span>${T('Bagerier', 'Bakeries')}</span><span>${T('Kager', 'Cakes')}</span><span>${T('Om os', 'About')}</span></div></div>`}
+        ${banner && !heroIsHoliday && arm !== 'A' ? `<div class="banner">${svg(banner.ic, 18)} <span>${esc(banner.t(s))}</span><em>${T('Lag 2: kampagne', 'Layer 2: campaign')}</em></div>` : ''}
+        <section class="hero mood-${shown.mood}" aria-live="polite">
+          <div>
+            <div class="eyebrow">${esc(shown.eyebrow)}</div>
+            <h2>${esc(shown.h)}</h2>
+            <p>${esc(shown.p)}</p>
+            <button class="cta" type="button">${esc(shown.cta)} ${svg('arrow', 18, 2.2)}</button>
+          </div>
+          <div class="art">${svg(shown.art, 200, 1.2)}</div>
+          <span class="tag">${svg('spark', 14, 2)} ${arm === 'A' ? T('Kontrolgruppe: ingen personalisering', 'Control group: no personalisation') : `${T('Regel', 'Rule')} ${RULES.indexOf(hit) + 1}: ${esc(hit.navn)}${shown.layer ? ` + ${T('kundedata', 'customer data')}` : ''}`}</span>
+        </section>
+        ${nudge ? `<div class="nudge">${svg('heart', 16)} <span>${nudge}</span><button type="button">${T('Log ind', 'Sign in')}</button></div>` : ''}
+        <div class="shop-products">
+          <h3>${CUSTOM ? T('Lige nu hos os', 'Right now') : T('Lige nu hos os', 'Right now at our bakery')}</h3>
+          <div class="prods">${shown.prods.map((k, i) => { const p = PRODUCTS[k]; const why = arm === 'A' ? '' : shown.layer && P.favorit?.includes(k) ? T('Din favorit', 'Your favourite') : i === 0 ? T('Valgt til konteksten', 'Picked for the context') : banner && !heroIsHoliday && k === banner.prod ? T('Fra kampagnen', 'From the campaign') : ''; return `<div class="prod"><div class="pic">${svg(p.ic, 64, 1.4)}</div><b>${esc(p.n)}</b><small>${CUSTOM ? esc(p.p) : p.p}</small>${why ? `<br><span class="why">${why}</span>` : ''}</div>`; }).join('')}</div>
+        </div>
+        ${CUSTOM ? `<div class="shop-strip">${s.hol ? `<span>${svg('calendar', 14)} ${esc(s.hol.navn)}</span>` : ''}<span>${svg('pin', 14)} ${esc(S.city)}</span><span>${svg('spark', 14)} ${T('Fiktiv demo bygget af Kontekst365', 'Fictional demo built by Kontekst365')}</span></div>` : ''}
+        ${CUSTOM ? '' : `
+        <div class="shop-strip">
+          ${s.hol ? `<span>${svg('calendar', 14)} ${esc(s.hol.navn)} ${T(s.hol.om === 0 ? 'i dag' : `om ${s.hol.om} dage`, s.hol.om === 0 ? 'today' : `in ${s.hol.om} days`)}</span>` : ''}
+          <span>${svg('pin', 14)} ${shown.layer && P.bageri ? `${T('Dit bageri', 'Your bakery')}: ${esc(P.bageri)}` : `${T('Nærmeste bageri', 'Nearest bakery')}: ${esc(S.city)}`}</span>${shown.layer && P.point ? `<span>${svg('heart', 14)} ${P.point} ${T('point', 'points')}</span>` : ''}
+          <span>${svg('clock', 14)} ${s.part === 'night' ? T('Åbner kl. 6.30', 'Opens 6:30') : T('Åbent nu', 'Open now')}</span>
+        </div>
+        `}
+      </div>
+`;
+  const STEPS = [
+    { n: 1, k: T('Data og beslutning', 'Data and decisioning'), sub: T('Kontekst for alle', 'Context for everyone') },
+    { n: 2, k: T('Kundelogik', 'Customer logic'), sub: T('Kundedata med samtykke', 'Customer data with consent') },
+    { n: 3, k: T('Orkestrering på tværs', 'Cross-channel orchestration'), sub: T('Én rød tråd, bevist med test', 'One thread, proven by testing') }
+  ];
+  const THINK = {
+    1: { tanke: T('Jeg starter med de signaler, alle besøgende har: tidspunkt, ugedag, sæson og vejr. De kræver intet samtykke og gør budskabet relevant fra første besøg. Reglerne er prioriteret, så den vigtigste anledning vinder.', 'I start with the signals every visitor has: time, weekday, season and weather. They need no consent and make the message relevant from the first visit. The rules are prioritised, so the most important occasion wins.'),
+      gjort: [T('Bygget segmenteringslogik, der kombinerer first-party, kontekstuelle og adfærdsdata (Danske Spil)', 'Built segmentation logic combining first-party, contextual and behavioural data (Danske Spil)'), T('Lagt strategien for first-party data, så den kan bruges på tværs af kanaler', 'Set the first-party data strategy so it can be used across channels'), T('Bygget samtykkebaseret aktiveringslogik og en fælles datataksonomi (Danske Spil)', 'Built consent-based activation logic and a shared data taxonomy (Danske Spil)')] },
+    2: { tanke: T('Personalisering kræver, at vi ved, hvem kunden er: login, appen eller et genkendt klik fra en mail. Og at kunden har sagt ja. Ellers er det konteksten, der bærer. Når vi kender kunden, afgør livscyklus og RFM, om vi skal aktivere, fastholde eller vinde tilbage.', 'Personalisation requires knowing who the customer is: sign-in, the app or a recognised email click. And that the customer has said yes. Otherwise context carries the experience. Once we know the customer, lifecycle and RFM decide whether to activate, retain or win back.'),
+      gjort: [T('Designet kunderejser og beslutningslogik i CDP\'en med triggerbaseret aktivering på CRM, e-mail, app og paid (Danske Spil)', 'Designed customer journeys and decisioning logic in the CDP with trigger-based activation across CRM, email, app and paid (Danske Spil)'), T('Bygget segmenteringsarkitektur på adfærds-, præference- og medlemsdata', 'Built segmentation architecture on behavioural, preference and membership data'), T('RFM-scoring, livscyklusmodeller og regelbaseret personalisering i Sitecore', 'RFM scoring, lifecycle models and rules-based personalisation in Sitecore')] },
+    3: { tanke: T('Kunden oplever ikke kanaler, men én oplevelse. Derfor styres budskabet ét sted, ud fra kundens tilstand, og hver kanal får sin rolle. Og intet skaleres, før en kontrolgruppe har vist, at det virker.', 'Customers don\'t experience channels, they experience one brand. So the message is decided in one place, based on the customer\'s state, and each channel gets its role. And nothing scales until a control group has shown that it works.'),
+      gjort: [T('Orkestreret kunderejser fra CDP\'en til CRM, e-mail, app, web og paid, så budskabet hang sammen (Danske Spil)', 'Orchestrated journeys from the CDP to CRM, email, app, web and paid, so the message held together (Danske Spil)'), T('Etableret test-and-learn på tværs af kunderejserne med hypoteser og A/B-test', 'Established test-and-learn across customer journeys with hypotheses and A/B testing'), T('Dynamisk indhold og budskaber styret af kundens tilstand i livscyklussen', 'Dynamic content and messages driven by the customer\'s lifecycle state')] }
+  };
+  const step = S.step;
+  const chip = (attr, val, label, on) => `<button type="button" ${attr}="${val}" aria-pressed="${String(on)}">${label}</button>`;
+  const stepControls = step === 1 ? `
+      <div class="ctl"><span>${T('Tidspunkt', 'Time')}</span><div class="seg">${[[null, T('Nu', 'Now')], [8, T('Morgen', 'Morning')], [12, T('Frokost', 'Lunch')], [19, T('Aften', 'Evening')]].map(([hv, l]) => chip('data-hour', hv === null ? 'live' : hv, l, sim.hour === hv)).join('')}</div></div>
+      <div class="ctl"><span>${T('Vejr', 'Weather')}</span><div class="seg">${segBtn('weather', 'live', T('Live', 'Live'))}${segBtn('weather', 'sun', T('Sol', 'Sun'))}${segBtn('weather', 'rain', T('Regn', 'Rain'))}${segBtn('weather', 'snow', T('Sne', 'Snow'))}${segBtn('weather', 'heat', T('Hedebølge', 'Heatwave'))}</div></div>
+      <div class="ctl"><span>${T('Dato', 'Date')}</span><div class="seg">${segBtn('date', 'today', T('I dag', 'Today'))}${segBtn('date', 'payday', T('Lønningsdag', 'Payday'))}${segBtn('date', 'jul', T('Før jul', 'Before Christmas'))}${segBtn('date', 'sommer', T('Sommer', 'Summer'))}</div></div>`
+    : step === 2 ? `
+      <div class="ctl"><span>${T('Kunde', 'Customer')}</span><div class="seg wrap">${Object.values(PERSONAS).filter((x) => x.kendt).map((x) => chip('data-p', esc(x.id), esc(x.label), S.persona === x.id)).join('')}</div></div>
+      <div class="ctl"><span>${T('Hvordan kender vi kunden?', 'How do we know the customer?')}</span><div class="seg wrap">${[['none', T('Ikke logget ind', 'Not signed in')], ['login', T('Logget ind', 'Signed in')], ['mail', T('Klik fra nyhedsbrev', 'Newsletter click')], ['app', T('I appen', 'In the app')]].map(([k, l]) => chip('data-ident', k, l, S.ident === k)).join('')}</div></div>
+      <div class="ctl"><span>${T('Samtykke', 'Consent')}</span><div class="seg"><button type="button" data-consent="1" aria-pressed="${String(S.consent)}">${T('Ja', 'Yes')}</button><button type="button" data-consent="0" aria-pressed="${String(!S.consent)}">${T('Nej', 'No')}</button></div></div>`
+    : `
+      <div class="ctl"><span>${T('Vis', 'Show')}</span><div class="seg">${chip('data-tab3', 'kanaler', T('Rød tråd i kanalerne', 'Thread across channels'), S.tab3 === 'kanaler')}${chip('data-tab3', 'test', T('Test og effekt', 'Testing and impact'), S.tab3 === 'test')}</div></div>`;
+  const STAGES = [['ny', T('Ny', 'New'), T('Andet køb', 'Second purchase')], ['aktiv', T('Aktiv', 'Active'), T('Flere køb', 'More purchases')], ['loyal', T('Loyal', 'Loyal'), T('Fastholde og anerkende', 'Retain and recognise')], ['risiko', T('I risiko', 'At risk'), T('Genaktivere', 'Reactivate')], ['inaktiv', T('Inaktiv', 'Inactive'), T('Vinde tilbage', 'Win back')]];
+  const lifecycle = step === 2 && P.copy?.stadie ? `<div class="lc">
+      <div class="lc-head"><b>${T('Kunderejse og livscyklus', 'Customer journey and lifecycle')}</b><small>${T('Hvor er kunden, og hvad er næste bedste handling?', 'Where is the customer, and what is the next best action?')}</small></div>
+      <ol class="lc-stages">${STAGES.map(([k, l, g]) => `<li class="${k === P.copy.stadie ? 'on' : ''}"><b>${l}</b><small>${g}</small></li>`).join('')}</ol>
+      <div class="lc-grid">
+        <div class="rfm"><div class="lbl">RFM</div>${[[T('Recency', 'Recency'), 0], [T('Frekvens', 'Frequency'), 1], [T('Værdi', 'Monetary'), 2]].map(([l, i]) => `<div class="rfm-row"><span>${l}</span><span class="dots">${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= P.copy.rfm[i] ? 'f' : ''}"></i>`).join('')}</span><b>${P.copy.rfm[i]}</b></div>`).join('')}<div class="rfm-seg">${esc(P.copy.rfmSeg)}</div></div>
+        <div class="nba"><div class="lbl">${T('Næste bedste handling', 'Next best action')}</div><p>${esc(P.copy.nba)}</p><div class="lbl no">${T('Det gør vi ikke', 'What we avoid')}</div><p>${esc(P.copy.undgaa)}</p></div>
+      </div>
+    </div>` : '';
+  const stepVisual = step === 1 ? shopHtml({ ...v, layer: null }, 'B')
+    : step === 2 ? shopHtml(vP, vP.layer ? 'C' : 'B')
+    : S.tab3 === 'test' ? testView(s, P, realArm, arm, armName) : channelsView(s, P, v, vP, hit, arm);
+  const caption = step === 1 ? T(`Lige nu vinder regel ${RULES.indexOf(hit) + 1}: <b>${esc(hit.navn)}</b>. Skift tidspunkt eller vejr, og se forsiden skifte.`, `Rule ${RULES.indexOf(hit) + 1} wins right now: <b>${esc(hit.navn)}</b>. Change the time or weather and watch the homepage change.`)
+    : step === 2 ? (S.ident === 'none' ? T(`<b>${esc(P.navn)}</b> er ikke logget ind, så siden ved ikke, hvem kunden er. Kunden ser kontekst-versionen og en invitation til at logge ind.`, `<b>${esc(P.navn)}</b> is not signed in, so the site doesn't know who they are. They see the context version and an invitation to sign in.`)
+      : !S.consent ? T(`<b>${esc(P.navn)}</b> er genkendt, men har ikke givet samtykke til personalisering. Derfor ser kunden kontekst-versionen.`, `<b>${esc(P.navn)}</b> is recognised but has not consented to personalisation, so they see the context version.`)
+      : S.ident === 'mail' ? T(`<b>${esc(P.navn)}</b> klikkede på et link i nyhedsbrevet, der genkender kunden. Siden kan hilse og vise relevante varer, men beder om login før ordrer og betaling.`, `<b>${esc(P.navn)}</b> clicked a newsletter link that recognises them. The site can greet him and show relevant products, but asks for sign-in before orders and payment.`)
+      : S.ident === 'app' ? T(`I appen er <b>${esc(P.navn)}</b> altid logget ind. Her er personaliseringen stærkest.`, `In the app <b>${esc(P.navn)}</b> is always signed in. This is where personalisation is strongest.`)
+      : T(`<b>${esc(P.navn)}</b> er logget ind og har givet samtykke, så kundedata lægges oven på konteksten.`, `<b>${esc(P.navn)}</b> is signed in and has consented, so customer data is layered on top of the context.`))
+    : S.tab3 === 'test' ? T('A ser standardforsiden, B kontekst og C kontekst + kundedata. Tallene er fiktive.', 'A sees the default homepage, B context and C context + customer data. The figures are fictional.') : T(`Samme anledning fra annonce til forside, nyhedsbrev og app, set som <b>${esc(P.navn || P.label)}</b>.`, `The same occasion from ad to homepage, newsletter and app, seen as <b>${esc(P.navn || P.label)}</b>.`);
+  const dataCard = step === 2 && P.kendt ? `<div class="mini-data"><b>${T('Det ved vi om kunden', 'What we know about the customer')}</b>${(P.custom ? P.data.map((d) => [d.felt, d.vaerdi]) : [[T('Segment', 'Segment'), P.segment], [T('Køb i alt', 'Orders'), P.ordrer], [T('Seneste', 'Latest'), P.sidst], [T('Kundeværdi', 'Customer value'), P.vaerdi]]).map(([a, b]) => `<div class="sig-row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>` : '';
+  const LI = 'https://www.linkedin.com/in/anders-uhlb%C3%A6k-nordsted/';
+
   app.replaceChildren(h(`
-  <section class="lv-intro">
-    <div>
-      <div class="badge">${T('Demo · Kontekst, kundedata, kanaler og test', 'Demo · Context, customer data, channels and testing')}</div>
-      <h1>${T('Den rigtige besked. Til den rigtige kunde. Lige nu.', 'The right message. For the right customer. Right now.')}</h1>
-      <p>${CUSTOM ? T(`Her er ${esc(CUSTOM.navn)} bygget om til en demo: kontekst (tid, ugedag, højtider og live-vejr fra DMI) kobles med kundedata, når kunden har givet samtykke, på tværs af kanaler, og en test måler effekten. Kunder og tal er fiktive.`, `Here ${esc(CUSTOM.navn)} is rebuilt as a demo: context (time, weekday, holidays and live weather from DMI) is combined with customer data when the customer has consented, across channels, and a test measures the effect. Customers and figures are fictional.`) : T('Den fiktive bager Korn &amp; Co. kobler kontekst (tid, ugedag, højtider og live-vejr fra DMI) med kundedata, når kunden har givet samtykke. Samme idé går igen på website, app, mail og annoncer, og en test måler, om det virker. Alle kunder og tal er fiktive, og siden gemmer intet om dig.', 'The fictional bakery Korn &amp; Co. combines context (time, weekday, holidays and live weather from DMI) with customer data when the customer has consented. The same idea runs across website, app, email and ads, and a test measures whether it works. All customers and figures are fictional, and the page stores nothing about you.')}</p>
+  <section class="me">
+    <div class="me-txt">
+      <div class="badge">${T('CX · Personalisering · Dataaktivering på tværs af kanaler', 'CX · Personalisation · Cross-channel data activation')}</div>
+      <h1>Anders Uhlbæk Nordsted</h1>
+      <p class="me-lead">${T('Jeg designer kundeoplevelser, hvor first-party data og kontekst gør hvert møde med kunden relevant, og hvor web, app, CRM og annoncering fortæller den samme historie.', 'I design customer experiences where first-party data and context make every customer encounter relevant, and where web, app, CRM and advertising tell the same story.')}</p>
+      <p class="me-career">${T('10+ år', '10+ years')} · Jubii · Adform · Viaplay · Danske Spil</p>
+      <div class="me-cta"><a class="btn-p" href="#tur">${T('Se hvordan jeg tænker', 'See how I think')} ${svg('arrow', 16)}</a><a class="btn-s" href="${LI}" target="_blank" rel="noopener">LinkedIn</a></div>
     </div>
-    <a class="lv-back" href="/">${T('Lav din egen plan i Kontekst365', 'Build your own plan in Kontekst365')} ${svg('arrow', 16)}</a>
+    <aside class="me-bring">
+      <p class="me-open">${svg('check', 16, 2.4)} ${T('Åben for nye roller i CX, personalisering og dataaktivering', 'Open to new roles in CX, personalisation and data activation')}</p>
+      <h2>${T('Det får I med mig', 'What you get with me')}</h2>
+      <ul>
+        <li><b>${T('Kunderejser, der virker i drift', 'Customer journeys that work in production')}</b><span>${T('Har designet beslutningslogik og triggerbaserede rejser i en CDP i en stærkt reguleret branche.', 'Designed decisioning logic and trigger-based journeys in a CDP in a highly regulated industry.')}</span></li>
+        <li><b>${T('Owned og paid i samme tanke', 'Owned and paid in one thought')}</b><span>${T('Kender både CRM, app og web og annonceplatformene, så data og budskab hænger sammen.', 'Know CRM, app and web as well as the ad platforms, so data and message hold together.')}</span></li>
+        <li><b>${T('Samtykke og test som udgangspunkt', 'Consent and testing as the starting point')}</b><span>${T('Personalisering, der respekterer kunden, og som er bevist med en kontrolgruppe, før den skaleres.', 'Personalisation that respects the customer, proven against a control group before it scales.')}</span></li>
+      </ul>
+      <p class="me-tools">${['Segment CDP', 'Sitecore', 'GA4', 'Mixpanel', 'A/B-test', 'DV360', 'Adform'].map((t) => `<span>${t}</span>`).join('')}</p>
+    </aside>
   </section>
-  <form class="own" id="own" autocomplete="off">
-    <div class="own-txt"><b>${CUSTOM ? T(`Demoen viser nu ${esc(CUSTOM.navn)}`, `The demo now shows ${esc(CUSTOM.navn)}`) : T('Prøv med dit eget website', 'Try it with your own website')}</b><small>${CUSTOM ? T('Bygget af AI ud fra det, der står på sitet. Et forslag, ikke virksomhedens rigtige side. Kunder og tal er fiktive.', 'Built by AI from what the site says. A suggestion, not the company\'s real site. Customers and figures are fictional.') : T('AI læser forsiden og et par undersider (robots.txt respekteres) og bygger regler, kunder, kanaler og en test til netop jeres forretning.', 'AI reads the homepage and a few subpages (robots.txt respected) and builds rules, customers, channels and a test for your business.')}</small></div>
-    <div class="own-in"><input id="own-url" type="text" inputmode="url" placeholder="${T('fx dinvirksomhed.dk', 'e.g. yourcompany.dk')}" aria-label="${T('Adresse på website', 'Website address')}" value="${esc(S.loading?.url || (CUSTOM ? CUSTOM.host : ''))}" ${S.loading ? 'disabled' : ''}><button type="submit" class="own-go" ${S.loading ? 'disabled' : ''}>${S.loading ? T('Bygger…', 'Building…') : T('Byg demo', 'Build demo')}</button>${CUSTOM && !S.loading ? `<button type="button" class="own-reset" id="own-reset">${T('Tilbage til bageriet', 'Back to the bakery')}</button>` : ''}</div>
-    ${S.loading ? `<p class="own-msg" id="lv-wait" role="status">${T('Læser sitet og bygger demoen… (typisk 40-90 sek.)', 'Reading the site and building the demo… (usually 40-90 sec.)')}</p>` : S.loadError ? `<p class="own-msg err" role="alert">${esc(S.loadError)}</p>` : ''}
-  </form>
-  <div class="lv-grid">
-    <div>
+
+  <section class="tour" id="tur">
+    <div class="tour-head">
+      <h2>${T('Sådan tænker jeg, i tre trin', 'How I think, in three steps')}</h2>
+      <p>${CUSTOM?.eksempel ? T(`Eksemplet er ${CUSTOM.beskrivelse}. Vejret er live fra DMI, kunder og tal er fiktive.`, `The example is ${CUSTOM.beskrivelse}. Weather is live from DMI; customers and figures are fictional.`) : CUSTOM ? T(`Eksemplet er ${esc(CUSTOM.navn)}, bygget af AI ud fra sitet. Kunder og tal er fiktive.`, `The example is ${esc(CUSTOM.navn)}, built by AI from the site. Customers and figures are fictional.`) : T('Eksemplet er den fiktive bager Korn &amp; Co. Vejret er live fra DMI, kunder og tal er fiktive.', 'The example is the fictional bakery Korn &amp; Co. Weather is live from DMI; customers and figures are fictional.')}</p>
+    </div>
+    <div class="steps" role="tablist">${STEPS.map((x) => `<button type="button" role="tab" data-step="${x.n}" aria-selected="${String(step === x.n)}"><span class="pn">${x.n}</span><span><b>${x.k}</b><small>${x.sub}</small></span></button>`).join('')}</div>
+    <div class="tour-grid">
+      <div>
+        <div class="ctls">${stepControls}</div>
+        <p class="cap">${caption}</p>
+        ${lifecycle}
+        ${stepVisual}
+      </div>
+      <aside class="think">
+        <div class="think-card">
+          <div class="lbl">${T('Sådan tænker jeg', 'How I think')}</div>
+          <p>${THINK[step].tanke}</p>
+          <div class="lbl">${T('Det har jeg gjort', 'What I have done')}</div>
+          <ul>${THINK[step].gjort.map((g) => `<li>${svg('check', 14)} <span>${g}</span></li>`).join('')}</ul>
+        </div>
+        ${dataCard}
+        <div class="nav-btns">${step > 1 ? `<button type="button" class="btn-s" data-step="${step - 1}">${T('Forrige', 'Previous')}</button>` : '<span></span>'}${step < 3 ? `<button type="button" class="btn-p" data-step="${step + 1}">${T('Næste trin', 'Next step')} ${svg('arrow', 16)}</button>` : `<a class="btn-p" href="#din">${T('Prøv på din virksomhed', 'Try it on your company')} ${svg('arrow', 16)}</a>`}</div>
+      </aside>
+    </div>
+  </section>
+
+  <details class="engine" id="engine" ${S.explore ? 'open' : ''}>
+    <summary>${T('Under motorhjelmen: simulér alt selv og se alle regler', 'Under the hood: simulate everything and see every rule')}</summary>
+    <div class="lv-grid">
+      <div>
       <div class="why-card sim simbar">
         <div class="sim-head"><h3>${T('Simulér en anden situation', 'Simulate another situation')}</h3><button type="button" class="btn ghost small" id="reset">${T('Tilbage til live', 'Back to live')}</button></div>
         <div class="sim-grid"><div>
@@ -589,44 +906,8 @@ function render() {
         <div class="seg">${segBtn('weather', 'live', T('Live fra DMI', 'Live from DMI'))}${segBtn('weather', 'sun', T('Sol', 'Sun'))}${segBtn('weather', 'rain', T('Regn', 'Rain'))}${segBtn('weather', 'frost', 'Frost')}${segBtn('weather', 'snow', T('Sne', 'Snow'))}${segBtn('weather', 'heat', T('Hedebølge', 'Heatwave'))}${segBtn('weather', 'wind', T('Storm', 'Storm'))}</div>
         </div></div>
       </div>
-      <div class="lv-tabs" role="tablist">
-        ${[['web', T('Website', 'Website')], ['kanaler', T('På tværs af kanaler', 'Across channels')], ['test', T('Test og effekt', 'Testing and impact')]].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${String(S.tab === k)}">${l}</button>`).join('')}
+        ${shopHtml(arm === 'A' ? CONTROL : shown, arm)}
       </div>
-      ${S.tab === 'kanaler' ? channelsView(s, P, v, vP, hit, arm) : S.tab === 'test' ? testView(s, P, realArm, arm, armName) : `
-      <div class="shop" aria-label="${T('Eksempel på en personaliseret forside', 'Example of a personalised homepage')}">
-        <div class="shop-bar"><i></i><i></i><i></i><span class="shop-url">${CUSTOM ? T(`Demo · ikke den rigtige side for ${esc(CUSTOM.host)}`, `Demo · not the real site for ${esc(CUSTOM.host)}`) : 'korn-og-co.dk'}</span></div>
-        ${CUSTOM ? `<div class="shop-nav"><div class="shop-logo own-logo">${esc(CUSTOM.navn)}</div><div class="shop-links"><span>${esc(CUSTOM.branche)}</span></div></div>` : `<div class="shop-nav"><div class="shop-logo">Korn <span>&amp;</span> Co.</div><div class="shop-links"><span>${T('Bestil', 'Order')}</span><span>${T('Bagerier', 'Bakeries')}</span><span>${T('Kager', 'Cakes')}</span><span>${T('Om os', 'About')}</span></div></div>`}
-        ${banner && !heroIsHoliday && arm !== 'A' ? `<div class="banner">${svg(banner.ic, 18)} <span>${esc(banner.t(s))}</span><em>${T('Lag 2: kampagne', 'Layer 2: campaign')}</em></div>` : ''}
-        <section class="hero mood-${shown.mood}" aria-live="polite">
-          <div>
-            <div class="eyebrow">${esc(shown.eyebrow)}</div>
-            <h2>${esc(shown.h)}</h2>
-            <p>${esc(shown.p)}</p>
-            <button class="cta" type="button">${esc(shown.cta)} ${svg('arrow', 18, 2.2)}</button>
-          </div>
-          <div class="art">${svg(shown.art, 200, 1.2)}</div>
-          <span class="tag">${svg('spark', 14, 2)} ${arm === 'A' ? T('Kontrolgruppe: ingen personalisering', 'Control group: no personalisation') : `${T('Regel', 'Rule')} ${RULES.indexOf(hit) + 1}: ${esc(hit.navn)}${shown.layer ? ` + ${T('kundedata', 'customer data')}` : ''}`}</span>
-        </section>
-        <div class="shop-products">
-          <h3>${CUSTOM ? T('Lige nu hos os', 'Right now') : T('Lige nu hos os', 'Right now at our bakery')}</h3>
-          <div class="prods">${shown.prods.map((k, i) => { const p = PRODUCTS[k]; const why = arm === 'A' ? '' : shown.layer && P.favorit?.includes(k) ? T('Din favorit', 'Your favourite') : i === 0 ? T('Valgt til konteksten', 'Picked for the context') : banner && !heroIsHoliday && k === banner.prod ? T('Fra kampagnen', 'From the campaign') : ''; return `<div class="prod"><div class="pic">${svg(p.ic, 64, 1.4)}</div><b>${esc(p.n)}</b><small>${CUSTOM ? esc(p.p) : p.p}</small>${why ? `<br><span class="why">${why}</span>` : ''}</div>`; }).join('')}</div>
-        </div>
-        ${CUSTOM ? `<div class="shop-strip">${s.hol ? `<span>${svg('calendar', 14)} ${esc(s.hol.navn)}</span>` : ''}<span>${svg('pin', 14)} ${esc(S.city)}</span><span>${svg('spark', 14)} ${T('Fiktiv demo bygget af Kontekst365', 'Fictional demo built by Kontekst365')}</span></div>` : ''}
-        ${CUSTOM ? '' : `
-        <div class="shop-strip">
-          ${s.hol ? `<span>${svg('calendar', 14)} ${esc(s.hol.navn)} ${T(s.hol.om === 0 ? 'i dag' : `om ${s.hol.om} dage`, s.hol.om === 0 ? 'today' : `in ${s.hol.om} days`)}</span>` : ''}
-          <span>${svg('pin', 14)} ${shown.layer && P.bageri ? `${T('Dit bageri', 'Your bakery')}: ${esc(P.bageri)}` : `${T('Nærmeste bageri', 'Nearest bakery')}: ${esc(S.city)}`}</span>${shown.layer && P.point ? `<span>${svg('heart', 14)} ${P.point} ${T('point', 'points')}</span>` : ''}
-          <span>${svg('clock', 14)} ${s.part === 'night' ? T('Åbner kl. 6.30', 'Opens 6:30') : T('Åbent nu', 'Open now')}</span>
-        </div>
-        `}
-      </div>
-      `}
-      <div class="lv-explain">
-        <div class="card"><h3>${T('1. Signaler', '1. Signals')}</h3><p>${T('Kontekst virker for alle: ur, by og DMI\'s frie vejrdata. Kundedata fra kasse, app og mail lægges ovenpå, men kun med samtykke.', 'Context works for everyone: clock, city and DMI\'s open weather data. Customer data from till, app and email is layered on top, but only with consent.')}</p></div>
-        <div class="card"><h3>${T('2. Regler og kanaler', '2. Rules and channels')}</h3><p>${T('Konteksten vælger anledningen, kundedata vælger dybden. Samme idé går igen på website, app, mail, annoncer og i butikken.', 'Context picks the occasion, customer data picks the depth. The same idea runs across website, app, email, ads and in store.')}</p></div>
-        <div class="card"><h3>${T('3. Test og læring', '3. Test and learn')}</h3><p>${T('En kontrolgruppe ser standardforsiden, så effekten kan bevises. Guardrails sikrer, at det ikke bliver for personligt.', 'A control group sees the default homepage, so the impact can be proven. Guardrails make sure it never gets too personal.')}</p></div>
-      </div>
-    </div>
     <aside class="why-panel">
       <div class="why-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3>${T('Hvorfor ser du dette?', 'Why are you seeing this?')}</h3><span class="live-dot${s.simulated ? ' sim' : ''}">${s.simulated ? T('Simuleret', 'Simulated') : 'Live'}</span></div>
@@ -666,21 +947,43 @@ function render() {
       </div>
       <p class="privacy">${svg('check', 16)} <span>${T('Byen huskes kun i din egen browser. Siden sætter ingen cookies og sender intet om dig videre.', 'The city is only remembered in your own browser. The page sets no cookies and sends nothing about you anywhere.')}</span></p>
     </aside>
-  </div>`));
+    </div>
+  </details>
 
-  app.querySelector('#city').addEventListener('change', (e) => { S.city = e.target.value; try { localStorage.setItem('k365-live-by', S.city); } catch {} loadWeather(); });
-  app.querySelector('#hour').addEventListener('input', (e) => { const n = Number(e.target.value); S.sim.hour = n < 0 ? null : n; render(); app.querySelector('#hour')?.focus(); });
+  <section class="din" id="din">
+    <h2>${T('Se det på din egen virksomhed', 'See it on your own company')}</h2>
+  <form class="own" id="own" autocomplete="off">
+    <div class="own-txt"><b>${OWNED ? T(`Demoen viser nu ${esc(CUSTOM.navn)}`, `The demo now shows ${esc(CUSTOM.navn)}`) : T('Prøv med dit eget website', 'Try it with your own website')}</b><small>${OWNED ? T('Bygget af AI ud fra det, der står på sitet. Et forslag, ikke virksomhedens rigtige side. Kunder og tal er fiktive.', 'Built by AI from what the site says. A suggestion, not the company\'s real site. Customers and figures are fictional.') : T('AI læser forsiden og et par undersider (robots.txt respekteres) og bygger regler, kunder, kanaler og en test til netop jeres forretning.', 'AI reads the homepage and a few subpages (robots.txt respected) and builds rules, customers, channels and a test for your business.')}</small></div>
+    <div class="own-in"><input id="own-url" type="text" inputmode="url" placeholder="${T('fx dinvirksomhed.dk', 'e.g. yourcompany.dk')}" aria-label="${T('Adresse på website', 'Website address')}" value="${esc(S.loading?.url || (OWNED ? CUSTOM.host : ''))}" ${S.loading ? 'disabled' : ''}><button type="submit" class="own-go" ${S.loading ? 'disabled' : ''}>${S.loading ? T('Bygger…', 'Building…') : T('Byg demo', 'Build demo')}</button>${OWNED && !S.loading ? `<button type="button" class="own-reset" id="own-reset">${T('Tilbage til eksemplet', 'Back to the example')}</button>` : ''}</div>
+    ${S.loading ? `<p class="own-msg" id="lv-wait" role="status">${T('Læser sitet og bygger demoen… (typisk 40-90 sek.)', 'Reading the site and building the demo… (usually 40-90 sec.)')}</p>` : S.loadError ? `<p class="own-msg err" role="alert">${esc(S.loadError)}</p>` : ''}
+  </form>
+  </section>
+
+  <section class="contact">
+    <div><h2>${T('Lad os tage en snak', 'Let\'s talk')}</h2><p>${T('Siden er bygget af mig med AI som værktøj, ligesom Kontekst365: et selvbygget inspirationsværktøj, der omsætter kontekst og data til kampagner og marketingaktiviteter.', 'I built this page with AI as a tool, just like Kontekst365: a self-built inspiration tool that turns context and data into campaigns and marketing activities.')}</p></div>
+    <div class="me-cta"><a class="btn-p" href="${LI}" target="_blank" rel="noopener">${T('Skriv til mig på LinkedIn', 'Message me on LinkedIn')}</a><a class="btn-s" href="/">${T('Se Kontekst365', 'See Kontekst365')}</a></div>
+  </section>`));
+
+  app.querySelector('#city')?.addEventListener('change', (e) => { S.city = e.target.value; try { localStorage.setItem('k365-live-by', S.city); } catch {} loadWeather(); });
+  app.querySelector('#hour')?.addEventListener('input', (e) => { const n = Number(e.target.value); S.sim.hour = n < 0 ? null : n; render(); app.querySelector('#hour')?.focus(); });
   app.querySelectorAll('.seg button[data-k]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.k; const raw = b.dataset.v; S.sim[k] = k === 'weekday' ? (raw === 'null' ? null : Number(raw)) : raw; render(); }));
   app.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { S.tab = b.dataset.tab; render(); }));
   app.querySelectorAll('[data-arm]').forEach((b) => b.addEventListener('click', () => { S.arm = b.dataset.arm === 'auto' ? null : b.dataset.arm; render(); }));
-  app.querySelector('#own').addEventListener('submit', (e) => { e.preventDefault(); const v = app.querySelector('#own-url').value.trim(); if (v.length < 4) { S.loadError = T('Skriv en adresse, fx dinvirksomhed.dk.', 'Enter an address, e.g. yourcompany.dk.'); render(); return; } loadCustom(v); });
-  app.querySelector('#own-reset')?.addEventListener('click', () => { useCustom(null); S.loadError = ''; const u = new URL(location.href); u.searchParams.delete('site'); history.replaceState(null, '', u); render(); });
-  app.querySelector('#persona').addEventListener('change', (e) => { S.persona = e.target.value; S.arm = null; render(); });
-  app.querySelector('#consent-on').addEventListener('click', () => { S.consent = true; S.arm = null; render(); });
-  app.querySelector('#consent-off').addEventListener('click', () => { S.consent = false; S.arm = null; render(); });
-  app.querySelector('#wd').addEventListener('change', (e) => { S.sim.weekday = e.target.value === '' ? null : Number(e.target.value); render(); });
-  app.querySelector('#dt').addEventListener('change', (e) => { S.sim.date = e.target.value; render(); });
-  app.querySelector('#reset').addEventListener('click', () => { S.sim = { hour: null, weekday: null, weather: 'live', date: 'today' }; S.persona = 'anon'; S.consent = true; S.arm = null; render(); });
+  app.querySelector('#own')?.addEventListener('submit', (e) => { e.preventDefault(); const v = app.querySelector('#own-url').value.trim(); if (v.length < 4) { S.loadError = T('Skriv en adresse, fx dinvirksomhed.dk.', 'Enter an address, e.g. yourcompany.dk.'); render(); return; } loadCustom(v); });
+  app.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.step); S.step = n; if (n >= 2 && !PERSONAS[S.persona]?.kendt) { const k = PERSONAS.stam || PERSONAS.klub || Object.values(PERSONAS).find((x) => x.kendt); if (k) S.persona = k.id; } if (n === 1) S.arm = null; render(); document.getElementById('tur')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+  app.querySelectorAll('[data-hour]').forEach((b) => b.addEventListener('click', () => { S.sim.hour = b.dataset.hour === 'live' ? null : Number(b.dataset.hour); render(); }));
+  app.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => { S.persona = b.dataset.p; S.arm = null; render(); }));
+  app.querySelectorAll('[data-ident]').forEach((b) => b.addEventListener('click', () => { S.ident = b.dataset.ident; S.arm = null; render(); }));
+  app.querySelectorAll('[data-consent]').forEach((b) => b.addEventListener('click', () => { S.consent = b.dataset.consent === '1'; S.arm = null; render(); }));
+  app.querySelectorAll('[data-tab3]').forEach((b) => b.addEventListener('click', () => { S.tab3 = b.dataset.tab3; render(); }));
+  app.querySelector('#engine')?.addEventListener('toggle', (e) => { S.explore = e.target.open; });
+  app.querySelector('#own-reset')?.addEventListener('click', () => { useCustom(EXAMPLE()); S.loadError = ''; const u = new URL(location.href); u.searchParams.delete('site'); history.replaceState(null, '', u); render(); });
+  app.querySelector('#persona')?.addEventListener('change', (e) => { S.persona = e.target.value; S.arm = null; render(); });
+  app.querySelector('#consent-on')?.addEventListener('click', () => { S.consent = true; S.arm = null; render(); });
+  app.querySelector('#consent-off')?.addEventListener('click', () => { S.consent = false; S.arm = null; render(); });
+  app.querySelector('#wd')?.addEventListener('change', (e) => { S.sim.weekday = e.target.value === '' ? null : Number(e.target.value); render(); });
+  app.querySelector('#dt')?.addEventListener('change', (e) => { S.sim.date = e.target.value; render(); });
+  app.querySelector('#reset')?.addEventListener('click', () => { S.sim = { hour: null, weekday: null, weather: 'live', date: 'today' }; S.persona = 'anon'; S.consent = true; S.arm = null; render(); });
 }
 
 // Sprogknap
@@ -694,6 +997,7 @@ for (const l of ['da', 'en']) {
 }
 
 render();
+useCustom(EXAMPLE());
 loadWeather();
 { const q = new URLSearchParams(location.search).get('site') || new URLSearchParams(location.search).get('url'); if (q) loadCustom(q); }
 setInterval(() => { if (S.sim.hour === null) render(); }, 60000);
