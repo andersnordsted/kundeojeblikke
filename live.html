@@ -701,7 +701,7 @@ const EXAMPLES = {
     produkter: [
       { id: 'tv', ic: 'tv', navn: T('TV og lyd', 'TV and audio'), kort: T('Opsætning hjemme hos dig', 'Set-up in your home'), model: 'Nordvision 55" QLED', pris: 5999, plus: 5499, stjerner: 4.6, anm: 312, lager: 23 },
       { id: 'mobil', ic: 'phone', navn: T('Mobiler', 'Phones'), kort: T('Byt din gamle mobil', 'Trade in your old phone'), model: 'Pulse 15 Pro 256 GB', pris: 7499, plus: 6999, stjerner: 4.7, anm: 1208, lager: 41 },
-      { id: 'pc', ic: 'spark', navn: T('Computere', 'Computers'), kort: T('Til arbejde, skole og gaming', 'For work, school and gaming'), model: 'Kestrel 14 bærbar, 16 GB', pris: 6299, plus: 5899, stjerner: 4.5, anm: 287, lager: 18 },
+      { id: 'pc', ic: 'spark', navn: T('Computere', 'Computers'), kort: T('Til arbejde, skole og gaming', 'For work, school and gaming'), model: T('Kestrel 14 bærbar, 16 GB', 'Kestrel 14 laptop, 16 GB'), pris: 6299, plus: 5899, stjerner: 4.5, anm: 287, lager: 18 },
       { id: 'hvid', ic: 'home', navn: T('Hvidevarer', 'Appliances'), kort: T('Levering og installation', 'Delivery and installation'), model: 'Frisk 8 kg vaskemaskine', pris: 4199, plus: 3899, stjerner: 4.4, anm: 534, lager: 12 },
       { id: 'blaeser', ic: 'wind', navn: T('Ventilatorer', 'Fans'), kort: T('Kølig luft på varme dage', 'Cool air on hot days'), model: 'Breeze 40 stående ventilator', pris: 449, plus: 399, stjerner: 4.3, anm: 96, lager: 52 },
       { id: 'gaming', ic: 'gift', navn: T('Gaming', 'Gaming'), kort: T('Konsoller og spil', 'Consoles and games'), model: 'Nebula X konsol 1 TB', pris: 3999, plus: 3799, stjerner: 4.8, anm: 2140, lager: 9 },
@@ -1097,7 +1097,7 @@ lang.className = 'lang';
 lang.setAttribute('aria-label', EN ? 'Language' : 'Sprog');
 for (const l of ['da', 'en']) {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = l.toUpperCase(); b.lang = l; b.setAttribute('aria-pressed', String(LANG === l));
-  if (LANG !== l) b.addEventListener('click', () => { try { localStorage.setItem('k365-lang', l); } catch {} const u = new URL(location.href); u.searchParams.delete('lang'); location.href = u.toString(); });
+  if (LANG !== l) b.addEventListener('click', () => { try { localStorage.setItem('k365-lang', l); } catch {} const u = new URL(location.href); u.searchParams.set('lang', l); location.href = u.toString(); });
   lang.append(b);
 }
 
