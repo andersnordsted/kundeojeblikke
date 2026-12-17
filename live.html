@@ -39,7 +39,7 @@
   .ai-st{font-size:12px;font-weight:700}.ok .ai-st{color:#0d7a45}.no .ai-st{color:#b42318}.test .ai-st{color:#1d4ed8}
   .money{border-color:#bfe3cf;background:#f3fbf6}.money-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.money-grid b{display:block;font-family:'Space Grotesk',sans-serif;font-size:26px}.money-grid small{color:var(--muted);font-size:13px;line-height:1.35;display:block}
   .cases{margin:0 0 28px;scroll-margin-top:16px}.cases h2{font-family:'Space Grotesk',sans-serif;font-size:clamp(24px,2.6vw,32px);margin:0 0 4px}.cases-sub,.cases-more{color:var(--muted);margin:0 0 14px}.cases-more{margin:12px 0 0}
-  .case-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .case-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .case-big{display:flex;align-items:baseline;gap:8px;margin:10px 0 2px;flex-wrap:wrap}.case-big b{font-family:'Space Grotesk',sans-serif;font-size:40px;line-height:1;color:var(--ink)}.case-big span{color:var(--muted);font-weight:600}
   .case{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 22px}.case-org{font-weight:700;color:var(--blue);display:flex;gap:8px;align-items:baseline}.case-org small{color:var(--muted);font-weight:500}
   .case h3{font-family:'Space Grotesk',sans-serif;font-size:19px;margin:6px 0 12px;line-height:1.2}.case dl{margin:0;display:grid;gap:4px}.case dt{font-weight:700;font-size:14px;margin-top:6px}.case dd{margin:0;color:#3b4250;font-size:14.5px;line-height:1.5}
@@ -910,7 +910,7 @@ function render() {
         <button type="button" data-jump="1">${svg('spark', 16)} ${T('Se forsiden skifte med vejret', 'See the homepage change with the weather')}</button>
         <button type="button" data-jump="2">${svg('user', 16)} ${T('Se kunderejse, RFM og samtykke', 'See journey, RFM and consent')}</button>
         <button type="button" data-jump="3">${svg('bolt', 16)} ${T('Se AI-varianter og test', 'See AI variants and testing')}</button>
-        <a class="quick-a" href="#cases">${svg('check', 16)} ${T('Se udvalgte cases: 13 mio. kr. (estimeret), 40.000+ permissions, 22 tests', 'See selected cases: DKK 13m (estimated), 40,000+ permissions, 22 tests')}</a>
+        <a class="quick-a" href="#cases">${svg('check', 16)} ${T('Se udvalgte cases: 13 mio. kr. (estimeret), 40.000+ permissions, clean rooms og 22 tests', 'See selected cases: DKK 13m (estimated), 40,000+ permissions, clean rooms and 22 tests')}</a>
       </div>
       <div class="me-cta"><a class="btn-p" href="#tur">${T('Se hvordan jeg tænker', 'See how I think')} ${svg('arrow', 16)}</a><a class="btn-s" href="${LI}" target="_blank" rel="noopener">LinkedIn</a></div>
     </div>
@@ -959,13 +959,18 @@ function render() {
       <article class="case"><div class="case-org">Danske Spil <small>2021–2025</small></div>
         <div class="case-big"><b>${T('13 mio. kr.', 'DKK 13m')}</b><span>${T('estimeret årligt løft', 'estimated annual uplift')}</span></div>
         <h3>${T('Personaliseringslag i appen', 'Personalisation layer in the app')}</h3>
-        <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev udviklingen af et lag, der brugte data om kunden. Havde kunden allerede en aktiv kupon til næste trækning, viste appen i stedet andre relevante produkter end det, der var i fokus.', 'Drove the development of a layer that used customer data. If the customer already had an active coupon for the next draw, the app showed other relevant products instead of the one in focus.')}</dd>
+        <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev udviklingen af et personaliseringslag i appen. CDP-data styrede regler i Sitecore, så kunder, der allerede havde en aktiv kupon til næste trækning, fik vist de produkter, der var mest relevante for netop dem, i stedet for det, der var i fokus.', 'Drove the development of a personalisation layer in the app. CDP data drove rules in Sitecore, so customers who already had an active coupon for the next draw were shown the products most relevant to them instead of the one in focus.')}</dd>
         <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Et estimeret løft på 13 mio. kr. om året, fordi budskabet ramte det, kunden ikke allerede havde.', 'An estimated uplift of DKK 13m a year, because the message hit what the customer did not already have.')}</dd></dl></article>
       <article class="case"><div class="case-org">Danske Spil <small>2021–2025</small></div>
         <div class="case-big"><b>40.000+</b><span>${T('permissions', 'permissions')}</span></div>
-        <h3>${T('Onboarding og permissions gennem app og web', 'Onboarding and permissions via app and web')}</h3>
-        <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev et onboarding-flow til nye kunder, der ikke kom i gang med at spille. Dialogspørgsmål tog fat i de kendte barrierer og hjalp kunden videre. Aktiveringer i app og web blev samtidig brugt til at indsamle samtykke.', 'Drove an onboarding flow for new customers who did not get started. Dialogue questions addressed known barriers and helped the customer on. Activations in app and web were also used to collect consent.')}</dd>
-        <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Over 40.000 permissions, som gav et større fundament for at aktivere first-party data på tværs af kanaler.', 'Over 40,000 permissions, giving a bigger foundation for activating first-party data across channels.')}</dd></dl></article>
+        <h3>${T('Permissions via aktiveringskonkurrence', 'Permissions via an activation competition')}</h3>
+        <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev en aktiveringskonkurrence i app og web, målrettet kunder, der endnu ikke havde givet permission, og fulgte op med retargeting på sociale medier.', 'Drove an activation competition in app and web, targeted at customers who had not yet given permission, followed up with retargeting on social media.')}</dd>
+        <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Over 40.000 nye permissions og dermed et større fundament for at aktivere first-party data på tværs af kanaler.', 'Over 40,000 new permissions, and with them a bigger foundation for activating first-party data across channels.')}</dd></dl></article>
+      <article class="case"><div class="case-org">Danske Spil <small>2021–2024</small></div>
+        <div class="case-big"><b>3</b><span>${T('medier med datamatch: TV 2, Ekstra Bladet og B.T.', 'publishers with data matching: TV 2, Ekstra Bladet and B.T.')}</span></div>
+        <h3>${T('First-party data i programmatic via clean rooms', 'First-party data in programmatic via clean rooms')}</h3>
+        <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev opsætningen af datamatch-clean-rooms via SFTP med TV 2, Ekstra Bladet og B.T., så vores first-party data kunne matches med mediernes egne brugere.', 'Drove the set-up of data-matching clean rooms via SFTP with TV 2, Ekstra Bladet and B.T., so our first-party data could be matched with the publishers\' own users.')}</dd>
+        <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Lavere priser på retargeting, fordi vi kunne købe visninger, der kun var genkendelige og værdifulde for os. Og nye muligheder for relevant annoncering ud fra first-party data i stedet for cookies.', 'Lower retargeting prices, because we could buy impressions that were only recognisable and valuable to us. And new options for relevant advertising based on first-party data instead of cookies.')}</dd></dl></article>
       <article class="case"><div class="case-org">Lomax <small>${T('2026–nu', '2026–now')}</small></div>
         <div class="case-big"><b>22</b><span>${T('A/B-tests i efteråret', 'A/B tests this autumn')}</span></div>
         <h3>${T('Eksperimentering i B2B-e-handel', 'Experimentation in B2B e-commerce')}</h3>
