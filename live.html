@@ -288,6 +288,9 @@
   @media (max-width:640px){.hero{grid-template-columns:minmax(0,1fr);padding:30px 22px}.hero .art{height:150px}.hero .art svg{width:130px;height:130px}.prods{grid-template-columns:minmax(0,1fr)}.shop-links{display:none}.lv-wrap{padding:0 14px 48px}}
   @media (prefers-reduced-motion:reduce){.hero,.prod{transition:none}}
   @media (max-width:760px){.ctls{display:grid;grid-template-columns:minmax(0,1fr)}.ctl{min-width:0}.seg,.seg.wrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;max-width:calc(100vw - 32px)}.seg::-webkit-scrollbar{display:none}.seg button{flex:none}}
+  .me-intro{margin:0 0 14px;color:#3b4250;font-size:15px;line-height:1.5}
+  .me-bring li em{font-style:normal;font-size:13.5px;font-weight:700;color:#0d6b3d;display:flex;gap:6px;align-items:baseline}.me-bring li em::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:#18a35a;transform:translateY(-2px)}
+  @media (max-width:760px){.me-bring li span{display:none}}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -916,10 +919,12 @@ function render() {
     </div>
     <aside class="me-bring">
       <h2>${T('Det får I med mig', 'What you get with me')}</h2>
+      <p class="me-intro">${T('Jeg forbinder data, teknologi og kundeoplevelse og driver det fra idé til målbar effekt, på tværs af teams, udviklere og bureauer.', 'I connect data, technology and customer experience, and drive it from idea to measurable impact across teams, developers and agencies.')}</p>
       <ul>
-        <li><b>${T('Kunderejser, der virker i drift', 'Customer journeys that work in production')}</b><span>${T('Fx et personaliseringslag i Danske Spils app med et estimeret løft på 13 mio. kr. om året.', 'E.g. a personalisation layer in the Danske Spil app with an estimated annual uplift of DKK 13m.')}</span></li>
-        <li><b>${T('Owned og paid i samme tanke', 'Owned and paid in one thought')}</b><span>${T('Kender både CRM, app og web og annonceplatformene, så data og budskab hænger sammen.', 'Know CRM, app and web as well as the ad platforms, so data and message hold together.')}</span></li>
-        <li><b>${T('Samtykke og test som udgangspunkt', 'Consent and testing as the starting point')}</b><span>${T('Personalisering, der respekterer kunden, og som er bevist med en kontrolgruppe, før den skaleres.', 'Personalisation that respects the customer, proven against a control group before it scales.')}</span></li>
+        <li><b>${T('Personalisering, der kan ses på bundlinjen', 'Personalisation that shows on the bottom line')}</b><span>${T('Jeg omsætter CDP-data til regler, der viser hver kunde det mest relevante.', 'I turn CDP data into rules that show each customer what matters most.')}</span><em>${T('Estimeret løft på 13 mio. kr. om året i Danske Spils app', 'Estimated DKK 13m annual uplift in the Danske Spil app')}</em></li>
+        <li><b>${T('Mere first-party data at arbejde med', 'More first-party data to work with')}</b><span>${T('Jeg skaber det datagrundlag, personaliseringen kræver, med samtykke som udgangspunkt.', 'I build the data foundation personalisation needs, with consent as the starting point.')}</span><em>${T('40.000+ nye permissions via app, web og sociale medier', '40,000+ new permissions via app, web and social')}</em></li>
+        <li><b>${T('Data, der virker i både egne og betalte kanaler', 'Data that works in owned and paid channels')}</b><span>${T('Jeg kender hele kæden fra CRM og app til programmatic, så budskab og data hænger sammen.', 'I know the whole chain from CRM and app to programmatic, so message and data hold together.')}</span><em>${T('Clean rooms med TV 2, Ekstra Bladet og B.T.: billigere retargeting uden cookies', 'Clean rooms with TV 2, Ekstra Bladet and B.T.: cheaper retargeting without cookies')}</em></li>
+        <li><b>${T('Beslutninger på data, ikke mavefornemmelse', 'Decisions on data, not gut feeling')}</b><span>${T('Jeg bygger testkulturen, så idéer bliver prioriteret og bevist, før de skaleres.', 'I build the testing culture, so ideas are prioritised and proven before they scale.')}</span><em>${T('22 A/B-tests på én sæson hos Lomax', '22 A/B tests in one season at Lomax')}</em></li>
       </ul>
       <p class="me-tools">${['Segment CDP', 'Sitecore', 'GA4', 'Mixpanel', 'A/B-test', 'DV360', 'Adform'].map((t) => `<span>${t}</span>`).join('')}</p>
     </aside>
