@@ -3,7 +3,7 @@
 
 import { MOMENTS } from '../lib/moments.js';
 import { upcomingDates } from '../lib/dates.js';
-import { approvedMoments, learning, BRANCHER, hasDb } from '../lib/db.js';
+import { approvedMoments, learning, BRANCHER, hasDb, redis } from '../lib/db.js';
 import { benchmarks } from '../lib/effect.js';
 import { countApi, countEvent } from '../lib/metrics.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -572,6 +572,57 @@ Du arbejder aldrig med rigtige data. Du beskriver kun, hvilke typer signaler der
   return result;
 }
 
+// ---------- Live-demo for et vilkårligt website ----------
+
+const TRIGGERS = ['jul', 'nytaar', 'fastelavn', 'paaske', 'vinterferie', 'sommerferie', 'efteraarsferie', 'morsdag', 'blackfriday', 'loenningsdag', 'sne', 'frost', 'varme', 'regn', 'blaest', 'weekend', 'morgen', 'frokost', 'eftermiddag', 'aften', 'nat', 'standard'];
+const DEMO_COPY = S({ eyebrow: str, overskrift: str, tekst: str, knap: str });
+const DEMO_SCHEMA = S({
+  navn: str, kort: str, branche: str,
+  stemning: { type: 'string', enum: ['groen', 'blaa', 'varm', 'moerk', 'lilla', 'roed'] },
+  produkter: { type: 'array', items: S({ id: str, navn: str, kort: str }) },
+  regler: { type: 'array', items: S({ trigger: { type: 'string', enum: TRIGGERS }, navn: str, ...DEMO_COPY.properties, produkter: strArr }) },
+  kunder: { type: 'array', items: S({ id: str, navn: str, segment: str, beskrivelse: str, data: { type: 'array', items: S({ felt: str, vaerdi: str }) }, favoritter: strArr, ...DEMO_COPY.properties }) },
+  kanaler: { type: 'array', items: S({ kanal: str, rolle: str, anonym: str, kendt: str, kraeverKendt: { type: 'boolean' } }) },
+  test: S({ titel: str, hypotese: str, kpi: str, guardrails: strArr, naeste: str }),
+  privatliv: S({ brug: strArr, aldrig: strArr })
+});
+DEMO_SCHEMA.properties.regler.items.required = Object.keys(DEMO_SCHEMA.properties.regler.items.properties);
+DEMO_SCHEMA.properties.kunder.items.required = Object.keys(DEMO_SCHEMA.properties.kunder.items.properties);
+
+async function makeDemo({ url }, botUrl) {
+  const siteUrl = normalizeUrl(url);
+  const host = new URL(siteUrl).hostname.replace(/^www\./, '').toLowerCase();
+  const lang = usageStore.getStore()?.lang === 'en' ? 'en' : 'da';
+  const key = `demo:${lang}:${host}`;
+  if (hasDb()) {
+    const hit = await redis('GET', key).catch(() => null);
+    if (hit) { try { return { ...JSON.parse(hit), cache: true }; } catch {} }
+  }
+  const site = await fetchSite(siteUrl, botUrl);
+  const source = `FORSIDE:\n${site.text}` + site.undersider.map((x) => `\n\nUNDERSIDE (${SUBPAGE_LABEL[x.key]}):\n${x.text}`).join('');
+  const system = `${BASE_RULES}
+Du laver indholdet til en interaktiv demo, der viser, hvordan netop denne virksomhed kan personalisere sin forside og sin markedsføring ud fra kontekst (tidspunkt, ugedag, højtider, lønningsdag og vejret) og kundedata med samtykke. Demoen er et forslag og et eksempel, ikke virksomhedens rigtige site. Skriv i virksomhedens tone.
+Regler for indholdet:
+- Brug kun produkter, ydelser og argumenter, der står på websitet. Opfind aldrig priser, rabatter, tal eller løfter.
+- "navn": virksomhedens navn. "kort": hvad den sælger, højst 12 ord. "branche": kort. "stemning": den farvestemning, der passer bedst til brandet.
+- "produkter": 5-8 produkter, ydelser eller kategorier fra sitet. "id": kort slug. "kort": højst 8 ord.
+- "regler": 9-12 regler i prioriteret rækkefølge. Hver regel har en "trigger" fra listen og et budskab til forsiden: "eyebrow" (højst 4 ord), "overskrift" (højst 60 tegn), "tekst" (højst 140 tegn), "knap" (højst 25 tegn, med det udsagnsord, der passer til forretningen), "produkter" (2-3 id'er fra "produkter"). Vælg kun triggere, hvor der er en naturlig kobling til forretningen, og prioritér dem, der betyder mest for den. Højtider og vejr før tidspunkter på dagen. Tag mindst 3 tidspunkter på dagen eller "weekend" med, så forsiden ændrer sig i løbet af døgnet. Den sidste regel skal have trigger "standard". "navn": kort beskrivelse af reglen, fx "Frost om morgenen".
+- "kunder": præcis 3 fiktive kunder, der er typiske for forretningen og forskellige (fx ny, trofast og ved at glide væk, eller privat og erhverv). "id": kort slug. "navn": et fiktivt dansk fornavn, eller et fiktivt firmanavn for erhverv. "data": 4-5 felter, virksomheden realistisk har i sit CRM, kasse- eller bookingsystem, mailsystem eller app (fx seneste køb, favoritkategori, antal besøg, nærmeste butik, medlemsstatus). Aldrig helbred, økonomi, religion eller andre følsomme oplysninger. "favoritter": 1-2 id'er fra "produkter". "eyebrow", "overskrift", "tekst", "knap": den personlige version af forsiden til netop denne kunde. Brug gerne navnet i eyebrow eller overskrift, og henvis til det, vi ved om kunden, uden at virke uhyggeligt præcis.
+- "kanaler": 5 kanaler, der passer til forretningen (fx website, nyhedsbrev, app eller SMS, Meta, Google, butik eller kundeservice). "rolle": kanalens rolle, 1 kort sætning. "anonym": budskabet til ukendte, højst 90 tegn. "kendt": budskabet til en kendt kunde med samtykke, højst 90 tegn, gerne med {navn}. "kraeverKendt": true, hvis kanalen kun kan bruges til kendte kunder.
+- "test": et realistisk A/B/C-eksperiment, hvor A er kontrol uden personalisering, B er kontekst og C er kontekst + kundedata. "titel" som et spørgsmål. "kpi": den primære KPI, der passer til forretningen. "guardrails": 2-3. "naeste": den næste test, 1 sætning.
+- "privatliv": "brug" 3-4 typer data, der er rimelige at bruge, og "aldrig" 3-4 typer data eller adfærd, virksomheden aldrig bør bruge.`;
+  const result = await askAI(system, source, 9000, DEMO_SCHEMA);
+  const ids = new Set((result.produkter || []).map((x) => x.id));
+  result.regler = (result.regler || []).filter((r) => TRIGGERS.includes(r.trigger)).map((r) => ({ ...r, produkter: (r.produkter || []).filter((id) => ids.has(id)) }));
+  if (!result.regler.some((r) => r.trigger === 'standard')) result.regler.push({ trigger: 'standard', navn: 'Standard', eyebrow: result.navn || '', overskrift: result.kort || '', tekst: '', knap: lang === 'en' ? 'See more' : 'Se mere', produkter: [...ids].slice(0, 3) });
+  result.kunder = (result.kunder || []).slice(0, 3).map((k) => ({ ...k, favoritter: (k.favoritter || []).filter((id) => ids.has(id)) }));
+  result.url = siteUrl;
+  result.host = host;
+  result.lavet = new Date().toISOString();
+  if (hasDb()) await redis('SET', key, JSON.stringify(result), 'EX', 60 * 60 * 24 * 30).catch(() => {});
+  return result;
+}
+
 // ---------- Konkurrenter ----------
 
 const COMPETITOR_SCHEMA = S({
@@ -856,10 +907,10 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     usage.lang = body.lang === 'en' ? 'en' : 'da';
-    step = ['profile', 'calendar', 'package', 'page', 'landing', 'brief', 'competitors', 'personalize'].includes(body.step) ? body.step : 'ukendt';
+    step = ['profile', 'calendar', 'package', 'page', 'landing', 'brief', 'competitors', 'personalize', 'demo'].includes(body.step) ? body.step : 'ukendt';
     let result;
     const host = String(req.headers?.host || '').replace(/[^a-z0-9.:-]/gi, '');
-    const botUrl = process.env.BOT_INFO_URL || (host ? `https://${host}/bot.html` : 'https://kundeojeblikke-tau.vercel.app/bot.html');
+    const botUrl = process.env.BOT_INFO_URL || (host ? `https://${host}/bot.html` : 'https://kontekst365.vercel.app/bot.html');
     await usageStore.run(usage, async () => {
       if (body.step === 'profile') result = await makeProfile(body, botUrl);
       else if (body.step === 'calendar') result = await makeCalendar(body);
@@ -869,6 +920,7 @@ export default async function handler(req, res) {
       else if (body.step === 'brief') result = await makeBrief(body);
       else if (body.step === 'competitors') result = await makeCompetitors(body, botUrl);
       else if (body.step === 'personalize') result = await makePersonalization(body);
+      else if (body.step === 'demo') result = await makeDemo(body, botUrl);
       else throw new Error('Ukendt trin.');
     });
     await countApi(step, { ok: true, ms: Date.now() - started, ...usage }).catch(() => {});
