@@ -6,7 +6,7 @@
 <title>Anders Uhlbæk Nordsted · Kundeaktivering og personalisering</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Anders Uhlbæk Nordsted · CX, personalisering og dataaktivering">
-<meta property="og:description" content="En interaktiv demo af, hvordan jeg tænker kunderejser, kundedata med samtykke og orkestrering på tværs af kanaler.">
+<meta property="og:description" content="Kommercielt tænkende med teknisk forståelse. Se, hvordan jeg samler kanaler og teams om én kundeoplevelse, i en interaktiv demo.">
 <meta property="og:image" content="https://anders-nordsted.vercel.app/og.png">
 <meta property="og:url" content="https://anders-nordsted.vercel.app/">
 <meta name="twitter:card" content="summary_large_image">
@@ -291,6 +291,8 @@
   .me-intro{margin:0 0 14px;color:#3b4250;font-size:15px;line-height:1.5}
   .me-bring li em{font-style:normal;font-size:13.5px;font-weight:700;color:#0d6b3d;display:flex;gap:6px;align-items:baseline}.me-bring li em::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:#18a35a;transform:translateY(-2px)}
   @media (max-width:760px){.me-bring li span{display:none}}
+  .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 22px;max-width:640px}.trio div{background:#fff;border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:12px;padding:10px 12px;display:grid;gap:2px}.trio b{font-family:'Space Grotesk',sans-serif;font-size:16px}.trio span{color:var(--muted);font-size:13px;line-height:1.35}
+  @media (max-width:760px){.trio{gap:6px;margin-bottom:16px}.trio div{padding:8px}.trio b{font-size:14px}.trio span{font-size:11.5px}}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -905,9 +907,14 @@ function render() {
   app.replaceChildren(h(`
   <section class="me">
     <div class="me-txt">
-      <div class="badge">${T('CX · Personalisering · Dataaktivering på tværs af kanaler', 'CX · Personalisation · Cross-channel data activation')}</div>
+      <div class="badge">${T('CX, personalisering og dataaktivering', 'CX, personalisation and data activation')}</div>
       <div class="me-id">${PHOTO ? `<img class="me-photo" src="${PHOTO}" alt="Anders Uhlbæk Nordsted" width="76" height="76">` : '<span class="me-photo ini" aria-hidden="true">AN</span>'}<h1>Anders Uhlbæk Nordsted</h1></div>
-      <p class="me-lead">${T('Jeg designer kundeoplevelser, hvor first-party data og kontekst gør hvert møde med kunden relevant, og hvor web, app, CRM og annoncering fortæller den samme historie.', 'I design customer experiences where first-party data and context make every customer encounter relevant, and where web, app, CRM and advertising tell the same story.')}</p>
+      <p class="me-lead">${T('Kommercielt tænkende med teknisk forståelse. Jeg starter med forretningsmålet, forstår teknikken bag og samler kanaler og teams om én kundeoplevelse, der kan måles i kroner.', 'Commercially minded with technical understanding. I start with the business goal, understand the technology behind it and bring channels and teams together around one customer experience that can be measured in money.')}</p>
+      <div class="trio">
+        <div><b>${T('Kommerciel', 'Commercial')}</b><span>${T('Prioriterer efter effekt og måler i kroner', 'Prioritise by impact and measure in money')}</span></div>
+        <div><b>${T('Teknisk', 'Technical')}</b><span>${T('CDP, Sitecore, clean rooms og DSP\'er indefra', 'CDP, Sitecore, clean rooms and DSPs from the inside')}</span></div>
+        <div><b>${T('På tværs', 'Across')}</b><span>${T('CRM, app, web og paid med udviklere og bureauer', 'CRM, app, web and paid with developers and agencies')}</span></div>
+      </div>
       <p class="me-career">${T('10+ år', '10+ years')} · Jubii · Adform · Viaplay · Danske Spil · Lomax</p>
       <div class="quick"><b>${T('På 30 sekunder', 'In 30 seconds')}</b>
         <button type="button" data-jump="1">${svg('spark', 16)} ${T('Se forsiden skifte med vejret', 'See the homepage change with the weather')}</button>
@@ -919,7 +926,7 @@ function render() {
     </div>
     <aside class="me-bring">
       <h2>${T('Det får I med mig', 'What you get with me')}</h2>
-      <p class="me-intro">${T('Jeg forbinder data, teknologi og kundeoplevelse og driver det fra idé til målbar effekt, på tværs af teams, udviklere og bureauer.', 'I connect data, technology and customer experience, and drive it from idea to measurable impact across teams, developers and agencies.')}</p>
+      <p class="me-intro">${T('En sjælden kombination: Jeg taler forretning med ledelsen og teknik med udviklerne, og jeg driver projekterne fra idé til målbar effekt på tværs af CRM, data, paid, brand og bureauer.', 'A rare combination: I talk business with leadership and tech with developers, and drive projects from idea to measurable impact across CRM, data, paid, brand and agencies.')}</p>
       <ul>
         <li><b>${T('Personalisering, der kan ses på bundlinjen', 'Personalisation that shows on the bottom line')}</b><span>${T('Jeg omsætter CDP-data til regler, der viser hver kunde det mest relevante.', 'I turn CDP data into rules that show each customer what matters most.')}</span><em>${T('Estimeret løft på 13 mio. kr. om året i Danske Spils app', 'Estimated DKK 13m annual uplift in the Danske Spil app')}</em></li>
         <li><b>${T('Mere first-party data at arbejde med', 'More first-party data to work with')}</b><span>${T('Jeg skaber det datagrundlag, personaliseringen kræver, med samtykke som udgangspunkt.', 'I build the data foundation personalisation needs, with consent as the starting point.')}</span><em>${T('40.000+ nye permissions via app, web og sociale medier', '40,000+ new permissions via app, web and social')}</em></li>
