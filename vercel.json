@@ -2,11 +2,18 @@
   "functions": {
     "api/generate.js": { "maxDuration": 300 }
   },
-  "rewrites": [
+  "redirects": [
     {
       "source": "/",
       "has": [{ "type": "host", "value": "anders-nordsted.vercel.app" }],
-      "destination": "/live.html"
+      "destination": "/live.html",
+      "permanent": false
+    },
+    {
+      "source": "/index.html",
+      "has": [{ "type": "host", "value": "anders-nordsted.vercel.app" }],
+      "destination": "/live.html",
+      "permanent": false
     }
   ]
 }
