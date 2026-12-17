@@ -306,6 +306,7 @@
   .proof .me-tools span{background:rgba(255,255,255,.1);color:#e6ebf5}
   @media (max-width:900px){.me{grid-template-columns:minmax(0,1fr)}}
   @media (max-width:760px){.me{margin-top:4px}.me-id h1{font-size:28px}.me-lead{font-size:16.5px}.proof{padding:18px}.proof-grid{gap:8px}.proof-grid div{padding:11px}.proof-grid b{font-size:24px}.proof-grid span{font-size:12.5px}.me-cta{flex-wrap:wrap}.me-cta .btn-s:last-child{display:none}}
+  .reality{margin:12px 0 4px;background:#fff8e6;border:1px solid #f0dfae;border-radius:14px;padding:0 16px}.reality summary{cursor:pointer;padding:12px 0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;list-style:none}.reality summary::-webkit-details-marker{display:none}.reality summary::before{content:'+';font-weight:700;color:#8a5a00}.reality[open] summary::before{content:'–'}.reality summary span{color:#8a5a00;font-size:14px}.reality-body{padding:0 0 14px;font-size:14.5px;line-height:1.5}.reality-body p{margin:0 0 8px}.reality-body ul{margin:0 0 10px;padding-left:20px}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -872,7 +873,7 @@ function render() {
     { n: 3, k: T('Orkestrering på tværs', 'Cross-channel orchestration'), sub: T('Én rød tråd, bevist med test', 'One thread, proven by testing') }
   ];
   const THINK = {
-    1: { tanke: T('Jeg starter med de signaler, alle besøgende har: tidspunkt, ugedag, sæson og vejr. De kræver intet samtykke og gør budskabet relevant fra første besøg. Reglerne er prioriteret, så den vigtigste anledning vinder.', 'I start with the signals every visitor has: time, weekday, season and weather. They need no consent and make the message relevant from the first visit. The rules are prioritised, so the most important occasion wins.'),
+    1: { tanke: T('Her starter demoen med de signaler, alle besøgende har: tidspunkt, ugedag, sæson og vejr. De kræver intet samtykke og kan gøre budskabet relevant fra første besøg. Hvilke signaler der giver mening, afhænger af forretningen.', 'Here the demo starts with the signals every visitor has: time, weekday, season and weather. They need no consent and can make the message relevant from the first visit. Which signals make sense depends on the business.'),
       gjort: [T('Bygget segmenteringslogik, der kombinerer first-party, kontekstuelle og adfærdsdata (Danske Spil)', 'Built segmentation logic combining first-party, contextual and behavioural data (Danske Spil)'), T('Lagt strategien for first-party data, så den kan bruges på tværs af kanaler', 'Set the first-party data strategy so it can be used across channels'), T('Bygget samtykkebaseret aktiveringslogik og en fælles datataksonomi (Danske Spil)', 'Built consent-based activation logic and a shared data taxonomy (Danske Spil)')] },
     2: { tanke: T('Personalisering kræver, at vi ved, hvem kunden er: login, appen eller et genkendt klik fra en mail. Og at kunden har sagt ja. Ellers er det konteksten, der bærer. Når vi kender kunden, afgør livscyklus og RFM, om vi skal aktivere, fastholde eller vinde tilbage.', 'Personalisation requires knowing who the customer is: sign-in, the app or a recognised email click. And that the customer has said yes. Otherwise context carries the experience. Once we know the customer, lifecycle and RFM decide whether to activate, retain or win back.'),
       gjort: [T('Designet kunderejser og beslutningslogik i CDP\'en med triggerbaseret aktivering på CRM, e-mail, app og paid (Danske Spil)', 'Designed customer journeys and decisioning logic in the CDP with trigger-based activation across CRM, email, app and paid (Danske Spil)'), T('Bygget segmentering på adfærds-, præference- og medlemsdata, herunder RFM og livscyklus', 'Built segmentation on behavioural, preference and membership data, including RFM and lifecycle'), T('Udvikler personalisering og CRO på tværs af B2B-kunderejsen (Lomax)', 'Developing personalisation and CRO across the B2B customer journey (Lomax)')] },
@@ -943,8 +944,15 @@ function render() {
 
   <section class="tour" id="tur">
     <div class="tour-head">
-      <h2>${T('Sådan tænker jeg, i tre trin', 'How I think, in three steps')}</h2>
-      <p>${CUSTOM?.eksempel ? T(`Eksemplet er ${CUSTOM.beskrivelse}. Vejret er live fra DMI, kunder og tal er fiktive.`, `The example is ${CUSTOM.beskrivelse}. Weather is live from DMI; customers and figures are fictional.`) : CUSTOM ? T(`Eksemplet er ${esc(CUSTOM.navn)}, bygget af AI ud fra sitet. Kunder og tal er fiktive.`, `The example is ${esc(CUSTOM.navn)}, built by AI from the site. Customers and figures are fictional.`) : T('Eksemplet er den fiktive bager Korn &amp; Co. Vejret er live fra DMI, kunder og tal er fiktive.', 'The example is the fictional bakery Korn &amp; Co. Weather is live from DMI; customers and figures are fictional.')}</p>
+      <h2>${T('Demo: ét eksempel på, hvordan det kan hænge sammen', 'Demo: one example of how it can fit together')}</h2>
+      <p>${CUSTOM?.eksempel ? T(`Et tænkt eksempel med ${CUSTOM.beskrivelse}. Det viser én måde at gribe det an på, ikke en fast opskrift. Vejret er live fra DMI, kunder og tal er fiktive.`, `A made-up example with ${CUSTOM.beskrivelse}. It shows one way to approach it, not a fixed recipe. Weather is live from DMI; customers and figures are fictional.`) : CUSTOM ? T(`Eksemplet er ${esc(CUSTOM.navn)}, bygget af AI ud fra sitet. Det er et forslag, ikke en fast opskrift. Kunder og tal er fiktive.`, `The example is ${esc(CUSTOM.navn)}, built by AI from the site. It is a suggestion, not a fixed recipe. Customers and figures are fictional.`) : ''}</p>
+      <details class="reality"><summary><b>${T('I virkeligheden er der ofte barrierer', 'In reality there are often barriers')}</b> <span>${T('Sådan griber jeg det an', 'How I approach it')}</span></summary>
+        <div class="reality-body">
+          <p>${T('Sammenhængende personalisering og real-time data er sjældent ligetil. Typiske barrierer:', 'Connected personalisation and real-time data are rarely straightforward. Typical barriers:')}</p>
+          <ul>${[T('Data i siloer og systemer, der ikke taler sammen', 'Data in silos and systems that do not talk to each other'), T('For få samtykker eller uklare rammer for brug af data', 'Too few consents or unclear rules for data use'), T('Data, der opdateres dagligt i stedet for i realtid', 'Data updated daily rather than in real time'), T('Begrænsede udviklerressourcer og lange køer', 'Limited developer resources and long queues'), T('Compliance, særligt i regulerede brancher', 'Compliance, especially in regulated industries')].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+          <p><b>${T('Min tilgang:', 'My approach:')}</b> ${T('Jeg tager udgangspunkt i det, der er muligt i dag, og finder den løsning, der skaber mest værdi nu, med en klar plan for at komme tættere på det optimale. Ofte giver en enkel regel på de rigtige data mere end en stor platform, der aldrig bliver færdig.', 'I start from what is possible today and find the solution that creates the most value now, with a clear plan for getting closer to the ideal. Often a simple rule on the right data delivers more than a big platform that is never finished.')}</p>
+        </div>
+      </details>
     </div>
     <div class="steps" role="tablist">${STEPS.map((x) => `<button type="button" role="tab" data-step="${x.n}" aria-selected="${String(step === x.n)}"><span class="pn">${x.n}</span><span><b>${x.k}</b><small>${x.sub}</small></span></button>`).join('')}</div>
     <div class="tour-grid">
@@ -956,9 +964,9 @@ function render() {
       </div>
       <aside class="think">
         <div class="think-card">
-          <div class="lbl">${T('Sådan tænker jeg', 'How I think')}</div>
+          <div class="lbl">${T('Tanken bag', 'The thinking')}</div>
           <p>${THINK[step].tanke}</p>
-          <div class="lbl">${T('Det har jeg gjort', 'What I have done')}</div>
+          <div class="lbl">${T('Relateret erfaring', 'Related experience')}</div>
           <ul>${THINK[step].gjort.map((g) => `<li>${svg('check', 14)} <span>${g}</span></li>`).join('')}</ul>
         </div>
         ${dataCard}
