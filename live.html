@@ -312,6 +312,7 @@
   @media (max-width:760px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}.steps button .st-long{display:none}.steps button .st-short{display:block;font-size:13px}.steps button{align-items:center;text-align:center}.step-q{font-size:18px}}
   .proof-grid b.sm{font-size:21px;line-height:1.15}.case-big b.sm{font-size:24px;line-height:1.15}
   @media (max-width:760px){.proof-grid b.sm{font-size:17px}.case-big b.sm{font-size:20px}}
+  .ex-time{display:inline-flex;align-items:center;gap:8px;margin:-8px 0 20px!important;font-size:14.5px!important;font-weight:600;color:#ffe39a!important;background:rgba(255,194,26,.12);border:1px solid rgba(255,194,26,.35);border-radius:999px;padding:6px 12px}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -696,12 +697,12 @@ const TRIG = {
   efteraarsferie: (s) => { const w = weekNo(s.now); return w >= 40 && w <= 42; },
   blackfriday: (s) => within(s.now, blackFriday(s.now.getFullYear()), 10, 3),
   loenningsdag: (s) => s.payday,
-  sne: (s) => s.w && s.w.sne >= 0.5, frost: (s) => s.w && s.w.min < 0, varme: (s) => s.w && s.w.max >= 24, regn: (s) => s.w && s.w.regn >= 4, blaest: (s) => s.w && s.w.vindstoed >= 15,
+  sne: (s) => s.w && s.w.sne >= 0.5, frost: (s) => s.w && s.w.min < 0, varme: (s) => s.w && s.w.max >= 24, regn: (s) => s.w && s.w.regn >= 4 && !(s.w.sne >= 0.5), sol: (s) => s.w && s.w.regn < 1 && s.w.max >= 14 && s.w.max < 24, blaest: (s) => s.w && s.w.vindstoed >= 15,
   weekend: (s) => s.weekend && (s.part === 'morning' || s.part === 'lunch' || s.part === 'afternoon'),
   morgen: (s) => s.part === 'morning', frokost: (s) => s.part === 'lunch', eftermiddag: (s) => s.part === 'afternoon', aften: (s) => s.part === 'evening', nat: (s) => s.part === 'night', standard: () => true
 };
-const MOOD = { jul: 'holiday', nytaar: 'holiday', blackfriday: 'holiday', fastelavn: 'spring', paaske: 'spring', morsdag: 'spring', vinterferie: 'snow', sommerferie: 'weekend', efteraarsferie: 'afternoon', loenningsdag: 'payday', sne: 'snow', frost: 'frost', varme: 'heat', regn: 'rain', blaest: 'wind', weekend: 'weekend', morgen: 'morning', frokost: 'lunch', eftermiddag: 'afternoon', aften: 'evening', nat: 'night' };
-const ART = { jul: 'gift', nytaar: 'spark', blackfriday: 'tag', fastelavn: 'spark', paaske: 'basket', morsdag: 'heart', vinterferie: 'snow', sommerferie: 'sun', efteraarsferie: 'wind', loenningsdag: 'coin', sne: 'snow', frost: 'thermo', varme: 'sun', regn: 'rain', blaest: 'wind', weekend: 'calendar', morgen: 'sun', frokost: 'clock', eftermiddag: 'clock', aften: 'moon', nat: 'moon', standard: 'spark' };
+const MOOD = { sol: 'morning', jul: 'holiday', nytaar: 'holiday', blackfriday: 'holiday', fastelavn: 'spring', paaske: 'spring', morsdag: 'spring', vinterferie: 'snow', sommerferie: 'weekend', efteraarsferie: 'afternoon', loenningsdag: 'payday', sne: 'snow', frost: 'frost', varme: 'heat', regn: 'rain', blaest: 'wind', weekend: 'weekend', morgen: 'morning', frokost: 'lunch', eftermiddag: 'afternoon', aften: 'evening', nat: 'night' };
+const ART = { sol: 'sun', jul: 'gift', nytaar: 'spark', blackfriday: 'tag', fastelavn: 'spark', paaske: 'basket', morsdag: 'heart', vinterferie: 'snow', sommerferie: 'sun', efteraarsferie: 'wind', loenningsdag: 'coin', sne: 'snow', frost: 'thermo', varme: 'sun', regn: 'rain', blaest: 'wind', weekend: 'calendar', morgen: 'sun', frokost: 'clock', eftermiddag: 'clock', aften: 'moon', nat: 'moon', standard: 'spark' };
 const BASE_MOOD = { groen: 'lunch', blaa: 'frost', varm: 'morning', moerk: 'night', lilla: 'payday', roed: 'holiday' };
 function useCustom(d) {
   CUSTOM = d;
@@ -745,6 +746,13 @@ const F = (felt, vaerdi) => ({ felt, vaerdi });
 const EXAMPLES = {
   elektronik: () => ({
     eksempel: true, navn: 'Elektra Nord', host: 'elektranord.dk', stemning: 'moerk',
+    tid: {
+      morning: T('Butikkerne åbner kl. 10. Reservér nu, og hent i dag.', 'Stores open at 10. Reserve now and collect today.'),
+      lunch: T('Bestil nu, og hent i frokostpausen. Klar på 1 time.', 'Order now and collect on your lunch break. Ready in 1 hour.'),
+      afternoon: T('Klik og hent inden lukketid kl. 20.', 'Click and collect before closing at 8 pm.'),
+      evening: T('Bestil inden kl. 22, så ligger det klar i butikken i morgen.', 'Order before 10 pm and it is ready in store tomorrow.'),
+      night: T('Bestil nu, så ligger det klar i butikken i morgen kl. 10.', 'Order now and it is ready in store at 10 am tomorrow.')
+    },
     branche: T('68 butikker · webshop · app · Elektra Plus', '68 stores · webshop · app · Elektra Plus'),
     beskrivelse: T('den fiktive elektronikkæde Elektra Nord med 68 butikker, webshop, app og medlemsprogrammet Elektra Plus', 'the fictional electronics chain Elektra Nord with 68 stores, a webshop, an app and the Elektra Plus membership'),
     produkter: [
@@ -758,8 +766,10 @@ const EXAMPLES = {
     ],
     regler: [
       R('blackfriday', 'Black Friday', 'Black Friday', T('Ugens skarpeste tilbud', 'This week\'s sharpest deals'), T('Medlemmer af Elektra Plus får adgang en dag før alle andre.', 'Elektra Plus members get access a day before everyone else.'), T('Se tilbuddene', 'See the deals'), ['tv', 'gaming', 'pc']),
+      R('sne', T('Sne i dag', 'Snow today'), T('Sne i dag', 'Snow today'), T('Bliv inde. Vi leverer.', 'Stay in. We deliver.'), T('Bestil online og få det leveret, eller hent i din butik på 1 time.', 'Order online for delivery, or collect in your store in 1 hour.'), T('Se TV og gaming', 'See TV and gaming'), ['tv', 'gaming']),
       R('varme', T('Hedebølge', 'Heatwave'), T('Hedebølge', 'Heatwave'), T('Sov køligt i nat', 'Sleep cool tonight'), T('Ventilatorer på lager i din nærmeste butik. Hent i dag.', 'Fans in stock at your nearest store. Collect today.'), T('Se ventilatorer', 'See fans'), ['blaeser', 'hvid']),
       R('regn', T('Regnvejr', 'Rain'), T('Regnvejrsdag', 'Rainy day'), T('Gør regnvejret til filmaften', 'Turn the rain into movie night'), T('TV, lyd og gaming til en dag indenfor.', 'TV, audio and gaming for a day indoors.'), T('Se TV og lyd', 'See TV and audio'), ['tv', 'gaming']),
+      R('sol', T('Solskin', 'Sunshine'), T('Solskin', 'Sunshine'), T('Tag musikken med ud i solen', 'Take the music out into the sun'), T('Mobiler og trådløs lyd til en dag udenfor.', 'Phones and wireless audio for a day outdoors.'), T('Se mobiler', 'See phones'), ['mobil', 'tv']),
       R('jul', T('Julegaver', 'Christmas gifts'), T('Jul om få dage', 'Christmas is close'), T('Gaven, de faktisk ønsker sig', 'The gift they actually want'), T('Bestil inden den 22., og hent i butikken. Byttes til og med 31. januar.', 'Order by the 22nd and collect in store. Exchange until 31 January.'), T('Find julegaven', 'Find the gift'), ['gaming', 'mobil', 'tv']),
       R('efteraarsferie', T('Efterårsferie', 'Autumn break'), T('Efterårsferie', 'Autumn break'), T('Ferie med skærm, uden kedsomhed', 'A holiday with screens, minus the boredom'), T('Gaming og computere til en uge med fri.', 'Gaming and computers for a week off.'), T('Se gaming', 'See gaming'), ['gaming', 'pc']),
       R('sommerferie', T('Sommerferie', 'Summer holiday'), T('Sommerferie', 'Summer holiday'), T('Klar til ferien', 'Ready for the holiday'), T('Mobiler, høretelefoner og powerbanks til turen.', 'Phones, headphones and power banks for the trip.'), T('Se rejseudstyr', 'See travel tech'), ['mobil', 'blaeser']),
@@ -845,13 +855,14 @@ function render() {
             <div class="ex-kicker">${esc(shown.eyebrow)}</div>
             <h2>${esc(shown.h)}</h2>
             <p>${esc(shown.p)}</p>
+            ${CUSTOM.tid && arm !== 'A' ? `<p class="ex-time">${svg('clock', 15)} ${esc(CUSTOM.tid[s.part] || '')}</p>` : ''}
             <button class="ex-cta" type="button">${esc(shown.cta)}</button>
           </div>
           <div class="ex-stage">
             <div class="ex-disc">${svg(shown.art || hp.ic || 'spark', 150, 1.1)}</div>
             ${ex && hp.pris && arm !== 'A' ? `<div class="ex-sticker"><small>${esc(hp.model)}</small><b>${kr(signedIn && shown.layer ? hp.plus : hp.pris)}</b>${signedIn && shown.layer ? `<em>${T('Plus-pris', 'Plus price')}</em>` : ''}</div>` : ''}
           </div>
-          <span class="tag">${svg('spark', 14, 2)} ${arm === 'A' ? T('Kontrolgruppe: ingen personalisering', 'Control group: no personalisation') : `${T('Regel', 'Rule')} ${RULES.indexOf(hit) + 1}: ${esc(hit.navn)}${shown.layer ? ` + ${T('kundedata', 'customer data')}` : ''}`}</span>
+          <span class="tag">${svg('spark', 14, 2)} ${arm === 'A' ? T('Kontrolgruppe: ingen personalisering', 'Control group: no personalisation') : `${T('Regel', 'Rule')} ${RULES.indexOf(hit) + 1}: ${esc(hit.navn)}${CUSTOM.tid ? ` + ${T('tidspunkt', 'time of day')}` : ''}${shown.layer ? ` + ${T('kundedata', 'customer data')}` : ''}`}</span>
         </section>
         ${nudge ? `<div class="nudge">${svg('user', 16)} <span>${nudge}</span><button type="button">${T('Log ind', 'Sign in')}</button></div>` : ''}
         <div class="ex-prods-wrap">
@@ -940,7 +951,7 @@ function render() {
   const stepVisual = step === 1 ? shopHtml({ ...v, layer: null }, 'B')
     : step === 2 ? shopHtml(vP, vP.layer ? 'C' : 'B')
     : step === 4 ? testView(s, P, realArm, arm, armName) : S.tab3 === 'ai' ? aiView(P) : channelsView(s, P, v, vP, hit, arm);
-  const caption = step === 1 ? T(`Lige nu vinder regel ${RULES.indexOf(hit) + 1}: <b>${esc(hit.navn)}</b>. Skift tidspunkt eller vejr, og se forsiden skifte.`, `Rule ${RULES.indexOf(hit) + 1} wins right now: <b>${esc(hit.navn)}</b>. Change the time or weather and watch the homepage change.`)
+  const caption = step === 1 ? (CUSTOM?.tid ? T(`Anledningen styrer budskabet (lige nu regel ${RULES.indexOf(hit) + 1}: <b>${esc(hit.navn)}</b>), og tidspunktet styrer leveringsbeskeden. Skift vejr, dato eller tidspunkt.`, `The occasion drives the message (right now rule ${RULES.indexOf(hit) + 1}: <b>${esc(hit.navn)}</b>), and the time of day drives the delivery message. Change weather, date or time.`) : T(`Lige nu vinder regel ${RULES.indexOf(hit) + 1}: <b>${esc(hit.navn)}</b>. Skift tidspunkt eller vejr, og se forsiden skifte.`, `Rule ${RULES.indexOf(hit) + 1} wins right now: <b>${esc(hit.navn)}</b>. Change the time or weather and watch the homepage change.`))
     : step === 2 ? (S.ident === 'none' ? T(`<b>${esc(P.navn)}</b> er ikke logget ind, så siden ved ikke, hvem kunden er. Kunden ser kontekst-versionen og en invitation til at logge ind.`, `<b>${esc(P.navn)}</b> is not signed in, so the site doesn't know who they are. They see the context version and an invitation to sign in.`)
       : !S.consent ? T(`<b>${esc(P.navn)}</b> er genkendt, men har ikke givet samtykke til personalisering. Derfor ser kunden kontekst-versionen.`, `<b>${esc(P.navn)}</b> is recognised but has not consented to personalisation, so they see the context version.`)
       : S.ident === 'mail' ? T(`<b>${esc(P.navn)}</b> klikkede på et link i nyhedsbrevet, der genkender kunden. Siden kan hilse og vise relevante varer, men beder om login før ordrer og betaling.`, `<b>${esc(P.navn)}</b> clicked a newsletter link that recognises them. The site can greet him and show relevant products, but asks for sign-in before orders and payment.`)
