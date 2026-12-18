@@ -43,6 +43,19 @@ export default async function handler(req, res) {
   if (!hasDb()) return res.status(500).json({ error: 'Databasen er ikke forbundet.' });
 
   try {
+    if (req.method === 'GET' && req.query?.demo !== undefined) {
+      // Demo-sitet: dagstal for perioden og perioden før.
+      const periode = [7, 30, 90, 365].includes(Number(req.query.periode)) ? Number(req.query.periode) : 30;
+      const days = Array.from({ length: periode * 2 }, (_, i) => {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        return d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
+      }).reverse();
+      const cmds = [];
+      for (const d of days) cmds.push(['HGETALL', `demo-dag:${d}`], ['HGETALL', `demo-kilde:${d}`], ['HGETALL', `demo-enhed:${d}`]);
+      const out = await pipeline(cmds);
+      return res.status(200).json({ periode, dage: days.map((dato, i) => ({ dato, tal: toObject(out[i * 3]), kilde: toObject(out[i * 3 + 1]), enhed: toObject(out[i * 3 + 2]) })) });
+    }
+
     if (req.method === 'GET' && req.query?.dashboard !== undefined) {
       // Analyse: dagstal for den valgte periode og perioden før, til sammenligning.
       const periode = [7, 30, 90, 365].includes(Number(req.query.periode)) ? Number(req.query.periode) : 30;

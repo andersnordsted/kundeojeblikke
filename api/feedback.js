@@ -2,12 +2,15 @@
 // Der gemmes ingen persondata: kun branche, kontekst og vurdering.
 
 import { redis, pipeline, hasDb, BRANCHER, slug } from '../lib/db.js';
-import { countEvent } from '../lib/metrics.js';
+import { countEvent, countDemo } from '../lib/metrics.js';
 
 const clean = (v, max) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, max);
 const branchOf = (b) => (BRANCHER.includes(b) ? b : 'Andet');
 const TYPES = ['fast', 'saeson', 'vejr', 'kontekst', 'b2b'];
 const GEO = ['national', 'regional', 'lokal'];
+const DEMO_EVENTS = ['besoeg', 'demo-start', 'trin-2', 'trin-3', 'trin-4', 'ai', 'cases', 'mail', 'ring', 'linkedin', 'egen-site', 'engelsk'];
+const KILDER = ['linkedin', 'google', 'direkte', 'mail', 'andet'];
+const ENHEDER = ['mobil', 'desktop'];
 const EVENTS = ['besoeg', 'profil', 'kalender', 'pakke', 'sidetjek', 'brief', 'delt', 'delt-aabnet', 'ics', 'workshop', 'vejr-udloest', 'effekt', 'konkurrenter', 'personalisering'];
 
 export default async function handler(req, res) {
@@ -50,6 +53,14 @@ export default async function handler(req, res) {
       const name = EVENTS.includes(b.name) ? b.name : null;
       if (!name) throw new Error('Ukendt hændelse.');
       await countEvent(name);
+      return res.status(200).json({ ok: true, stored: true });
+    }
+
+    // Demo-sitet: anonyme tællere. Ingen cookies, IP-adresser eller id'er.
+    if (b.type === 'demo') {
+      const name = DEMO_EVENTS.includes(b.name) ? b.name : null;
+      if (!name) throw new Error('Ukendt hændelse.');
+      await countDemo(name, name === 'besoeg' ? { kilde: KILDER.includes(b.kilde) ? b.kilde : 'andet', enhed: ENHEDER.includes(b.enhed) ? b.enhed : undefined } : {});
       return res.status(200).json({ ok: true, stored: true });
     }
 
