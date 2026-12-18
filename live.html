@@ -310,6 +310,8 @@
   .steps{grid-template-columns:repeat(4,minmax(0,1fr))}.steps button .st-short{display:none}
   .step-q{font-family:'Space Grotesk',sans-serif;font-size:22px;line-height:1.2;margin:0 0 12px}
   @media (max-width:760px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}.steps button .st-long{display:none}.steps button .st-short{display:block;font-size:13px}.steps button{align-items:center;text-align:center}.step-q{font-size:18px}}
+  .proof-grid b.sm{font-size:21px;line-height:1.15}.case-big b.sm{font-size:24px;line-height:1.15}
+  @media (max-width:760px){.proof-grid b.sm{font-size:17px}.case-big b.sm{font-size:20px}}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -929,11 +931,11 @@ function render() {
   <section class="me">
     <div class="me-txt">
       <div class="me-id">${PHOTO ? `<img class="me-photo" src="${PHOTO}" alt="Anders Uhlbæk Nordsted" width="76" height="76">` : '<span class="me-photo ini" aria-hidden="true">AN</span>'}<div><h1>Anders Uhlbæk Nordsted</h1><p class="me-role">${T('CX, personalisering og dataaktivering', 'CX, personalisation and data activation')} · ${T('10+ år', '10+ years')}</p></div></div>
-      <p class="me-lead">${T('Jeg starter med forretningsmålet, forstår teknikken bag og samler kanaler og teams om én kundeoplevelse, der kan måles i kroner.', 'I start with the business goal, understand the technology behind it and bring channels and teams together around one customer experience that can be measured in money.')}</p>
+      <p class="me-lead">${T('Jeg omsætter kundedata, kontekst og relevans til personalisering og kundeoplevelser, der kan mærkes på bundlinjen, og får CRM, data, paid og udvikling til at trække i samme retning.', 'I turn customer data, context and relevance into personalisation and customer experiences that show on the bottom line, and get CRM, data, paid and development pulling in the same direction.')}</p>
       <div class="trio">
-        <div><b>${T('Kommerciel', 'Commercial')}</b><span>${T('Prioriterer efter effekt og måler i kroner', 'Prioritise by impact and measure in money')}</span></div>
-        <div><b>${T('Teknisk', 'Technical')}</b><span>${T('CDP, Sitecore, clean rooms og DSP\'er indefra', 'CDP, Sitecore, clean rooms and DSPs from the inside')}</span></div>
-        <div><b>${T('På tværs', 'Across')}</b><span>${T('CRM, app, web og paid med udviklere og bureauer', 'CRM, app, web and paid with developers and agencies')}</span></div>
+        <div><b>${T('Kommerciel', 'Commercial')}</b><span>${T('Business case før løsning, og effekt bevist mod en kontrolgruppe', 'Business case before solution, and impact proven against a control group')}</span></div>
+        <div><b>${T('Teknisk', 'Technical')}</b><span>${T('Omsætter forretningsbehov til konkrete krav til CDP, CMS og datastrømme', 'Turn business needs into concrete requirements for CDP, CMS and data flows')}</span></div>
+        <div><b>${T('På tværs', 'Across')}</b><span>${T('Samler CRM, data, paid, brand og udvikling om én fælles beslutningslogik', 'Align CRM, data, paid, brand and development around one shared decision logic')}</span></div>
       </div>
       <div class="me-cta"><button type="button" class="btn-p" data-jump="1">${T('Se demoen', 'See the demo')} ${svg('arrow', 16)}</button><a class="btn-s" href="mailto:anders.u.nordsted@gmail.com">${T('Skriv til mig', 'Email me')}</a><a class="btn-s" href="${LI}" target="_blank" rel="noopener">LinkedIn</a></div>
       <p class="me-career">Jubii · Adform · Viaplay · Danske Spil · Lomax</p>
@@ -942,8 +944,8 @@ function render() {
       <div class="proof-h"><h2>${T('Udvalgte resultater', 'Selected results')}</h2><a href="#cases">${T('Se cases', 'See cases')}</a></div>
       <div class="proof-grid">
         <div><b>${T('10+ mio. kr.', 'DKK 10m+')}</b><span>${T('estimeret årligt løft fra personalisering i appen med CDP-data og Sitecore', 'estimated annual uplift from app personalisation with CDP data and Sitecore')}</span><small>Danske Spil</small></div>
-        <div><b>40.000+</b><span>${T('nye permissions, så der var mere first-party data at aktivere', 'new permissions, giving more first-party data to activate')}</span><small>Danske Spil</small></div>
-        <div><b>${T('3 medier', '3 publishers')}</b><span>${T('clean rooms med TV 2, Ekstra Bladet og B.T.: billigere retargeting uden cookies', 'clean rooms with TV 2, Ekstra Bladet and B.T.: cheaper retargeting without cookies')}</span><small>Danske Spil</small></div>
+        <div><b>${T('40.000+', '40,000+')}</b><span>${T('nye permissions, så der var mere first-party data at aktivere', 'new permissions, giving more first-party data to activate')}</span><small>Danske Spil</small></div>
+        <div><b class="sm">${T('First-party data i programmatic', 'First-party data in programmatic')}</b><span>${T('aktiveret via datamatch med TV 2, Ekstra Bladet og B.T.: lavere priser på retargeting og målretning uden cookies', 'activated via data matching with TV 2, Ekstra Bladet and B.T.: lower retargeting prices and targeting without cookies')}</span><small>Danske Spil</small></div>
         <div><b>20+</b><span>${T('A/B-tests på 5 måneder og en fast testrytme i B2B-e-handel', 'A/B tests in 5 months and a steady testing rhythm in B2B e-commerce')}</span><small>Lomax</small></div>
       </div>
       <p class="me-tools">${['Segment CDP', 'Sitecore', 'GA4', 'Mixpanel', 'A/B-test', 'DV360', 'Adform'].map((t) => `<span>${t}</span>`).join('')}</p>
@@ -995,12 +997,12 @@ function render() {
         <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev udviklingen af et personaliseringslag i appen. CDP-data styrede regler i Sitecore, så kunder, der allerede havde en aktiv kupon til næste trækning, fik vist de produkter, der var mest relevante for netop dem, i stedet for det, der var i fokus.', 'Drove the development of a personalisation layer in the app. CDP data drove rules in Sitecore, so customers who already had an active coupon for the next draw were shown the products most relevant to them instead of the one in focus.')}</dd>
         <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Et estimeret løft på over 10 mio. kr. om året, fordi budskabet ramte det, kunden ikke allerede havde.', 'An estimated uplift of over DKK 10m a year, because the message hit what the customer did not already have.')}</dd></dl></article>
       <article class="case"><div class="case-org">Danske Spil <small>2021–2025</small></div>
-        <div class="case-big"><b>40.000+</b><span>${T('permissions', 'permissions')}</span></div>
+        <div class="case-big"><b>${T('40.000+', '40,000+')}</b><span>${T('permissions', 'permissions')}</span></div>
         <h3>${T('Permissions via aktiveringskonkurrence', 'Permissions via an activation competition')}</h3>
         <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev en aktiveringskonkurrence i app og web, målrettet kunder, der endnu ikke havde givet permission, og fulgte op med retargeting på sociale medier.', 'Drove an activation competition in app and web, targeted at customers who had not yet given permission, followed up with retargeting on social media.')}</dd>
         <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Over 40.000 nye permissions og dermed et større fundament for at aktivere first-party data på tværs af kanaler.', 'Over 40,000 new permissions, and with them a bigger foundation for activating first-party data across channels.')}</dd></dl></article>
       <article class="case"><div class="case-org">Danske Spil <small>2021–2024</small></div>
-        <div class="case-big"><b>3</b><span>${T('medier med datamatch: TV 2, Ekstra Bladet og B.T.', 'publishers with data matching: TV 2, Ekstra Bladet and B.T.')}</span></div>
+        <div class="case-big"><b class="sm">${T('First-party data i programmatic', 'First-party data in programmatic')}</b><span>${T('via datamatch med 3 medier', 'via data matching with 3 publishers')}</span></div>
         <h3>${T('First-party data i programmatic via clean rooms', 'First-party data in programmatic via clean rooms')}</h3>
         <dl><dt>${T('Min rolle', 'My role')}</dt><dd>${T('Drev opsætningen af datamatch-clean-rooms via SFTP med TV 2, Ekstra Bladet og B.T., så vores first-party data kunne matches med mediernes egne brugere.', 'Drove the set-up of data-matching clean rooms via SFTP with TV 2, Ekstra Bladet and B.T., so our first-party data could be matched with the publishers\' own users.')}</dd>
         <dt>${T('Resultatet', 'The result')}</dt><dd>${T('Lavere priser på retargeting, fordi vi kunne købe visninger, der kun var genkendelige og værdifulde for os. Og nye muligheder for relevant annoncering ud fra first-party data i stedet for cookies.', 'Lower retargeting prices, because we could buy impressions that were only recognisable and valuable to us. And new options for relevant advertising based on first-party data instead of cookies.')}</dd></dl></article>
