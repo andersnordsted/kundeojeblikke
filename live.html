@@ -588,7 +588,32 @@ function channelsView(s, P, v, vP, hit, arm) {
 
 // ---------- Test og effekt (fiktive eksempeltal) ----------
 const RESULT = { A: { n: 18240, x: 529 }, B: { n: 57460, x: 1953 }, Bk: { n: 24380, x: 927 }, C: { n: 24610, x: 1068 } };
-const track = (name, data) => { try { window.va && window.va('event', { name, data }); } catch {} };
+const SENT = new Set();
+const demoEvent = (name, extra = {}) => {
+  if (SENT.has(name)) return;
+  SENT.add(name);
+  try { fetch('/api/feedback', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: 'demo', name, ...extra }) }).catch(() => {}); } catch {}
+};
+const track = (name, data) => {
+  try { window.va && window.va('event', { name, data }); } catch {}
+  if (name === 'trin' || name === 'genvej') { if (data?.trin >= 2) demoEvent(`trin-${data.trin}`); demoEvent('demo-start'); }
+  else if (['mail', 'ring', 'linkedin', 'ai', 'egen-site'].includes(name)) demoEvent(name);
+};
+(() => {
+  const q = new URLSearchParams(location.search);
+  const utm = (q.get('utm_source') || '').toLowerCase();
+  let ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch {}
+  const src = utm || ref;
+  const kilde = /linkedin|lnkd/.test(src) ? 'linkedin' : /google/.test(src) ? 'google' : /mail|outlook/.test(src) ? 'mail' : !src || ref === location.hostname ? 'direkte' : 'andet';
+  demoEvent('besoeg', { kilde, enhed: matchMedia('(max-width: 760px)').matches ? 'mobil' : 'desktop' });
+  if (q.get('lang') === 'en' || (() => { try { return localStorage.getItem('k365-lang') === 'en'; } catch { return false; } })()) demoEvent('engelsk');
+})();
+const watchOnce = (sel, name) => {
+  if (SENT.has(name) || !('IntersectionObserver' in window)) return;
+  const el = document.querySelector(sel); if (!el) return;
+  const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { demoEvent(name); io.disconnect(); } }, { threshold: 0.25 });
+  io.observe(el);
+};
 const PHOTO = '/anders.jpg'; // fx '/anders.jpg' når billedet er uploadet
 function aiView(P) {
   const c = P.copy || {};
@@ -699,6 +724,7 @@ async function loadCustom(url) {
     if (j.code === 'blocked' || j.code === 'blocked-page') throw new Error(T('Dette website har frabedt sig automatisk analyse, og det respekterer vi. Prøv et andet website.', 'This website has opted out of automated analysis, and we respect that. Try another website.'));
     if (!r.ok || j.error) throw new Error(j.error || T('Noget gik galt.', 'Something went wrong.'));
     useCustom(j);
+    track('egen-site');
     const u = new URL(location.href); u.searchParams.set('site', j.host); history.replaceState(null, '', u);
   } catch (err) { S.loadError = err.message; }
   clearInterval(tick); S.loading = null; render();
@@ -1110,7 +1136,10 @@ function render() {
   app.querySelector('#own')?.addEventListener('submit', (e) => { e.preventDefault(); const v = app.querySelector('#own-url').value.trim(); if (v.length < 4) { S.loadError = T('Skriv en adresse, fx dinvirksomhed.dk.', 'Enter an address, e.g. yourcompany.dk.'); render(); return; } loadCustom(v); });
   app.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.step); S.step = n; track('trin', { trin: n }); if (n >= 2 && !PERSONAS[S.persona]?.kendt) { const k = PERSONAS.stam || PERSONAS.klub || Object.values(PERSONAS).find((x) => x.kendt); if (k) S.persona = k.id; } if (n === 1) S.arm = null; render(); document.getElementById('tur')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   app.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.jump); S.step = n; if (n >= 2 && !PERSONAS[S.persona]?.kendt) { const k = PERSONAS.plus || Object.values(PERSONAS).find((x) => x.kendt); if (k) S.persona = k.id; }  track('genvej', { trin: n }); render(); document.getElementById('tur')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
-  app.querySelectorAll('.contact a').forEach((a) => a.addEventListener('click', () => track(a.href.startsWith('mailto') ? 'mail' : a.href.startsWith('tel') ? 'ring' : 'linkedin')));
+  app.querySelectorAll('a[href^="mailto:"], a[href^="tel:"], a[href*="linkedin.com"]').forEach((a) => a.addEventListener('click', () => track(a.href.startsWith('mailto') ? 'mail' : a.href.startsWith('tel') ? 'ring' : 'linkedin')));
+  app.querySelectorAll('[data-tab3="ai"]').forEach((b) => b.addEventListener('click', () => track('ai')));
+  watchOnce('#tur .steps', 'demo-start');
+  watchOnce('#cases', 'cases');
   app.querySelectorAll('[data-hour]').forEach((b) => b.addEventListener('click', () => { S.sim.hour = b.dataset.hour === 'live' ? null : Number(b.dataset.hour); render(); }));
   app.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => { S.persona = b.dataset.p; S.arm = null; render(); }));
   app.querySelectorAll('[data-ident]').forEach((b) => b.addEventListener('click', () => { S.ident = b.dataset.ident; S.arm = null; render(); }));

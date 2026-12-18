@@ -22,6 +22,7 @@
 
 <script type="module">
 import { renderAnalyse } from '/admin-analyse.js';
+import { renderDemo } from '/admin-demo.js';
 const root0 = document.getElementById('admin');
 let root = root0;
 let tab = sessionStorage.getItem('adminTab') || 'analyse';
@@ -67,6 +68,7 @@ async function load() {
   root0.innerHTML = `<nav class="an-tabs" role="tablist" aria-label="Admin">
       <button role="tab" data-t="analyse" aria-selected="${tab === 'analyse'}">Analyse</button>
       <button role="tab" data-t="kontekster" aria-selected="${tab === 'kontekster'}">Kontekster og feedback</button>
+      <button role="tab" data-t="demo" aria-selected="${tab === 'demo'}">Demo-sitet</button>
       <button class="linkish" id="logout" style="margin:0 0 0 auto">Log ud</button>
     </nav><div id="admin-body"><p class="muted">Henter…</p></div>`;
   root0.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { tab = b.dataset.t; sessionStorage.setItem('adminTab', tab); load(); });
@@ -76,6 +78,9 @@ async function load() {
     if (tab === 'analyse') {
       const data = await call('GET', null, `?dashboard=1&periode=${periode}`);
       renderAnalyse(root, data, (p) => { periode = p; sessionStorage.setItem('adminPeriode', String(p)); load(); });
+    } else if (tab === 'demo') {
+      const data = await call('GET', null, `?demo=1&periode=${periode}`);
+      renderDemo(root, data, (p) => { periode = p; sessionStorage.setItem('adminPeriode', String(p)); load(); });
     } else render(await call('GET'));
   } catch (err) { if (/adgangskode/i.test(err.message)) { sessionStorage.removeItem('adminKey'); key = ''; } login(err.message); }
 }
