@@ -307,6 +307,9 @@
   @media (max-width:900px){.me{grid-template-columns:minmax(0,1fr)}}
   @media (max-width:760px){.me{margin-top:4px}.me-id h1{font-size:28px}.me-lead{font-size:16.5px}.proof{padding:18px}.proof-grid{gap:8px}.proof-grid div{padding:11px}.proof-grid b{font-size:24px}.proof-grid span{font-size:12.5px}.me-cta{flex-wrap:wrap}.me-cta .btn-s:last-child{display:none}}
   .reality{margin:12px 0 4px;background:#fff8e6;border:1px solid #f0dfae;border-radius:14px;padding:0 16px}.reality summary{cursor:pointer;padding:12px 0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;list-style:none}.reality summary::-webkit-details-marker{display:none}.reality summary::before{content:'+';font-weight:700;color:#8a5a00}.reality[open] summary::before{content:'–'}.reality summary span{color:#8a5a00;font-size:14px}.reality-body{padding:0 0 14px;font-size:14.5px;line-height:1.5}.reality-body p{margin:0 0 8px}.reality-body ul{margin:0 0 10px;padding-left:20px}
+  .steps{grid-template-columns:repeat(4,minmax(0,1fr))}.steps button .st-short{display:none}
+  .step-q{font-family:'Space Grotesk',sans-serif;font-size:22px;line-height:1.2;margin:0 0 12px}
+  @media (max-width:760px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}.steps button .st-long{display:none}.steps button .st-short{display:block;font-size:13px}.steps button{align-items:center;text-align:center}.step-q{font-size:18px}}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -868,17 +871,20 @@ function render() {
       </div>
 `;
   const STEPS = [
-    { n: 1, k: T('Data og beslutning', 'Data and decisioning'), sub: T('Kontekst for alle', 'Context for everyone') },
-    { n: 2, k: T('Kundelogik', 'Customer logic'), sub: T('Kundedata med samtykke', 'Customer data with consent') },
-    { n: 3, k: T('Orkestrering på tværs', 'Cross-channel orchestration'), sub: T('Én rød tråd, bevist med test', 'One thread, proven by testing') }
+    { n: 1, k: T('Den ukendte besøgende', 'The unknown visitor'), short: T('Ukendt', 'Unknown'), sub: T('Kontekst for alle', 'Context for everyone'), q: T('Hvad viser vi, når vi ikke ved, hvem du er?', 'What do we show when we don\'t know who you are?') },
+    { n: 2, k: T('Den kendte kunde', 'The known customer'), short: T('Kendt', 'Known'), sub: T('Kundedata med samtykke', 'Customer data with consent'), q: T('Hvad ændrer sig, når vi ved, hvem du er?', 'What changes when we know who you are?') },
+    { n: 3, k: T('På tværs af kanaler', 'Across channels'), short: T('Kanaler', 'Channels'), sub: T('Én beslutning, mange kanaler', 'One decision, many channels'), q: T('Hvordan følger budskabet kunden fra annonce til app?', 'How does the message follow the customer from ad to app?') },
+    { n: 4, k: T('Effekt', 'Impact'), short: T('Effekt', 'Impact'), sub: T('Test og værdi i kroner', 'Testing and value'), q: T('Hvordan ved vi, at det skaber værdi?', 'How do we know it creates value?') }
   ];
   const THINK = {
-    1: { tanke: T('Her starter demoen med de signaler, alle besøgende har: tidspunkt, ugedag, sæson og vejr. De kræver intet samtykke og kan gøre budskabet relevant fra første besøg. Hvilke signaler der giver mening, afhænger af forretningen.', 'Here the demo starts with the signals every visitor has: time, weekday, season and weather. They need no consent and can make the message relevant from the first visit. Which signals make sense depends on the business.'),
+    1: { tanke: T('Selv når vi ikke ved, hvem kunden er, kan budskabet blive relevant. Her bruger demoen de signaler, alle besøgende har: tidspunkt, ugedag, sæson og vejr. De kræver intet samtykke. Hvilke signaler der giver mening, afhænger af forretningen.', 'Even when we don\'t know who the customer is, the message can be relevant. Here the demo uses the signals every visitor has: time, weekday, season and weather. They need no consent. Which signals make sense depends on the business.'),
       gjort: [T('Bygget segmenteringslogik, der kombinerer first-party, kontekstuelle og adfærdsdata (Danske Spil)', 'Built segmentation logic combining first-party, contextual and behavioural data (Danske Spil)'), T('Lagt strategien for first-party data, så den kan bruges på tværs af kanaler', 'Set the first-party data strategy so it can be used across channels'), T('Bygget samtykkebaseret aktiveringslogik og en fælles datataksonomi (Danske Spil)', 'Built consent-based activation logic and a shared data taxonomy (Danske Spil)')] },
-    2: { tanke: T('Personalisering kræver, at vi ved, hvem kunden er: login, appen eller et genkendt klik fra en mail. Og at kunden har sagt ja. Ellers er det konteksten, der bærer. Når vi kender kunden, afgør livscyklus og RFM, om vi skal aktivere, fastholde eller vinde tilbage.', 'Personalisation requires knowing who the customer is: sign-in, the app or a recognised email click. And that the customer has said yes. Otherwise context carries the experience. Once we know the customer, lifecycle and RFM decide whether to activate, retain or win back.'),
+    2: { tanke: T('Personalisering kræver, at vi ved, hvem kunden er: login, appen eller et genkendt klik fra en mail. Og at kunden har sagt ja. Så lægges kundedata oven på konteksten, og livscyklus og RFM afgør, om vi skal aktivere, fastholde eller vinde tilbage.', 'Personalisation requires knowing who the customer is: sign-in, the app or a recognised email click. And that the customer has said yes. Then customer data is layered on top of context, and lifecycle and RFM decide whether to activate, retain or win back.'),
       gjort: [T('Designet kunderejser og beslutningslogik i CDP\'en med triggerbaseret aktivering på CRM, e-mail, app og paid (Danske Spil)', 'Designed customer journeys and decisioning logic in the CDP with trigger-based activation across CRM, email, app and paid (Danske Spil)'), T('Bygget segmentering på adfærds-, præference- og medlemsdata, herunder RFM og livscyklus', 'Built segmentation on behavioural, preference and membership data, including RFM and lifecycle'), T('Udvikler personalisering og CRO på tværs af B2B-kunderejsen (Lomax)', 'Developing personalisation and CRO across the B2B customer journey (Lomax)')] },
-    3: { tanke: T('Kunden oplever ikke kanaler, men én oplevelse. Derfor styres budskabet ét sted, ud fra kundens tilstand, og hver kanal får sin rolle. Og intet skaleres, før en kontrolgruppe har vist, at det virker.', 'Customers don\'t experience channels, they experience one brand. So the message is decided in one place, based on the customer\'s state, and each channel gets its role. And nothing scales until a control group has shown that it works.'),
-      gjort: [T('Orkestreret kunderejser fra CDP\'en til CRM, e-mail, app, web og paid, så budskabet hang sammen (Danske Spil)', 'Orchestrated journeys from the CDP to CRM, email, app, web and paid, so the message held together (Danske Spil)'), T('Bygger en tværfaglig eksperimenteringsproces fra hypotese til prioritering og validering (Lomax), og etablerede test-and-learn hos Danske Spil', 'Building a cross-functional experimentation process from hypothesis to prioritisation and validation (Lomax), and established test-and-learn at Danske Spil'), T('Dynamisk indhold og budskaber styret af kundens tilstand i livscyklussen', 'Dynamic content and messages driven by the customer\'s lifecycle state')] }
+    3: { tanke: T('Kunden oplever ikke kanaler, men én oplevelse. Derfor træffes beslutningen ét sted, ud fra kundens tilstand, og hver kanal får sin rolle. AI kan hjælpe med at skrive varianter, men inden for klare rammer og med et menneske, der godkender.', 'Customers don\'t experience channels, they experience one brand. So the decision is made in one place, based on the customer\'s state, and each channel gets its role. AI can help write variants, but within clear rules and with a human who approves.'),
+      gjort: [T('Orkestreret kunderejser fra CDP\'en til CRM, e-mail, app, web og paid, så budskabet hang sammen (Danske Spil)', 'Orchestrated journeys from the CDP to CRM, email, app, web and paid, so the message held together (Danske Spil)'), T('Aktiveret first-party data i programmatic via clean rooms med TV 2, Ekstra Bladet og B.T. (Danske Spil)', 'Activated first-party data in programmatic via clean rooms with TV 2, Ekstra Bladet and B.T. (Danske Spil)'), T('Dynamisk indhold og budskaber styret af kundens tilstand i livscyklussen', 'Dynamic content and messages driven by the customer\'s lifecycle state')] },
+    4: { tanke: T('Intet skaleres, før en kontrolgruppe har vist, at det virker. Og effekten skal oversættes til kroner, så den kan prioriteres mod alt det andet, man kunne lave.', 'Nothing scales until a control group has shown that it works. And the impact must be translated into money, so it can be prioritised against everything else you could do.'),
+      gjort: [T('Over 20 A/B-tests på 5 måneder og en fast eksperimenteringsproces fra hypotese til validering (Lomax)', 'Over 20 A/B tests in 5 months and a steady experimentation process from hypothesis to validation (Lomax)'), T('Etableret test-and-learn med hypoteser og A/B-test (Danske Spil)', 'Established test-and-learn with hypotheses and A/B testing (Danske Spil)'), T('Estimeret løft på over 10 mio. kr. om året fra personalisering i appen (Danske Spil)', 'Estimated annual uplift of over DKK 10m from app personalisation (Danske Spil)')] }
   };
   const step = S.step;
   const chip = (attr, val, label, on) => `<button type="button" ${attr}="${val}" aria-pressed="${String(on)}">${label}</button>`;
@@ -890,8 +896,9 @@ function render() {
       <div class="ctl"><span>${T('Kunde', 'Customer')}</span><div class="seg wrap">${Object.values(PERSONAS).filter((x) => x.kendt).map((x) => chip('data-p', esc(x.id), esc(x.label), S.persona === x.id)).join('')}</div></div>
       <div class="ctl"><span>${T('Hvordan kender vi kunden?', 'How do we know the customer?')}</span><div class="seg wrap">${[['none', T('Ikke logget ind', 'Not signed in')], ['login', T('Logget ind', 'Signed in')], ['mail', T('Klik fra nyhedsbrev', 'Newsletter click')], ['app', T('I appen', 'In the app')]].map(([k, l]) => chip('data-ident', k, l, S.ident === k)).join('')}</div></div>
       <div class="ctl"><span>${T('Samtykke', 'Consent')}</span><div class="seg"><button type="button" data-consent="1" aria-pressed="${String(S.consent)}">${T('Ja', 'Yes')}</button><button type="button" data-consent="0" aria-pressed="${String(!S.consent)}">${T('Nej', 'No')}</button></div></div>`
-    : `
-      <div class="ctl"><span>${T('Vis', 'Show')}</span><div class="seg">${chip('data-tab3', 'kanaler', T('Rød tråd i kanalerne', 'Thread across channels'), S.tab3 === 'kanaler')}${chip('data-tab3', 'ai', T('AI-varianter', 'AI variants'), S.tab3 === 'ai')}${chip('data-tab3', 'test', T('Test og effekt', 'Testing and impact'), S.tab3 === 'test')}</div></div>`;
+    : step === 3 ? `
+      <div class="ctl"><span>${T('Vis', 'Show')}</span><div class="seg">${chip('data-tab3', 'kanaler', T('Rød tråd i kanalerne', 'Thread across channels'), S.tab3 !== 'ai')}${chip('data-tab3', 'ai', T('AI-varianter', 'AI variants'), S.tab3 === 'ai')}</div></div>`
+    : '';
   const STAGES = [['ny', T('Ny', 'New'), T('Andet køb', 'Second purchase')], ['aktiv', T('Aktiv', 'Active'), T('Flere køb', 'More purchases')], ['loyal', T('Loyal', 'Loyal'), T('Fastholde og anerkende', 'Retain and recognise')], ['risiko', T('I risiko', 'At risk'), T('Genaktivere', 'Reactivate')], ['inaktiv', T('Inaktiv', 'Inactive'), T('Vinde tilbage', 'Win back')]];
   const lifecycle = step === 2 && P.copy?.stadie ? `<div class="lc">
       <div class="lc-head"><b>${T('Kunderejse og livscyklus', 'Customer journey and lifecycle')}</b><small>${T('Hvor er kunden, og hvad er næste bedste handling?', 'Where is the customer, and what is the next best action?')}</small></div>
@@ -904,15 +911,16 @@ function render() {
     </div>` : '';
   const stepVisual = step === 1 ? shopHtml({ ...v, layer: null }, 'B')
     : step === 2 ? shopHtml(vP, vP.layer ? 'C' : 'B')
-    : S.tab3 === 'test' ? testView(s, P, realArm, arm, armName) : S.tab3 === 'ai' ? aiView(P) : channelsView(s, P, v, vP, hit, arm);
+    : step === 4 ? testView(s, P, realArm, arm, armName) : S.tab3 === 'ai' ? aiView(P) : channelsView(s, P, v, vP, hit, arm);
   const caption = step === 1 ? T(`Lige nu vinder regel ${RULES.indexOf(hit) + 1}: <b>${esc(hit.navn)}</b>. Skift tidspunkt eller vejr, og se forsiden skifte.`, `Rule ${RULES.indexOf(hit) + 1} wins right now: <b>${esc(hit.navn)}</b>. Change the time or weather and watch the homepage change.`)
     : step === 2 ? (S.ident === 'none' ? T(`<b>${esc(P.navn)}</b> er ikke logget ind, så siden ved ikke, hvem kunden er. Kunden ser kontekst-versionen og en invitation til at logge ind.`, `<b>${esc(P.navn)}</b> is not signed in, so the site doesn't know who they are. They see the context version and an invitation to sign in.`)
       : !S.consent ? T(`<b>${esc(P.navn)}</b> er genkendt, men har ikke givet samtykke til personalisering. Derfor ser kunden kontekst-versionen.`, `<b>${esc(P.navn)}</b> is recognised but has not consented to personalisation, so they see the context version.`)
       : S.ident === 'mail' ? T(`<b>${esc(P.navn)}</b> klikkede på et link i nyhedsbrevet, der genkender kunden. Siden kan hilse og vise relevante varer, men beder om login før ordrer og betaling.`, `<b>${esc(P.navn)}</b> clicked a newsletter link that recognises them. The site can greet him and show relevant products, but asks for sign-in before orders and payment.`)
       : S.ident === 'app' ? T(`I appen er <b>${esc(P.navn)}</b> altid logget ind. Her er personaliseringen stærkest.`, `In the app <b>${esc(P.navn)}</b> is always signed in. This is where personalisation is strongest.`)
       : T(`<b>${esc(P.navn)}</b> er logget ind og har givet samtykke, så kundedata lægges oven på konteksten.`, `<b>${esc(P.navn)}</b> is signed in and has consented, so customer data is layered on top of the context.`))
+    : step === 4 ? T('A ser standardforsiden, B kontekst og C kontekst + kundedata. Tallene er fiktive.', 'A sees the default homepage, B context and C context + customer data. The figures are fictional.')
     : S.tab3 === 'ai' ? T(`AI skriver varianter til <b>${esc(P.navn)}</b>${/[sxz]$/i.test(P.navn || '') ? "'" : 's'} segment. Guardrails sorterer, et menneske godkender, og testen vælger vinderen.`, `AI writes variants for <b>${esc(P.navn)}</b>'s segment. Guardrails filter, a human approves and the test picks the winner.`)
-    : S.tab3 === 'test' ? T('A ser standardforsiden, B kontekst og C kontekst + kundedata. Tallene er fiktive.', 'A sees the default homepage, B context and C context + customer data. The figures are fictional.') : T(`Samme anledning fra annonce til forside, nyhedsbrev og app, set som <b>${esc(P.navn || P.label)}</b>.`, `The same occasion from ad to homepage, newsletter and app, seen as <b>${esc(P.navn || P.label)}</b>.`);
+    : T(`Samme anledning fra annonce til forside, nyhedsbrev og app, set som <b>${esc(P.navn || P.label)}</b>.`, `The same occasion from ad to homepage, newsletter and app, seen as <b>${esc(P.navn || P.label)}</b>.`);
   const dataCard = step === 2 && P.kendt ? `<div class="mini-data"><b>${T('Det ved vi om kunden', 'What we know about the customer')}</b>${(P.custom ? P.data.map((d) => [d.felt, d.vaerdi]) : [[T('Segment', 'Segment'), P.segment], [T('Køb i alt', 'Orders'), P.ordrer], [T('Seneste', 'Latest'), P.sidst], [T('Kundeværdi', 'Customer value'), P.vaerdi]]).map(([a, b]) => `<div class="sig-row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>` : '';
   const privCard = step === 2 && CUSTOM?.privatliv?.brug?.length ? `<details class="mini-data priv"><summary>${T('Data og samtykke', 'Data and consent')}</summary><div class="priv-grid"><div><div class="lbl ok">${T('Det bruger vi', 'What we use')}</div><ul>${CUSTOM.privatliv.brug.map((x) => `<li>${svg('check', 14)} ${esc(x)}</li>`).join('')}</ul></div><div><div class="lbl no">${T('Det bruger vi aldrig', 'What we never use')}</div><ul>${CUSTOM.privatliv.aldrig.map((x) => `<li>${svg('x', 14)} ${esc(x)}</li>`).join('')}</ul></div></div></details>` : '';
   const LI = 'https://www.linkedin.com/in/anders-uhlb%C3%A6k-nordsted/';
@@ -927,7 +935,7 @@ function render() {
         <div><b>${T('Teknisk', 'Technical')}</b><span>${T('CDP, Sitecore, clean rooms og DSP\'er indefra', 'CDP, Sitecore, clean rooms and DSPs from the inside')}</span></div>
         <div><b>${T('På tværs', 'Across')}</b><span>${T('CRM, app, web og paid med udviklere og bureauer', 'CRM, app, web and paid with developers and agencies')}</span></div>
       </div>
-      <div class="me-cta"><button type="button" class="btn-p" data-jump="2">${T('Se demoen', 'See the demo')} ${svg('arrow', 16)}</button><a class="btn-s" href="mailto:anders.u.nordsted@gmail.com">${T('Skriv til mig', 'Email me')}</a><a class="btn-s" href="${LI}" target="_blank" rel="noopener">LinkedIn</a></div>
+      <div class="me-cta"><button type="button" class="btn-p" data-jump="1">${T('Se demoen', 'See the demo')} ${svg('arrow', 16)}</button><a class="btn-s" href="mailto:anders.u.nordsted@gmail.com">${T('Skriv til mig', 'Email me')}</a><a class="btn-s" href="${LI}" target="_blank" rel="noopener">LinkedIn</a></div>
       <p class="me-career">Jubii · Adform · Viaplay · Danske Spil · Lomax</p>
     </div>
     <aside class="proof" aria-label="${T('Udvalgte resultater', 'Selected results')}">
@@ -954,10 +962,11 @@ function render() {
         </div>
       </details>
     </div>
-    <div class="steps" role="tablist">${STEPS.map((x) => `<button type="button" role="tab" data-step="${x.n}" aria-selected="${String(step === x.n)}"><span class="pn">${x.n}</span><span><b>${x.k}</b><small>${x.sub}</small></span></button>`).join('')}</div>
+    <div class="steps" role="tablist">${STEPS.map((x) => `<button type="button" role="tab" data-step="${x.n}" aria-selected="${String(step === x.n)}"><span class="pn">${x.n}</span><span><b class="st-long">${x.k}</b><b class="st-short">${x.short}</b><small>${x.sub}</small></span></button>`).join('')}</div>
     <div class="tour-grid">
       <div>
-        <div class="ctls">${stepControls}</div>
+        <h3 class="step-q">${STEPS[step - 1].q}</h3>
+        ${stepControls ? `<div class="ctls">${stepControls}</div>` : ''}
         <p class="cap">${caption}</p>
         ${lifecycle}
         ${stepVisual}
@@ -971,7 +980,7 @@ function render() {
         </div>
         ${dataCard}
         ${privCard}
-        <div class="nav-btns">${step > 1 ? `<button type="button" class="btn-s" data-step="${step - 1}">${T('Forrige', 'Previous')}</button>` : '<span></span>'}${step < 3 ? `<button type="button" class="btn-p" data-step="${step + 1}">${T('Næste trin', 'Next step')} ${svg('arrow', 16)}</button>` : `<a class="btn-p" href="#din">${T('Prøv på din virksomhed', 'Try it on your company')} ${svg('arrow', 16)}</a>`}</div>
+        <div class="nav-btns">${step > 1 ? `<button type="button" class="btn-s" data-step="${step - 1}">${T('Forrige', 'Previous')}</button>` : '<span></span>'}${step < 4 ? `<button type="button" class="btn-p" data-step="${step + 1}">${T('Næste trin', 'Next step')} ${svg('arrow', 16)}</button>` : `<a class="btn-p" href="#din">${T('Prøv på din virksomhed', 'Try it on your company')} ${svg('arrow', 16)}</a>`}</div>
       </aside>
     </div>
   </section>
@@ -1098,7 +1107,7 @@ function render() {
   app.querySelectorAll('[data-arm]').forEach((b) => b.addEventListener('click', () => { S.arm = b.dataset.arm === 'auto' ? null : b.dataset.arm; render(); }));
   app.querySelector('#own')?.addEventListener('submit', (e) => { e.preventDefault(); const v = app.querySelector('#own-url').value.trim(); if (v.length < 4) { S.loadError = T('Skriv en adresse, fx dinvirksomhed.dk.', 'Enter an address, e.g. yourcompany.dk.'); render(); return; } loadCustom(v); });
   app.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.step); S.step = n; track('trin', { trin: n }); if (n >= 2 && !PERSONAS[S.persona]?.kendt) { const k = PERSONAS.stam || PERSONAS.klub || Object.values(PERSONAS).find((x) => x.kendt); if (k) S.persona = k.id; } if (n === 1) S.arm = null; render(); document.getElementById('tur')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
-  app.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.jump); S.step = n; if (n >= 2 && !PERSONAS[S.persona]?.kendt) { const k = PERSONAS.plus || Object.values(PERSONAS).find((x) => x.kendt); if (k) S.persona = k.id; } if (n === 3) S.tab3 = 'ai'; track('genvej', { trin: n }); render(); document.getElementById('tur')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+  app.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.jump); S.step = n; if (n >= 2 && !PERSONAS[S.persona]?.kendt) { const k = PERSONAS.plus || Object.values(PERSONAS).find((x) => x.kendt); if (k) S.persona = k.id; }  track('genvej', { trin: n }); render(); document.getElementById('tur')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
   app.querySelectorAll('.contact a').forEach((a) => a.addEventListener('click', () => track(a.href.startsWith('mailto') ? 'mail' : a.href.startsWith('tel') ? 'ring' : 'linkedin')));
   app.querySelectorAll('[data-hour]').forEach((b) => b.addEventListener('click', () => { S.sim.hour = b.dataset.hour === 'live' ? null : Number(b.dataset.hour); render(); }));
   app.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => { S.persona = b.dataset.p; S.arm = null; render(); }));
