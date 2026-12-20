@@ -164,60 +164,79 @@ function merge(ctxs, v) {
   }).filter(c => c.matches.length);
 }
 
-async function generate(key) {
+const SLOTS = { 1: 'Morgen', 2: 'Middag', 3: 'Aften' };
+function nowSlot() {
+  const h = +new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Copenhagen' });
+  return h < 12 ? 1 : h < 17 ? 2 : 3;
+}
+const curId = () => dateKey() + '-' + nowSlot();
+const stageKey = id => 'radar3:stage:' + id;
+async function stage(id, n) { await db('SET', stageKey(id), JSON.stringify({ n, at: Date.now() }), 'EX', 600).catch(() => {}); }
+
+async function generate(id) {
+  const started = Date.now();
+  await stage(id, 1);
   const ctxs = cleanCtx(await ask({ search: 5, maxTokens: 3000, prompt: ctxPrompt() }));
   if (!ctxs.length) throw new Error('Ingen kontekster fundet');
+  await stage(id, 2);
   let contexts = merge(ctxs, await ask({ maxTokens: 4000, prompt: matchPrompt(ctxs) }));
   const brands = [...new Set(contexts.flatMap(c => c.matches.concat(c.wild ? [c.wild] : []).map(m => m.brand)))];
-  contexts = await writeLines(contexts, await getVoices(brands));
+  await stage(id, 3);
+  const voices = await getVoices(brands);
+  await stage(id, 4);
+  contexts = await writeLines(contexts, voices);
   if (!contexts.length) throw new Error('Ingen gode match fundet');
-  const data = { date: key, created: new Date().toISOString(), contexts };
-  await setJSON(KEY + key, data, 60 * 60 * 24 * 30);
+  const [date, slot] = [id.slice(0, 10), +id.slice(11)];
+  const data = { id, date, slot, slotName: SLOTS[slot], created: new Date().toISOString(), secs: Math.round((Date.now() - started) / 1000), contexts };
+  await setJSON(KEY + id, data, 60 * 60 * 24 * 30);
+  await db('LREM', 'radar3:ids', 0, id); await db('LPUSH', 'radar3:ids', id); await db('LTRIM', 'radar3:ids', 0, 89);
+  await db('SET', 'radar3:lastsecs', String(data.secs)).catch(() => {});
   return data;
 }
 
-async function getDay(key, allowGenerate) {
-  let data = await getJSON(KEY + key);
-  if (data || !allowGenerate) return data;
-  // kun én generering ad gangen
-  if (await db('GET', 'radar3:fail:' + key)) return null; // fejlede for nylig: vent lidt
-  const lock = await db('SET', 'radar3:lock:' + key, '1', 'NX', 'EX', 300);
-  if (lock !== 'OK') return null;
-  try { data = await generate(key); }
-  catch (e) { await db('SET', 'radar3:fail:' + key, String(e.message || e).slice(0, 200), 'EX', 600); return null; }
-  finally { await db('DEL', 'radar3:lock:' + key).catch(() => {}); }
-  return data;
+async function start(id) {
+  const have = await getJSON(KEY + id); if (have) return { status: 'exists', data: have };
+  if (await db('GET', 'radar3:fail:' + id)) return { status: 'failed' };
+  const lock = await db('SET', 'radar3:lock:' + id, '1', 'NX', 'EX', 300);
+  if (lock !== 'OK') return { status: 'running' };
+  try { return { status: 'done', data: await generate(id) }; }
+  catch (e) { await db('SET', 'radar3:fail:' + id, String(e.message || e).slice(0, 200), 'EX', 600); return { status: 'failed' }; }
+  finally { await db('DEL', 'radar3:lock:' + id).catch(() => {}); await db('DEL', stageKey(id)).catch(() => {}); }
+}
+
+async function current() {
+  const id = curId();
+  const [exists, running, st, failed, secs] = await Promise.all([db('EXISTS', KEY + id), db('GET', 'radar3:lock:' + id), db('GET', stageKey(id)), db('GET', 'radar3:fail:' + id), db('GET', 'radar3:lastsecs')]);
+  return { id, slot: nowSlot(), slotName: SLOTS[nowSlot()], exists: !!+exists, running: !!running, stage: st ? JSON.parse(st) : null, failed: !!failed, estimate: +secs || 150 };
 }
 
 export default async function handler(req, res) {
   if (!hasDB()) return fail(res, 'Lager mangler', 500);
-  const key = dateKey();
   try {
+    if (isCron(req)) { const r = await start(curId()); return res.status(200).json({ status: r.status }); }
     if (req.method === 'POST') {
-      const x = body(req); const d = S(x.date, 10), ci = Math.round(+x.ci), bi = String(x.bi || '').slice(0, 2), v = x.v === 'down' ? 'down' : 'up';
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !(ci >= 0 && ci < 8) || !/^(0|1|2|w)$/.test(bi)) return fail(res, 'Ugyldig stemme', 400);
+      const x = body(req);
+      if (x.action === 'start') {
+        const r = await start(curId());
+        if (r.status === 'done' || r.status === 'exists') return res.status(200).json({ ...r.data, votes: {} });
+        return res.status(202).json({ status: r.status, current: await current() });
+      }
+      const id = S(x.id, 12), ci = Math.round(+x.ci), bi = String(x.bi || '').slice(0, 2), v = x.v === 'down' ? 'down' : 'up';
+      if (!/^\d{4}-\d{2}-\d{2}-[123]$/.test(id) || !(ci >= 0 && ci < 8) || !/^(0|1|2|w)$/.test(bi)) return fail(res, 'Ugyldig stemme', 400);
       const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'ukendt';
-      const once = await db('SET', `radar3:v:${d}:${ci}:${bi}:${ip}`, v, 'NX', 'EX', 60 * 60 * 48);
+      const once = await db('SET', `radar3:v:${id}:${ci}:${bi}:${ip}`, v, 'NX', 'EX', 60 * 60 * 48);
       if (once !== 'OK') return fail(res, 'Du har allerede stemt på dette match', 429);
-      await db('HINCRBY', 'radar3:votes:' + d, `${ci}:${bi}:${v}`, 1);
-      await db('EXPIRE', 'radar3:votes:' + d, 60 * 60 * 24 * 30);
-      const all = await db('HGETALL', 'radar3:votes:' + d);
-      return res.status(200).json({ ok: true, votes: toObj(all) });
+      await db('HINCRBY', 'radar3:votes:' + id, `${ci}:${bi}:${v}`, 1);
+      await db('EXPIRE', 'radar3:votes:' + id, 60 * 60 * 24 * 30);
+      return res.status(200).json({ ok: true, votes: toObj(await db('HGETALL', 'radar3:votes:' + id)) });
     }
-    if (isCron(req)) { const data = await getDay(key, true); return res.status(200).json({ ok: !!data, contexts: data ? data.contexts.length : 0 }); }
-    const want = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query && req.query.d || '')) ? req.query.d : key;
-    let data = await getDay(want, want === key);
-    if (!data && want === key) {
-      // en anden besøgende genererer lige nu, eller generering fejlede: vis gårsdagens imens
-      const y = new Date(Date.now() - 864e5); const yk = dateKey(y);
-      const prev = (await getJSON(KEY + yk)) || (await getJSON('radar2:' + key)) || (await getJSON('radar2:' + yk));
-      const reason = await db('GET', 'radar3:fail:' + key);
-      return res.status(202).json({ pending: true, failed: !!reason, reason: reason || '', fallback: prev });
-    }
-    if (!data) return fail(res, 'Ingen radar for den dag', 404);
-    const votes = toObj(await db('HGETALL', 'radar3:votes:' + data.date));
-    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
-    res.status(200).json({ ...data, votes });
+    const q = req.query || {};
+    if (q.status) return res.status(200).json(await current());
+    const ids = (await db('LRANGE', 'radar3:ids', 0, 89)) || [];
+    const want = /^\d{4}-\d{2}-\d{2}-[123]$/.test(String(q.id || '')) ? q.id : ids[0];
+    const data = want ? await getJSON(KEY + want) : null;
+    const votes = data ? toObj(await db('HGETALL', 'radar3:votes:' + data.id)) : {};
+    res.status(200).json({ edition: data ? { ...data, votes } : null, ids, current: await current() });
   } catch (e) { fail(res, e); }
 }
 function toObj(a) { const o = {}; if (Array.isArray(a)) for (let i = 0; i < a.length; i += 2) o[a[i]] = +a[i + 1]; else if (a && typeof a === 'object') Object.assign(o, a); return o; }
