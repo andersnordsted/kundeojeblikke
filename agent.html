@@ -260,7 +260,7 @@ function renderTest(D){
   const need=r=>Math.ceil(z2*p*(1-p)/Math.pow(p*r,2));
   let mde=0.1; while(need(mde)>n && mde<1) mde+=0.05;
   const inter=Math.ceil(4*z2*p*(1-p)/Math.pow(p*mde,2));
-  $('cells').innerHTML=[['A','Generisk besked'],['B','Kundedata: gaverne de så'],['C','Kontekst: fristen i dag'],['D','Begge dele']].map((c,i)=>`<div class="cell${i===3?' hl':''}"><span class="small mut">Gruppe ${c[0]}</span><b>${n.toLocaleString('da-DK')}</b><span class="small">${c[1]}</span></div>`).join('');
+  $('cells').innerHTML=(T.cells||[['A','Generisk besked'],['B','Kundedata: gaverne de så'],['C','Kontekst: fristen i dag'],['D','Begge dele']]).map((c,i)=>`<div class="cell${i===3?' hl':''}"><span class="small mut">Gruppe ${c[0]}</span><b>${n.toLocaleString('da-DK')}</b><span class="small">${c[1]}</span></div>`).join('');
   $('tkv').innerHTML=`<dt>Holdout</dt><dd>${Math.round(T.hold*100)} % får intet – måler den samlede effekt</dd><dt>Primær KPI</dt><dd>Køb pr. 1.000 modtagere inden for 48 timer</dd><dt>Guardrails</dt><dd>Frameldinger, klager, returrate</dd><dt>Kan opdage</dt><dd>Hovedeffekter på ${Math.round(mde*100)} % eller mere (80 % styrke, 5 % signifikans)</dd>`;
   $('tw').innerHTML=`<b>Agentens vurdering:</b> Med ${(n*4).toLocaleString('da-DK')} modtagere kan testen måle kundedata og kontekst hver for sig, men ikke samspillet – det kræver ca. ${inter.toLocaleString('da-DK')} pr. gruppe. Agenten anbefaler at køre testen nu og samle data over flere øjeblikke.`;
 }
@@ -356,14 +356,14 @@ async function api(path,body){
       const D={brand:name, profile:prof, signals,
         decisions:(v.decisions||[]).slice(0,6).map(d=>({m:S(d.m),s:S(d.s),seg:S(d.seg),sc:Math.max(0,Math.min(100,+d.sc||0)),lv:['B','C','D'].includes(d.lv)?d.lv:'D',ev:S(d.ev),go:!!d.go,why:S(d.why)})),
         moments:(v.moments||[]).slice(0,3).map(m=>({t:S(m.t),why:S(m.why),lift:'måles i testen',mid:'–',lv:'D',ads:(m.ads||[]).slice(0,4).map(a=>({ch:S(a.ch),hl:S(a.hl),bd:S(a.bd),cta:S(a.cta)})),guard:(m.guard||[]).slice(0,4).map(S)})),
-        test:{base:0.02,n:20000,hold:0.1,mde:0.25}, learn:DEMO.learn};
+        test:{base:0.02,n:20000,hold:0.1,mde:0.25,cells:[['A','Generisk besked'],['B','Kundedata: det rette segment'],['C','Kontekst: dagens signal'],['D','Begge dele']]}, learn:DEMO.learn};
       if(!D.moments.length) throw {message:'Agenten fandt ingen øjeblikke at foreslå'};
       llog(1,'Vælger '+D.decisions.filter(d=>d.go).length+' øjeblikke · <b>afviser</b> '+D.decisions.filter(d=>!d.go).length);
       llog(2,'Skriver '+D.moments.reduce((a,m)=>a+m.ads.length,0)+' annoncevarianter');
       llog(3,'Designer 2×2-test med holdout');
       llog(9,'Færdig · forslag venter på godkendelse');
       render(D); drawLoop(9);
-      st.textContent='Færdig. Rul ned for brandprofil, signaler med kilder og forslag. Testtallene er eksempler, fordi agenten ikke kender jeres volumen.';
+      st.textContent='Færdig. Rul ned for brandprofil, signaler med kilder og forslag. Testens modtagertal og læringseksemplet er eksempler, fordi agenten ikke kender jeres volumen og resultater.';
       $('brandsec').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }catch(err){
       llog(9,'Stoppet');
