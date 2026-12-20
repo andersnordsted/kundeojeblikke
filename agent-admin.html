@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin · Kontekst-agenten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/agent-ui.css">
+<style>
+.list{display:grid;gap:10px;margin-top:18px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px 18px}
+.row h3{font-size:18px}.row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:700px){.row{grid-template-columns:1fr}.row .acts{justify-content:flex-start}}
+.off{opacity:.55}
+</style>
+</head>
+<body>
+<header class="hero" style="padding-bottom:20px"><div class="wrap">
+  <span class="eyebrow"><i></i>Admin</span>
+  <h1 style="font-size:clamp(32px,5vw,54px)">Brands, agenten <span class="serif">passer på</span></h1>
+  <p class="lead">Tilføj et brand, så kører agenten automatisk for det hver morgen. Hvert brand får et hemmeligt link til sit studie, hvor forslagene godkendes.</p>
+  <div id="login" class="runbox"><label class="tiny mut" for="key">Admin-kode</label><div class="runrow"><input id="key" type="password" autocomplete="current-password" placeholder="AGENT_ADMIN_KEY"><button class="btn p" id="in">Log ind</button></div></div>
+  <form id="add" class="runbox" hidden><label class="tiny mut" for="dom">Tilføj brand</label><div class="runrow"><input id="dom" placeholder="brand.dk"><button class="btn p" id="addb" type="submit">Tilføj</button></div></form>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+</div></header>
+<main class="wrap"><div class="list" id="list"></div></main>
+<footer class="foot"><div class="wrap">Hver kørsel koster ca. 0,30–0,60 kr. Sæt en udgiftsgrænse i Anthropic Console. Pausér brands, der ikke skal køre.</div></footer>
+<script src="/agent-ui.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id), UI=window.AgentUI; let KEY='';
+try{ KEY=sessionStorage.getItem('agentKey')||''; }catch(e){}
+const say=t=>$('status').textContent=t;
+async function api(method,body){
+  const r=await fetch('/api/agent-admin',{method,headers:{'Content-Type':'application/json','x-admin-key':KEY},body:body?JSON.stringify(body):undefined});
+  let j={}; try{ j=await r.json(); }catch(e){}
+  if(!r.ok) throw Object.assign(new Error(j.error||('Fejl '+r.status)),{code:r.status});
+  return j;
+}
+async function load(){
+  try{
+    const r=await api('GET');
+    $('login').hidden=true; $('add').hidden=false;
+    say(r.cron?'Daglig kørsel er slået til.':'Daglig kørsel er ikke slået til endnu: tilføj CRON_SECRET i Vercel.');
+    $('list').innerHTML=r.brands.length?r.brands.map(b=>{ const url=location.origin+'/agent-studio.html?t='+encodeURIComponent(b.token); return `<div class="card row ${b.active?'':'off'}" data-id="${UI.esc(b.id)}"><div><h3>${UI.esc(b.name||b.domain)}</h3><span class="small mut">${UI.esc(b.domain)} · ${b.last?'sidst kørt '+UI.esc(b.last):'ikke kørt endnu'} · ${b.active?'kører dagligt':'pauset'}</span></div><div class="acts"><a class="btn s" href="${UI.esc(url)}" target="_blank" rel="noopener">Åbn studie</a><button class="btn s" data-a="copy" data-u="${UI.esc(url)}">Kopiér link</button><button class="btn s" data-a="run">Kør nu</button><button class="btn s" data-a="toggle">${b.active?'Pausér':'Genstart'}</button><button class="btn s no" data-a="delete">Slet</button></div></div>`; }).join(''):'<div class="card empty">Ingen brands endnu. Tilføj det første ovenfor.</div>';
+  }catch(e){ if(e.code===401){ $('login').hidden=false; $('add').hidden=true; say(KEY?'Forkert kode.':''); } else say(e.message); }
+}
+$('in').addEventListener('click',e=>{ e.preventDefault(); KEY=$('key').value.trim(); try{ sessionStorage.setItem('agentKey',KEY); }catch(x){} load(); });
+$('key').addEventListener('keydown',e=>{ if(e.key==='Enter') $('in').click(); });
+$('add').addEventListener('submit',async e=>{
+  e.preventDefault(); const b=$('addb'); b.disabled=true; say('Læser brandet. Det tager ca. 20 sekunder …');
+  try{ const r=await api('POST',{action:'create',domain:$('dom').value}); $('dom').value=''; say(r.name+' er tilføjet. Tryk "Kør nu" for de første forslag, eller vent til i morgen tidlig.'); await load(); }catch(x){ say(x.message); }
+  b.disabled=false;
+});
+$('list').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]'); if(!b) return; const id=b.closest('[data-id]').dataset.id;
+  if(b.dataset.a==='copy'){ navigator.clipboard.writeText(b.dataset.u).then(()=>UI.toast('Link kopieret')); return; }
+  if(b.dataset.a==='delete' && !confirm('Slet brandet og dets studie? Det kan ikke fortrydes.')) return;
+  b.disabled=true; if(b.dataset.a==='run') b.textContent='Kører … (ca. 1 min)';
+  try{ await api('POST',{action:b.dataset.a,id}); UI.toast(b.dataset.a==='run'?'Forslagene er klar i studiet':'Gemt'); }catch(x){ UI.toast(x.message); }
+  load();
+});
+if(KEY) load();
+})();
+</script>
+</body>
+</html>

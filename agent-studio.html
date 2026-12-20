@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Studie · Kontekst-agenten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/agent-ui.css">
+<style>
+.top{padding-block:28px 22px;border-bottom:1px solid var(--rule)}
+.tophead{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end}
+.tophead h1{font-size:clamp(28px,4vw,44px);margin-top:10px}
+.counts{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.counts span{padding:8px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--rule);font-size:14px}
+.counts b{font-size:18px;margin-right:4px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools select{border:1px solid var(--rule);border-radius:999px;background:var(--panel);padding:0 14px;min-height:46px}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+@media(max-width:860px){.panels{grid-template-columns:1fr}}
+.panels details{padding:16px 18px}.panels summary{cursor:pointer;font-weight:600}
+.panels label{display:block;font-size:13.5px;color:var(--mut);margin-top:10px}
+.exrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.exrow input:first-child{grid-column:1/-1}
+</style>
+</head>
+<body>
+<section class="top"><div class="wrap">
+  <div class="tophead">
+    <div><span class="eyebrow"><i></i>Studie · forslag venter på godkendelse</span><h1 id="bname">Henter …</h1><p class="mut" id="sub" style="margin:6px 0 0"></p></div>
+    <div class="tools"><select id="day" aria-label="Vælg dag"></select><button class="btn" id="rerun">Kør igen nu</button><button class="btn p" id="copyall">Kopiér godkendte</button></div>
+  </div>
+  <div class="counts" id="counts"></div>
+  <div class="panels">
+    <details class="card"><summary>Brandet: løfte, søjler og farver</summary>
+      <label>Brandløfte<input class="field" id="pPromise"></label>
+      <label>Brandsøjler (adskil med komma)<input class="field" id="pPillars"></label>
+      <label>Tone<input class="field" id="pTone"></label>
+      <label>Gør (adskil med semikolon)<input class="field" id="pDos"></label>
+      <label>Undgår (adskil med semikolon)<input class="field" id="pDonts"></label>
+      <label>Farver</label><div style="display:flex;gap:8px;margin-top:6px"><input type="color" id="c1" aria-label="Primær farve"><input type="color" id="c2" aria-label="Sekundær farve"></div>
+      <button class="btn s p" id="saveP" style="margin-top:12px">Gem brand</button>
+    </details>
+    <details class="card"><summary>Nuværende annoncer til før/efter</summary>
+      <p class="small mut" style="margin:8px 0 0">Indsæt op til 3 annoncer, I kører nu. Bruges fra næste kørsel. Uden annoncer bruger agenten forsidens budskaber.</p>
+      <div id="exlist"></div>
+      <button class="btn s p" id="saveE" style="margin-top:12px">Gem annoncer</button>
+    </details>
+  </div>
+</div></section>
+<main id="out"><div class="wrap empty" id="msg">Henter dagens forslag …</div></main>
+<footer class="foot"><div class="wrap">Agenten kører automatisk hver morgen. Godkendte og afviste forslag huskes, og agenten tager hensyn til dem næste dag. Brandfit og scorer er agentens vurdering. Linket til denne side er hemmeligt – del det kun med dem, der skal godkende.</div></footer>
+<script src="/agent-ui.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id), UI=window.AgentUI;
+const T=new URLSearchParams(location.search).get('t')||'';
+let STATE=null;
+async function api(method,body,q){
+  const r=await fetch('/api/agent-brand?t='+encodeURIComponent(T)+(q||''),method==='GET'?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let j={}; try{ j=await r.json(); }catch(e){}
+  if(!r.ok) throw new Error(j.error||('Fejl '+r.status));
+  return j;
+}
+function counts(){
+  const r=STATE&&STATE.run; if(!r){ $('counts').innerHTML=''; return; }
+  const all=r.moments.flatMap(m=>m.ads).concat(r.compare||[]);
+  const c=s=>all.filter(a=>(a.status||'pending')===s).length;
+  $('counts').innerHTML=`<span><b>${c('pending')}</b>afventer</span><span><b style="color:var(--ok)">${c('approved')}</b>godkendt</span><span><b style="color:var(--no)">${c('rejected')}</b>afvist</span>`;
+}
+function fillBrand(b){
+  const p=b.profile||{};
+  $('bname').textContent=b.name||b.domain; document.title=(b.name||b.domain)+' · Studie';
+  $('pPromise').value=p.promise||''; $('pPillars').value=(p.pillars||[]).join(', '); $('pTone').value=p.tone||'';
+  $('pDos').value=(p.dos||[]).join('; '); $('pDonts').value=(p.donts||[]).join('; ');
+  $('c1').value=(p.colors||[])[0]||'#3047ff'; $('c2').value=(p.colors||[])[1]||'#141518';
+  const ex=(b.existing||[]).concat([{},{},{}]).slice(0,3);
+  $('exlist').innerHTML=ex.map((a,i)=>`<div class="exrow"><input class="field" data-i="${i}" data-k="hl" placeholder="Overskrift ${i+1}" value="${UI.esc(a.hl||'')}"><input class="field" data-i="${i}" data-k="bd" placeholder="Tekst" value="${UI.esc(a.bd||'')}"><input class="field" data-i="${i}" data-k="ch" placeholder="Kanal, fx Meta" value="${UI.esc(a.ch||'')}"></div>`).join('');
+}
+function draw(){
+  const {brand,run,runs}=STATE;
+  $('day').innerHTML=(runs||[]).map(d=>`<option value="${UI.esc(d)}"${run&&run.date===d?' selected':''}>${new Date(d+'T12:00').toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'})}</option>`).join('')||'<option>Ingen kørsler endnu</option>';
+  $('sub').textContent=run?('Kørt '+new Date(run.created).toLocaleString('da-DK',{weekday:'long',hour:'2-digit',minute:'2-digit'})+' · '+brand.domain):'Agenten har ikke kørt endnu. Tryk "Kør igen nu", eller vent til i morgen tidlig.';
+  counts();
+  if(!run){ $('out').innerHTML='<div class="wrap empty">Ingen forslag endnu.</div>'; return; }
+  UI.render($('out'),{brand,signals:run.signals,brandnote:run.brandnote,decisions:run.decisions,moments:run.moments,compare:run.compare,learn:brand.learn},{editable:true,
+    onAd:(mi,ai,patch)=>api('POST',{action:'ad',date:run.date,mi,ai,...patch}).then(()=>{ counts(); if(patch.status) UI.toast(patch.status==='approved'?'Godkendt':patch.status==='rejected'?'Afvist – agenten husker det':'Sat til afventer'); else UI.toast('Gemt'); }).catch(e=>UI.toast(e.message)),
+    onCmp:(i,patch)=>api('POST',{action:'cmp',date:run.date,i,...patch}).then(()=>{ counts(); UI.toast('Gemt'); }).catch(e=>UI.toast(e.message)),
+    onChange:counts});
+}
+async function load(d){
+  try{ STATE=await api('GET',null,d?'&d='+encodeURIComponent(d):''); fillBrand(STATE.brand); draw(); }
+  catch(e){ $('bname').textContent='Kan ikke åbne studiet'; $('out').innerHTML=`<div class="wrap empty">${UI.esc(e.message)}</div>`; }
+}
+$('day').addEventListener('change',e=>load(e.target.value));
+$('rerun').addEventListener('click',async()=>{
+  const b=$('rerun'); b.disabled=true; b.textContent='Kører … (ca. 1 min)';
+  try{ const r=await api('POST',{action:'run'}); await load(r.date); UI.toast('Nye forslag er klar'); }catch(e){ UI.toast(e.message); }
+  b.disabled=false; b.textContent='Kør igen nu';
+});
+$('saveP').addEventListener('click',async()=>{
+  const split=(v,s)=>v.split(s).map(x=>x.trim()).filter(Boolean);
+  try{ const r=await api('POST',{action:'profile',profile:{promise:$('pPromise').value,pillars:split($('pPillars').value,','),tone:$('pTone').value,dos:split($('pDos').value,';'),donts:split($('pDonts').value,';'),colors:[$('c1').value,$('c2').value],logo:(STATE.brand.profile||{}).logo||''}}); STATE.brand.profile=r.profile; draw(); UI.toast('Brandet er gemt'); }catch(e){ UI.toast(e.message); }
+});
+$('saveE').addEventListener('click',async()=>{
+  const ads=[0,1,2].map(i=>{ const o={}; document.querySelectorAll(`#exlist [data-i="${i}"]`).forEach(inp=>o[inp.dataset.k]=inp.value.trim()); return o; });
+  try{ const r=await api('POST',{action:'existing',ads}); STATE.brand.existing=r.existing; UI.toast('Gemt – bruges fra næste kørsel'); }catch(e){ UI.toast(e.message); }
+});
+$('copyall').addEventListener('click',()=>{
+  const r=STATE&&STATE.run; if(!r) return;
+  const lines=[]; r.moments.forEach(m=>m.ads.filter(a=>a.status==='approved').forEach(a=>lines.push(`[${a.ch}] ${m.t}\n${a.hl}\n${a.bd}\n${a.cta}`)));
+  (r.compare||[]).filter(c=>c.status==='approved').forEach(c=>lines.push(`[${c.ch}] Optimeret\n${c.better.hl}\n${c.better.bd}\n${c.better.cta}`));
+  if(!lines.length) return UI.toast('Ingen godkendte forslag endnu');
+  navigator.clipboard.writeText(lines.join('\n\n')).then(()=>UI.toast(lines.length+' forslag kopieret'));
+});
+if(!T){ $('bname').textContent='Mangler link'; $('out').innerHTML='<div class="wrap empty">Åbn studiet med det link, du har fået.</div>'; } else load();
+})();
+</script>
+</body>
+</html>
