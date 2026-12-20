@@ -28,7 +28,7 @@ export async function ask({ prompt, search = 0, model = MODEL_SMART, maxTokens =
   if (!(process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY)) throw new Error('API-nøglen mangler i Vercel (ANTHROPIC_API_KEY)');
   const body = {
     model, max_tokens: maxTokens,
-    messages: [{ role: 'user', content: prompt + '\nSvar udelukkende med ét JSON-objekt. Ingen tekst før eller efter, ingen markdown.' }],
+    messages: [{ role: 'user', content: prompt + '\nSvar udelukkende med ét gyldigt JSON-objekt. Ingen tekst før eller efter, ingen markdown. Brug aldrig dobbelte anførselstegn inde i tekstværdier.' }],
   };
   if (search) body.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: search, user_location: { type: 'approximate', country: 'DK', timezone: 'Europe/Copenhagen' } }];
   const r = await fetch(API, {
@@ -39,9 +39,31 @@ export async function ask({ prompt, search = 0, model = MODEL_SMART, maxTokens =
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error('Claude API: ' + ((j.error && j.error.message) || r.status));
   const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
-  const a = text.indexOf('{'), b = text.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new Error('svaret indeholdt ikke data');
-  return JSON.parse(text.slice(a, b + 1));
+  return parseLoose(text);
+}
+
+// Læser JSON, også hvis svaret er afkortet eller har lidt tekst omkring.
+export function parseLoose(text) {
+  const a = text.indexOf('{');
+  if (a < 0) throw new Error('svaret indeholdt ikke data');
+  let t = text.slice(a);
+  const b = t.lastIndexOf('}');
+  try { return JSON.parse(t.slice(0, b + 1)); } catch (e) {}
+  // Afkortet: skær tilbage til sidste hele objekt og luk klammerne.
+  for (let cut = t.lastIndexOf('}'); cut > 0; cut = t.lastIndexOf('}', cut - 1)) {
+    const head = t.slice(0, cut + 1);
+    const stack = [];
+    let inStr = false, esc = false;
+    for (const ch of head) {
+      if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') inStr = true;
+      else if (ch === '{' || ch === '[') stack.push(ch === '{' ? '}' : ']');
+      else if (ch === '}' || ch === ']') stack.pop();
+    }
+    if (inStr) continue;
+    try { return JSON.parse(head + stack.reverse().join('')); } catch (e) {}
+  }
+  throw new Error('svaret kunne ikke læses');
 }
 
 export function today() {

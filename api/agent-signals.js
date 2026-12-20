@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   const key = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Copenhagen' });
   try {
     if (mem.key !== key) {
-      const v = await ask({ search: 6, maxTokens: 2000, prompt:
+      const v = await ask({ search: 5, maxTokens: 3000, prompt:
 `Du er en marketingagent i Danmark. I dag er ${today()}.
 Søg efter aktuelle danske signaler, der kan påvirke forbrugeres adfærd i dag og de næste 14 dage: vejrudsigt (DMI), handel og forbrug, kalender og helligdage, større sports- og kulturbegivenheder, relevante nyheder.
 JSON: {"signals":[{"ty":"Vejr|Handel|Sport|Kultur|Kalender|Nyhed","t":"kort overskrift","d":"én sætning","src":"kilde og dato","url":"https://..."}]}
