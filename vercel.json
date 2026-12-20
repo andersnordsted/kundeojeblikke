@@ -15,5 +15,8 @@
       "destination": "/live.html",
       "permanent": false
     }
+  ],
+  "crons": [
+    { "path": "/api/agent-cron", "schedule": "0 4 * * *" }
   ]
 }
