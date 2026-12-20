@@ -1,6 +1,6 @@
 // Kontekst-radaren: dagens kontekster matchet med danske brands.
 // Genereres én gang om dagen (cron eller første besøg) og deles af alle besøgende.
-import { ask, db, getJSON, setJSON, hasDB, dateKey, today, S, okUrl, isCron, fail, body } from './_agent-lib.js';
+import { ask as askOnce, db, getJSON, setJSON, hasDB, dateKey, today, S, okUrl, isCron, fail, body } from './_agent-lib.js';
 
 // Fast liste med korte kendetegn: kun disse brands kan matches.
 // Ret frit – kendetegnene styrer, hvor godt matchene rammer brandets måde at kommunikere på.
@@ -70,6 +70,8 @@ export const BRAND_NOTES = {
 };
 export const BRANDS = Object.keys(BRAND_NOTES);
 
+// prøv igen én gang, hvis svaret er tomt eller ikke kan læses
+async function ask(o) { try { return await askOnce(o); } catch (e) { if (/Claude API: (4\d\d)/.test(e.message) && !/429|408/.test(e.message)) throw e; return await askOnce(o); } }
 const KEY = 'radar3:'; // ny version: genereres på ny
 const BLOCK = /(død|dræbt|drab|ulykke|terror|krig|angreb|katastrofe|sygdom|kræft|selvmord|skyderi|voldtægt|begravelse|valg|parti|minister|regering|folketing)/i;
 
@@ -178,9 +180,12 @@ async function getDay(key, allowGenerate) {
   let data = await getJSON(KEY + key);
   if (data || !allowGenerate) return data;
   // kun én generering ad gangen
+  if (await db('GET', 'radar3:fail:' + key)) return null; // fejlede for nylig: vent lidt
   const lock = await db('SET', 'radar3:lock:' + key, '1', 'NX', 'EX', 300);
   if (lock !== 'OK') return null;
-  try { data = await generate(key); } finally { await db('DEL', 'radar3:lock:' + key).catch(() => {}); }
+  try { data = await generate(key); }
+  catch (e) { await db('SET', 'radar3:fail:' + key, String(e.message || e).slice(0, 200), 'EX', 600); return null; }
+  finally { await db('DEL', 'radar3:lock:' + key).catch(() => {}); }
   return data;
 }
 
@@ -205,8 +210,9 @@ export default async function handler(req, res) {
     if (!data && want === key) {
       // en anden besøgende genererer lige nu, eller generering fejlede: vis gårsdagens imens
       const y = new Date(Date.now() - 864e5); const yk = dateKey(y);
-      const prev = await getJSON(KEY + yk);
-      return res.status(202).json({ pending: true, fallback: prev });
+      const prev = (await getJSON(KEY + yk)) || (await getJSON('radar2:' + key)) || (await getJSON('radar2:' + yk));
+      const reason = await db('GET', 'radar3:fail:' + key);
+      return res.status(202).json({ pending: true, failed: !!reason, reason: reason || '', fallback: prev });
     }
     if (!data) return fail(res, 'Ingen radar for den dag', 404);
     const votes = toObj(await db('HGETALL', 'radar3:votes:' + data.date));
