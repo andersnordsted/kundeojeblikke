@@ -113,7 +113,7 @@ async function getVoices(brands) {
   const out = {}, missing = [];
   for (const b of brands) { const v = await getJSON('radar2:voice:' + b).catch(() => null); if (v) out[b] = v; else missing.push(b); }
   const chunks = []; for (let i = 0; i < missing.length; i += 6) chunks.push(missing.slice(i, i + 6));
-  const res = await Promise.all(chunks.map(c => ask({ search: Math.min(6, c.length + 1), maxTokens: 2500, prompt: voicePrompt(c) }).catch(() => ({ voices: [] }))));
+  const res = await Promise.all(chunks.map(c => ask({ search: Math.min(6, c.length + 1), maxTokens: 6000, prompt: voicePrompt(c) }).catch(() => ({ voices: [] }))));
   for (const r of res) for (const v of (r.voices || [])) {
     const b = okBrand(v.brand); if (!b) continue;
     const clean = { tone: S(v.tone, 80), style: S(v.style, 200), payoff: S(v.payoff, 80), examples: (v.examples || []).slice(0, 3).map(x => S(x, 120)), avoid: S(v.avoid, 120) };
@@ -138,7 +138,7 @@ JSON: {"lines":[{"n":1,"idea":"linjen, maks 12 ord","check":0}]}`;
 async function writeLines(contexts, voices) {
   const map = [];
   contexts.forEach((c, ci) => { c.matches.forEach((m, k) => map.push(m)); if (c.wild) map.push(c.wild); });
-  const v = await ask({ maxTokens: 3000, prompt: writePrompt(contexts, voices) });
+  const v = await ask({ maxTokens: 4000, prompt: writePrompt(contexts, voices) });
   (v.lines || []).forEach(l => { const m = map[Math.round(+l.n) - 1]; if (m) { m.idea = S(l.idea, 140); m.check = Math.max(0, Math.min(10, +l.check || 0)); } });
   contexts.forEach(c => {
     c.matches.forEach(m => { const vo = voices[m.brand]; if (vo) m.tone = vo.tone; });
@@ -176,7 +176,7 @@ async function stage(id, n) { await db('SET', stageKey(id), JSON.stringify({ n, 
 async function generate(id) {
   const started = Date.now();
   await stage(id, 1);
-  const ctxs = cleanCtx(await ask({ search: 5, maxTokens: 3000, prompt: ctxPrompt() }));
+  const ctxs = cleanCtx(await ask({ search: 5, maxTokens: 8000, prompt: ctxPrompt() }));
   if (!ctxs.length) throw new Error('Ingen kontekster fundet');
   await stage(id, 2);
   let contexts = merge(ctxs, await ask({ maxTokens: 4000, prompt: matchPrompt(ctxs) }));
@@ -196,18 +196,18 @@ async function generate(id) {
 
 async function start(id) {
   const have = await getJSON(KEY + id); if (have) return { status: 'exists', data: have };
-  if (await db('GET', 'radar3:fail:' + id)) return { status: 'failed' };
+  if (await db('GET', 'radar3:err:' + id)) return { status: 'failed' };
   const lock = await db('SET', 'radar3:lock:' + id, '1', 'NX', 'EX', 300);
   if (lock !== 'OK') return { status: 'running' };
   try { return { status: 'done', data: await generate(id) }; }
-  catch (e) { await db('SET', 'radar3:fail:' + id, String(e.message || e).slice(0, 200), 'EX', 600); return { status: 'failed' }; }
+  catch (e) { const st = await db('GET', stageKey(id)).catch(() => null); const n = st ? JSON.parse(st).n : 0; await db('SET', 'radar3:err:' + id, ('Trin ' + n + ': ' + String(e.message || e)).slice(0, 300), 'EX', 600); return { status: 'failed' }; }
   finally { await db('DEL', 'radar3:lock:' + id).catch(() => {}); await db('DEL', stageKey(id)).catch(() => {}); }
 }
 
 async function current() {
   const id = curId();
-  const [exists, running, st, failed, secs] = await Promise.all([db('EXISTS', KEY + id), db('GET', 'radar3:lock:' + id), db('GET', stageKey(id)), db('GET', 'radar3:fail:' + id), db('GET', 'radar3:lastsecs')]);
-  return { id, slot: nowSlot(), slotName: SLOTS[nowSlot()], exists: !!+exists, running: !!running, stage: st ? JSON.parse(st) : null, failed: !!failed, estimate: +secs || 150 };
+  const [exists, running, st, failed, secs] = await Promise.all([db('EXISTS', KEY + id), db('GET', 'radar3:lock:' + id), db('GET', stageKey(id)), db('GET', 'radar3:err:' + id), db('GET', 'radar3:lastsecs')]);
+  return { id, slot: nowSlot(), slotName: SLOTS[nowSlot()], exists: !!+exists, running: !!running, stage: st ? JSON.parse(st) : null, failed: !!failed, reason: failed || '', estimate: +secs || 150 };
 }
 
 export default async function handler(req, res) {

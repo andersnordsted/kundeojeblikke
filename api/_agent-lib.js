@@ -42,20 +42,25 @@ export function body(req) {
 // ---------- Claude ----------
 export async function ask({ prompt, search = 0, model = MODEL_SMART, maxTokens = 2500 }) {
   if (!KEY()) throw new Error('API-nøglen mangler i Vercel (ANTHROPIC_API_KEY)');
-  const b = {
-    model, max_tokens: maxTokens,
-    messages: [{ role: 'user', content: prompt + '\nSvar udelukkende med ét gyldigt JSON-objekt. Ingen tekst før eller efter, ingen markdown. Brug aldrig dobbelte anførselstegn inde i tekstværdier.' }],
-  };
-  if (search) b.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: search, user_location: { type: 'approximate', country: 'DK', timezone: 'Europe/Copenhagen' } }];
-  const r = await fetch(API, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': KEY(), 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify(b),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error('Claude API: ' + ((j.error && j.error.message) || r.status));
-  const text = (j.content || []).filter(x => x.type === 'text').map(x => x.text).join('');
-  return parseLoose(text);
+  const messages = [{ role: 'user', content: prompt + '\nSvar udelukkende med ét gyldigt JSON-objekt. Ingen tekst før eller efter, ingen markdown. Brug aldrig dobbelte anførselstegn inde i tekstværdier.' }];
+  const tools = search ? [{ type: 'web_search_20250305', name: 'web_search', max_uses: search, user_location: { type: 'approximate', country: 'DK', timezone: 'Europe/Copenhagen' } }] : undefined;
+  let text = '', stop = '';
+  // Med websøgning kan svaret blive sat på pause (pause_turn). Så sender vi det tilbage og lader Claude fortsætte.
+  for (let round = 0; round < 4; round++) {
+    const r = await fetch(API, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': KEY(), 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model, max_tokens: maxTokens, messages, ...(tools ? { tools } : {}) }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('Claude API: ' + r.status + ' ' + ((j.error && j.error.message) || ''));
+    text += (j.content || []).filter(x => x.type === 'text').map(x => x.text).join('');
+    stop = j.stop_reason;
+    if (stop !== 'pause_turn') break;
+    messages.push({ role: 'assistant', content: j.content });
+  }
+  try { return parseLoose(text); }
+  catch (e) { throw new Error(e.message + ' (stop: ' + stop + ', tekst: ' + text.length + ' tegn)'); }
 }
 
 // Læser JSON, også hvis svaret er afkortet eller har tekst omkring.
@@ -183,18 +188,30 @@ function sigBlock(signals) {
   return (signals || []).slice(0, 8).map((s, i) => `${i + 1}. [${S(s.ty, 20)}] ${S(s.t, 120)}: ${S(s.d)} (${S(s.src, 80)})`).join('\n');
 }
 
-export function planPrompt(b, signals, learn) {
+function sourceBlock(existing, site) {
+  const ex = (existing || []).filter(a => a && (a.hl || a.bd)).slice(0, 3);
+  if (ex.length) return 'Brandets nuværende annoncer (brug som "before"):\n' + ex.map((a, i) => `${i + 1}. [${S(a.ch, 30) || 'ukendt kanal'}] ${S(a.hl, 120)} – ${S(a.bd, 300)} (${S(a.cta, 40)})`).join('\n');
+  const msgs = [site && site.title, site && site.description, ...((site && site.headings) || [])].filter(Boolean).slice(0, 5);
+  return 'Brandet har ikke indsat annoncer. Brug budskaberne fra deres forside som "before":\n' + (msgs.length ? msgs.map((t, i) => `${i + 1}. ${S(t, 160)}`).join('\n') : '(ingen fundet – skriv et typisk generisk budskab for brandet og sæt source til "typisk")');
+}
+export function planPrompt(b, signals, learn, existing) {
+  const p = b.profile || {};
   return `Du er en marketingagent. I dag er ${today()}.
 ${brandBlock(b)}
 Dagens signaler (brug kun disse):
 ${sigBlock(signals)}
+${sourceBlock(existing || b.existing, p.site)}
 ${learn ? 'Brandets tidligere beslutninger (respektér dem): ' + S(learn, 900) : ''}
 JSON på dansk:
-{"brandnote":"to sætninger om hvordan dagens plan styrker brandløftet",
+{"today":"én sætning til en travl marketingchef: hvad sker der i dag, og hvad foreslår du",
+"brandnote":"to sætninger om hvordan planen styrker brandløftet",
 "decisions":[{"m":"kundeøjeblik","s":"signal","seg":"segment og kundedata","sc":0,"lv":"B|C|D","ev":"evidens i ord","go":true,"why":"kun ved afvist"}],
-"moments":[{"t":"titel","why":"hvorfor nu","pillar":"hvilken brandsøjle","fit":"hvordan øjeblikket taler ind i brandløftet","fitScore":0,"ads":[{"ch":"kanal","fmt":"feed|search|display|email|story","hl":"overskrift","bd":"brødtekst","cta":"call to action"}],"guard":["regel der er overholdt"]}]}
-Krav: 4-5 decisions med score 0-100, heraf mindst 1 afvist. Præcis 3 moments med 4 ads hver i forskellige formater, i brandets tone. fitScore 0-10 er din vurdering af brandfit. Opfind ingen tal om brandets økonomi, lager, priser eller kunder. Ingen falsk knaphed. Ingen påstande, der ikke står i signalerne.
-Skriv kort: m maks 8 ord, s og seg maks 15 ord, ev maks 20 ord, why og fit maks 25 ord, hl maks 8 ord, bd maks 20 ord. Skriv brandnote og decisions først.`;
+"moments":[{"t":"titel","sig":1,"why":"én sætning: hvorfor dette virker bedre i dag","pillar":"brandsøjle","fit":"hvordan det taler ind i brandløftet","fitScore":0,"seg":"hvem det rammer",
+"before":{"source":"annonce|website|typisk","ch":"kanal","hl":"","bd":"","cta":""},"gain":["2-3 korte forbedringer, fx bruger dagens vejr"],
+"scores":{"before":{"kontekst":0,"brand":0,"klarhed":0},"after":{"kontekst":0,"brand":0,"klarhed":0}},
+"ads":[{"ch":"kanal","fmt":"feed|search|display|email|story","hl":"overskrift","bd":"brødtekst","cta":"call to action"}],"guard":["regel der er overholdt"]}]}
+Krav: 4-5 decisions med score 0-100, heraf mindst 1 afvist. Præcis 3 moments sorteret efter værdi. sig er nummeret på signalet. before er det nuværende budskab, der passer bedst til øjeblikket, gengivet præcist. ads: 4 ads i forskellige formater; den første er dit bedste bud og skal kunne stå direkte over for before. Scorer 0-10 er din vurdering. Opfind ingen tal om brandets økonomi, lager, priser eller kunder. Ingen falsk knaphed. Ingen påstande, der ikke står i signalerne.
+Skriv kort: today maks 25 ord, m maks 8 ord, s og seg maks 15 ord, ev maks 20 ord, why og fit maks 22 ord, hl maks 8 ord, bd maks 20 ord. Skriv today, brandnote og decisions først.`;
 }
 
 export function comparePrompt(b, signals, existing, site) {
@@ -216,12 +233,24 @@ Scorer 0-10 er din vurdering, ikke en måling. Gengiv orig præcis som givet. Be
 const FMT = ['feed', 'search', 'display', 'email', 'story'];
 export function cleanAd(a) { a = a || {}; return { ch: S(a.ch, 40), fmt: FMT.includes(a.fmt) ? a.fmt : '', hl: S(a.hl, 120), bd: S(a.bd, 300), cta: S(a.cta, 40) }; }
 const n10 = x => Math.max(0, Math.min(10, Math.round(+x || 0)));
-export function cleanPlan(v) {
+export function cleanPlan(v, signals) {
   v = v || {};
+  const sc = o => ({ kontekst: n10(o && o.kontekst), brand: n10(o && o.brand), klarhed: n10(o && o.klarhed) });
   return {
-    brandnote: S(v.brandnote, 400),
+    today: S(v.today, 260), brandnote: S(v.brandnote, 400),
     decisions: (v.decisions || []).slice(0, 6).map(d => ({ m: S(d.m, 120), s: S(d.s, 200), seg: S(d.seg, 200), sc: Math.max(0, Math.min(100, +d.sc || 0)), lv: ['B', 'C', 'D'].includes(d.lv) ? d.lv : 'D', ev: S(d.ev, 240), go: !!d.go, why: S(d.why, 300) })),
-    moments: (v.moments || []).slice(0, 3).map(m => ({ t: S(m.t, 120), why: S(m.why, 300), pillar: S(m.pillar, 60), fit: S(m.fit, 300), fitScore: n10(m.fitScore), ads: (m.ads || []).slice(0, 4).map(cleanAd), guard: (m.guard || []).slice(0, 4).map(x => S(x, 140)) })),
+    moments: (v.moments || []).slice(0, 3).map(m => {
+      const bf = m.before || {};
+      const si = Math.round(+m.sig || 0) - 1;
+      return {
+        t: S(m.t, 120), why: S(m.why, 300), pillar: S(m.pillar, 60), fit: S(m.fit, 300), fitScore: n10(m.fitScore), seg: S(m.seg, 160),
+        signal: signals && signals[si] ? signals[si] : null,
+        before: { source: ['annonce', 'website', 'typisk'].includes(bf.source) ? bf.source : 'website', ...cleanAd(bf) },
+        gain: (m.gain || []).slice(0, 3).map(x => S(x, 80)),
+        scores: { before: sc(m.scores && m.scores.before), after: sc(m.scores && m.scores.after) },
+        ads: (m.ads || []).slice(0, 4).map(cleanAd), guard: (m.guard || []).slice(0, 4).map(x => S(x, 140)),
+      };
+    }),
   };
 }
 export function cleanCompare(v) {
@@ -258,14 +287,10 @@ export async function runBrand(id) {
   if (!b) throw new Error('Brandet findes ikke');
   const sg = await getSignals();
   const learn = (b.learn || []).slice(-8).map(x => `${x.action === 'rejected' ? 'Afvist' : 'Godkendt'}: ${x.t}${x.note ? ' (' + x.note + ')' : ''}`).join('; ');
-  const [pv, cv] = await Promise.all([
-    ask({ maxTokens: 6000, prompt: planPrompt(b, sg.signals, learn) }),
-    ask({ maxTokens: 2500, prompt: comparePrompt(b, sg.signals, b.existing, b.profile && b.profile.site) }).catch(() => ({ items: [] })),
-  ]);
-  const plan = cleanPlan(pv), cmp = cleanCompare(cv);
-  plan.moments.forEach(m => m.ads.forEach(a => { a.status = 'pending'; a.variant = 'farve'; }));
-  cmp.items.forEach(i => { i.status = 'pending'; });
-  const run = { date: sg.date, created: new Date().toISOString(), signals: sg.signals, ...plan, compare: cmp.items };
+  const pv = await ask({ maxTokens: 7000, prompt: planPrompt(b, sg.signals, learn) });
+  const plan = cleanPlan(pv, sg.signals);
+  plan.moments.forEach(m => { m.status = 'pending'; m.ads.forEach(a => { a.status = 'pending'; a.variant = 'farve'; }); });
+  const run = { date: sg.date, created: new Date().toISOString(), signals: sg.signals, ...plan };
   await setJSON('agent:run:' + id + ':' + run.date, run, 60 * 60 * 24 * 60);
   await db('LREM', 'agent:runs:' + id, 0, run.date);
   await db('LPUSH', 'agent:runs:' + id, run.date);
