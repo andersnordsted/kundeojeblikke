@@ -158,7 +158,7 @@ function button(){
   b.hidden=false;
   if(CUR.running){ b.disabled=true; b.textContent='Radaren laves lige nu …'; info.textContent=''; }
   else if(CUR.exists){ b.disabled=true; b.textContent='Dagens '+SLOTNAME[CUR.slot]+'sradar er klar'; info.textContent=CUR.slot<3?'Næste udgave kan laves '+(CUR.slot===1?'fra kl. 12':'fra kl. 17')+'.':'Næste udgave kan laves i morgen tidlig.'; }
-  else if(CUR.failed){ b.disabled=true; b.textContent='Prøv igen om lidt'; info.textContent='Sidste forsøg fejlede. Der kan prøves igen om 10 minutter.'; }
+  else if(CUR.failed){ b.disabled=true; b.textContent='Prøv igen om lidt'; info.textContent='Sidste forsøg fejlede. Der kan prøves igen om 10 minutter.'+(CUR.reason?' ('+CUR.reason+')':''); }
   else { b.disabled=false; b.textContent='Lav dagens '+SLOTNAME[CUR.slot]+'sradar'; info.textContent='Tager 2–3 minutter. Op til 3 udgaver om dagen.'; }
 }
 let T0=0, EST=150, timer=null, poller=null;
