@@ -157,7 +157,7 @@ function matchHTML(c,ci,m,bi,wild){
   const v=votesOf(ci,bi), mine=VOTED[`${DATA.date}:${ci}:${bi}`];
   return `<div class="m ${wild?'w':''}"><span class="mono" style="background:${col(m.brand)}">${ini(m.brand)}</span><div>
 <div class="mtop"><b>${esc(m.brand)}</b><span class="sc">${wild?'Skævt match':esc(m.score)+' % match'}</span></div>
-<p class="idea serif">“${esc(m.idea)}”</p>${m.hook?`<p class="hook">Bygger på: ${esc(m.hook)}</p>`:''}<p class="why">${esc(m.why)}</p>
+<p class="idea serif">“${esc(m.idea)}”</p>${m.hook||m.tone?`<p class="hook">${m.hook?'Bygger på: '+esc(m.hook):''}${m.hook&&m.tone?' · ':''}${m.tone?'Tone: '+esc(m.tone):''}</p>`:''}<p class="why">${esc(m.why)}</p>
 <div class="votes"><button class="vb" data-v="up" data-ci="${ci}" data-bi="${bi}" aria-pressed="${mine==='up'}" aria-label="Ville virke">Ville virke <b>${v.up}</b></button><button class="vb" data-v="down" data-ci="${ci}" data-bi="${bi}" aria-pressed="${mine==='down'}" aria-label="Nej tak">Nej tak <b>${v.down}</b></button></div></div></div>`;
 }
 function draw(){
