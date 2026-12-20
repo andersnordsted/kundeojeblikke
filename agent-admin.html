@@ -34,7 +34,7 @@ const $=id=>document.getElementById(id), UI=window.AgentUI; let KEY='';
 try{ KEY=sessionStorage.getItem('agentKey')||''; }catch(e){}
 const say=t=>$('status').textContent=t;
 async function api(method,body){
-  const r=await fetch('/api/agent-admin',{method,headers:{'Content-Type':'application/json','x-admin-key':KEY},body:body?JSON.stringify(body):undefined});
+  const r=await fetch('/api/agent?a=admin',{method,headers:{'Content-Type':'application/json','x-admin-key':KEY},body:body?JSON.stringify(body):undefined});
   let j={}; try{ j=await r.json(); }catch(e){}
   if(!r.ok) throw Object.assign(new Error(j.error||('Fejl '+r.status)),{code:r.status});
   return j;

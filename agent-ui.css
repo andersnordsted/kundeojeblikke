@@ -192,3 +192,4 @@ details.more[open] summary{margin-bottom:10px}
 .hero .stack .tag{position:absolute;z-index:2;top:-12px;left:14px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
 @media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.hero .stack{display:none}}
 .subnav a{flex:none}
+[hidden]{display:none!important}

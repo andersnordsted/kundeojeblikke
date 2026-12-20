@@ -58,7 +58,7 @@ const $=id=>document.getElementById(id), UI=window.AgentUI;
 const T=new URLSearchParams(location.search).get('t')||'';
 let STATE=null;
 async function api(method,body,q){
-  const r=await fetch('/api/agent-brand?t='+encodeURIComponent(T)+(q||''),method==='GET'?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const r=await fetch('/api/agent?a=brand&t='+encodeURIComponent(T)+(q||''),method==='GET'?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   let j={}; try{ j=await r.json(); }catch(e){}
   if(!r.ok) throw new Error(j.error||('Fejl '+r.status));
   return j;

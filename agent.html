@@ -61,10 +61,10 @@ $('form').addEventListener('submit',async e=>{
   $('run').disabled=true; $('demo').disabled=true;
   try{
     step(0); say('Agenten læser '+dom+' og finder dagens signaler …');
-    const [profile,sg]=await Promise.all([api('/api/agent-profile',{domain:dom}),api('/api/agent-signals')]);
+    const [profile,sg]=await Promise.all([api('/api/agent?a=profile',{domain:dom}),api('/api/agent?a=signals')]);
     step(2); say(profile.brand+': vælger øjeblikke, skriver annoncer og sammenligner med nuværende budskaber. Det tager typisk 30–60 sekunder …');
     const base={domain:dom,brand:profile.brand,profile,signals:sg.signals};
-    const [plan,cmp]=await Promise.all([api('/api/agent-plan',base),api('/api/agent-compare',{...base,existing:parseExisting($('ex').value)}).catch(()=>({items:[]}))]);
+    const [plan,cmp]=await Promise.all([api('/api/agent?a=plan',base),api('/api/agent?a=compare',{...base,existing:parseExisting($('ex').value)}).catch(()=>({items:[]}))]);
     step(5); say('Færdig. '+plan.moments.length+' øjeblikke, '+plan.moments.reduce((a,m)=>a+m.ads.length,0)+' annoncer og '+cmp.items.length+' før/efter-sammenligninger.');
     show({brand:{name:profile.brand,domain:dom,profile},signals:sg.signals,...plan,compare:cmp.items});
   }catch(err){
