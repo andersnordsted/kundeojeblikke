@@ -17,6 +17,6 @@
     }
   ],
   "crons": [
-    { "path": "/api/agent-cron", "schedule": "0 4 * * *" }
+    { "path": "/api/agent", "schedule": "0 4 * * *" }
   ]
 }
