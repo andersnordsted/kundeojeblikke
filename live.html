@@ -313,6 +313,8 @@
   .proof-grid b.sm{font-size:21px;line-height:1.15}.case-big b.sm{font-size:24px;line-height:1.15}
   @media (max-width:760px){.proof-grid b.sm{font-size:17px}.case-big b.sm{font-size:20px}}
   .ex-time{display:inline-flex;align-items:center;gap:8px;margin:-8px 0 20px!important;font-size:14.5px!important;font-weight:600;color:#ffe39a!important;background:rgba(255,194,26,.12);border:1px solid rgba(255,194,26,.35);border-radius:999px;padding:6px 12px}
+  .ex-count{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:-6px 0 20px;background:rgba(224,72,62,.16);border:1px solid rgba(255,120,110,.45);border-radius:14px;padding:10px 14px;max-width:460px}.cd-l{font-size:14px;font-weight:700;color:#ffd2cc;flex:1 1 180px}.cd{display:flex;gap:6px}.cd-u{display:grid;place-items:center;min-width:46px;background:#fff;color:#16181d;border-radius:8px;padding:4px 6px;line-height:1}.cd-u b{font-stretch:80%;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.cd-u small{font-size:10px;font-weight:600;color:#6b7080;margin-top:2px}
+.nov-chart{width:100%;height:auto;display:block}.nov-list{margin:10px 0 0;padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.45}.nov-list b{color:#15181D}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -629,6 +631,45 @@ function aiView(P) {
   </div>`;
 }
 
+function noveltyCard() {
+  const W = 560, H = 230, x0 = 44, x1 = W - 150, y0 = 18, y1 = H - 34, wk = 16, ymax = 26;
+  const sx = (w) => x0 + (w - 1) / (wk - 1) * (x1 - x0), sy = (v) => y1 - v / ymax * (y1 - y0);
+  const base = (x) => 9 + 14 * Math.exp(-x / 1.8);
+  const starts = [1, 7, 13];
+  const fresh = [], tired = [];
+  for (let w = 1; w <= wk; w++) {
+    const s0 = starts.filter((s) => s <= w).pop();
+    fresh.push([w, base(w - s0)]);
+    tired.push([w, Math.max(3, base(w - 1) - 0.45 * Math.max(0, w - 5))]);
+  }
+  const path = (pts) => pts.map(([w, v], i) => `${i ? 'L' : 'M'}${sx(w).toFixed(1)} ${sy(v).toFixed(1)}`).join(' ');
+  const freshPath = starts.map((s, i) => path(fresh.filter(([w]) => w >= s && w < (starts[i + 1] || wk + 1)))).join(' ');
+  const pctTxt = (v) => `+${Math.round(v)} %`;
+  const svgC = `<svg viewBox="0 0 ${W} ${H}" class="ab-chart nov-chart" role="img" aria-label="${T('Løft mod kontrol uge for uge, med og uden nye varianter', 'Lift vs control week by week, with and without new variants')}">
+    ${[0, 5, 10, 15, 20, 25].map((t) => `<line x1="${x0}" x2="${x1}" y1="${sy(t)}" y2="${sy(t)}" stroke="#E6E9EE"/><text x="${x0 - 8}" y="${sy(t) + 4}" font-size="11" fill="#6B7280" text-anchor="end">${t} %</text>`).join('')}
+    ${[1, 4, 7, 10, 13, 16].map((w) => `<text x="${sx(w)}" y="${H - 12}" font-size="11" fill="#6B7280" text-anchor="middle">${T('uge', 'wk')} ${w}</text>`).join('')}
+    <rect x="${sx(1)}" y="${y0}" width="${sx(2.5) - sx(1)}" height="${y1 - y0}" fill="#FFC21A" opacity=".13"/>
+    <text x="${sx(1) + 4}" y="${y0 + 12}" font-size="10.5" fill="#7a5b00">${T('Nyhedseffekt', 'Novelty')}</text>
+    ${starts.slice(1).map((s) => `<line x1="${sx(s)}" x2="${sx(s)}" y1="${y0}" y2="${y1}" stroke="#257de0" stroke-dasharray="3 4"/><text x="${sx(s) + 4}" y="${y0 + 12}" font-size="10.5" fill="#257de0" font-weight="600">${T('Ny variant', 'New variant')}</text>`).join('')}
+    <path d="${path(tired)}" fill="none" stroke="#9AA3B2" stroke-width="2" stroke-dasharray="5 4"/>
+    <path d="${freshPath}" fill="none" stroke="#00b894" stroke-width="2.5" stroke-linejoin="round"/>
+    ${fresh.map(([w, v]) => `<circle cx="${sx(w)}" cy="${sy(v)}" r="4" fill="#00b894" stroke="#fff" stroke-width="2"><title>${T('Uge', 'Week')} ${w}: ${pctTxt(v)}</title></circle>`).join('')}
+    <text x="${x1 + 10}" y="${sy(fresh[wk - 1][1]) - 4}" font-size="12" fill="#15181D" font-weight="600">${T('Med nye varianter', 'With new variants')}</text>
+    <text x="${x1 + 10}" y="${sy(fresh[wk - 1][1]) + 11}" font-size="11" fill="#6B7280">${T('snit', 'avg.')} ${pctTxt(fresh.reduce((a, [, v]) => a + v, 0) / wk)}</text>
+    <text x="${x1 + 10}" y="${sy(tired[wk - 1][1]) + 2}" font-size="12" fill="#15181D" font-weight="600">${T('Uden fornyelse', 'No refresh')}</text>
+    <text x="${x1 + 10}" y="${sy(tired[wk - 1][1]) + 17}" font-size="11" fill="#6B7280">${T('snit', 'avg.')} ${pctTxt(tired.reduce((a, [, v]) => a + v, 0) / wk)}</text>
+  </svg>`;
+  return `<div class="tst-card nov"><div class="lbl">${T('Efter testen: nyhedseffekt og løbende fornyelse', 'After the test: novelty and continuous refresh')}</div>
+    <p class="sub" style="margin:0 0 8px">${T('Løft mod kontrolgruppen uge for uge. Et nyt budskab virker stærkest, mens det er nyt, og slides derefter.', 'Lift vs the control group week by week. A new message works best while it is new, then it wears out.')}</p>
+    ${svgC}
+    <ul class="nov-list">
+      <li><b>${T('Vurdér på de sidste uger.', 'Judge on the later weeks.')}</b> ${T('Det første løft er ofte nyhedseffekt, så beslutningen tages på det niveau, der holder, når det nye har lagt sig.', 'The first lift is often novelty, so the decision is made on the level that holds once the newness has worn off.')}</li>
+      <li><b>${T('Planlæg nye varianter fra start.', 'Plan new variants from the start.')}</b> ${T('Hvert budskab har en holdbarhed. Når løftet flader ud, testes en ny variant mod den nuværende, og vinderen tager over. AI-varianterne fra trin 3 er pipelinen.', 'Every message has a shelf life. When the lift flattens, a new variant is tested against the current one and the winner takes over. The AI variants from step 3 are the pipeline.')}</li>
+      <li><b>${T('Behold kontrolgruppen.', 'Keep the control group.')}</b> ${T('En lille gruppe uden personalisering viser hele tiden, om det samlet set stadig betaler sig.', 'A small group without personalisation keeps showing whether it still pays off overall.')}</li>
+    </ul>
+  </div>`;
+}
+
 function testView(s, P, realArm, arm, armName) {
   const rate = (r) => r.x / r.n;
   const BA = ztest(RESULT.A.x, RESULT.A.n, RESULT.B.x, RESULT.B.n);
@@ -668,6 +709,7 @@ function testView(s, P, realArm, arm, armName) {
       </tbody></table>
       <p class="sub" style="margin:10px 0 0">${T('C sammenlignes kun med kendte kunder i B, så forskellen skyldes kundedata og ikke, at kendte kunder i forvejen køber mere.', 'C is only compared with known customers in B, so the difference comes from customer data and not from known customers already buying more.')}</p>
     </div>
+    ${noveltyCard()}
     ${CUSTOM?.eksempel ? (() => { const aov = 1850; const kr4 = extra * aov; const yr = kr4 * 13; const fmtk = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', EN ? '.' : ',')} ${T('mio. kr.', 'm DKK')}` : `${Math.round(n / 1000).toLocaleString(EN ? 'en-GB' : 'da-DK')} ${T('t. kr.', 'k DKK')}`; return `<div class="tst-card money"><div class="lbl">${T('Hvad betyder det i kroner?', 'What does it mean in money?')}</div>
       <div class="money-grid"><div><b>${fmtk(kr4)}</b><small>${T(`ekstra omsætning på 4 uger (${extra.toLocaleString('da-DK')} køb × ${aov.toLocaleString('da-DK')} kr. i snitordre)`, `extra revenue in 4 weeks (${extra.toLocaleString('en-GB')} purchases × DKK ${aov.toLocaleString('en-GB')} average order)`)}</small></div>
       <div><b>${fmtk(800 * 2400)}</b><small>${T('hvis 10 % af 8.000 kunder i risiko bliver, med en kundeværdi på 2.400 kr. om året', 'if 10% of 8,000 at-risk customers stay, at a customer value of DKK 2,400 a year')}</small></div></div>
@@ -770,7 +812,7 @@ const EXAMPLES = {
       R('varme', T('Hedebølge', 'Heatwave'), T('Hedebølge', 'Heatwave'), T('Sov køligt i nat', 'Sleep cool tonight'), T('Ventilatorer på lager i din nærmeste butik. Hent i dag.', 'Fans in stock at your nearest store. Collect today.'), T('Se ventilatorer', 'See fans'), ['blaeser', 'hvid']),
       R('regn', T('Regnvejr', 'Rain'), T('Regnvejrsdag', 'Rainy day'), T('Gør regnvejret til filmaften', 'Turn the rain into movie night'), T('TV, lyd og gaming til en dag indenfor.', 'TV, audio and gaming for a day indoors.'), T('Se TV og lyd', 'See TV and audio'), ['tv', 'gaming']),
       R('sol', T('Solskin', 'Sunshine'), T('Solskin', 'Sunshine'), T('Tag musikken med ud i solen', 'Take the music out into the sun'), T('Mobiler og trådløs lyd til en dag udenfor.', 'Phones and wireless audio for a day outdoors.'), T('Se mobiler', 'See phones'), ['mobil', 'tv']),
-      R('jul', T('Julegaver', 'Christmas gifts'), T('Jul om få dage', 'Christmas is close'), T('Gaven, de faktisk ønsker sig', 'The gift they actually want'), T('Bestil inden den 22., og hent i butikken. Byttes til og med 31. januar.', 'Order by the 22nd and collect in store. Exchange until 31 January.'), T('Find julegaven', 'Find the gift'), ['gaming', 'mobil', 'tv']),
+      R('jul', T('Julegaver', 'Christmas gifts'), T('Jul om få dage', 'Christmas is close'), T('Gaven, de faktisk ønsker sig', 'The gift they actually want'), T('Gavekvittering i posen, og alt kan byttes til og med 31. januar.', 'Gift receipt included, and everything can be exchanged until 31 January.'), T('Find julegaven', 'Find the gift'), ['gaming', 'mobil', 'tv']),
       R('efteraarsferie', T('Efterårsferie', 'Autumn break'), T('Efterårsferie', 'Autumn break'), T('Ferie med skærm, uden kedsomhed', 'A holiday with screens, minus the boredom'), T('Gaming og computere til en uge med fri.', 'Gaming and computers for a week off.'), T('Se gaming', 'See gaming'), ['gaming', 'pc']),
       R('sommerferie', T('Sommerferie', 'Summer holiday'), T('Sommerferie', 'Summer holiday'), T('Klar til ferien', 'Ready for the holiday'), T('Mobiler, høretelefoner og powerbanks til turen.', 'Phones, headphones and power banks for the trip.'), T('Se rejseudstyr', 'See travel tech'), ['mobil', 'blaeser']),
       R('loenningsdag', T('Lønningsdag', 'Payday'), T('Ny måned', 'New month'), T('Er det tid til det nye TV?', 'Time for that new TV?'), T('Se, hvordan det ser ud i jeres stue, med gratis opsætning til medlemmer.', 'See how it looks in your living room, with free set-up for members.'), T('Se TV', 'See TVs'), ['tv', 'hvid']),
@@ -799,6 +841,27 @@ const EXAMPLES = {
 };
 const EXAMPLE = () => EXAMPLES[S.ex] ? EXAMPLES[S.ex]() : EXAMPLES.elektronik();
 
+
+// Julefrist med nedtælling: en rigtig deadline, ikke kunstig knaphed.
+function julFrist(now) {
+  const y = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+  const order = new Date(y, 11, 22, 22, 0, 0), pickup = new Date(y, 11, 24, 13, 0, 0);
+  if (now < order) return { t: order, mode: 'order' };
+  if (now < pickup) return { t: pickup, mode: 'pickup' };
+  return null;
+}
+function countText(ms) {
+  const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+  const sec = Math.max(0, Math.floor(ms / 1000) % 60);
+  const parts = [...(d ? [[d, T('dage', 'days')]] : []), [h, T('timer', 'hrs')], [mm, T('min', 'min')], [sec, T('sek', 'sec')]];
+  return parts.map(([v, l]) => `<span class="cd-u"><b>${String(v).padStart(2, '0')}</b><small>${l}</small></span>`).join('');
+}
+setInterval(() => {
+  document.querySelectorAll('.ex-count[data-t]').forEach((el) => {
+    const left = Number(el.dataset.t) - (Date.now() + Number(el.dataset.off || 0));
+    const box = el.querySelector('.cd'); if (box) box.innerHTML = countText(left);
+  });
+}, 1000);
 
 function render() {
   const s = signals();
@@ -855,14 +918,15 @@ function render() {
             <div class="ex-kicker">${esc(shown.eyebrow)}</div>
             <h2>${esc(shown.h)}</h2>
             <p>${esc(shown.p)}</p>
-            ${CUSTOM.tid && arm !== 'A' ? `<p class="ex-time">${svg('clock', 15)} ${esc(CUSTOM.tid[s.part] || '')}</p>` : ''}
+            ${(() => { const f = CUSTOM.eksempel && arm !== 'A' && hit.id === 'jul' ? julFrist(s.now) : null; return f ? `<div class="ex-count" data-t="${f.t.getTime()}" data-off="${s.now.getTime() - Date.now()}"><span class="cd-l">${f.mode === 'order' ? T('Bestil inden 22. dec. kl. 22, og få det til jul', 'Order by 22 Dec, 10 pm, for Christmas') : T('Sidste chance: hent i butikken senest 24. dec. kl. 13', 'Last chance: collect in store by 24 Dec, 1 pm')}</span><span class="cd">${countText(f.t - s.now)}</span></div>` : ''; })()}
+            ${CUSTOM.tid && arm !== 'A' && hit.id !== 'jul' ? `<p class="ex-time">${svg('clock', 15)} ${esc(CUSTOM.tid[s.part] || '')}</p>` : ''}
             <button class="ex-cta" type="button">${esc(shown.cta)}</button>
           </div>
           <div class="ex-stage">
             <div class="ex-disc">${svg(shown.art || hp.ic || 'spark', 150, 1.1)}</div>
             ${ex && hp.pris && arm !== 'A' ? `<div class="ex-sticker"><small>${esc(hp.model)}</small><b>${kr(signedIn && shown.layer ? hp.plus : hp.pris)}</b>${signedIn && shown.layer ? `<em>${T('Plus-pris', 'Plus price')}</em>` : ''}</div>` : ''}
           </div>
-          <span class="tag">${svg('spark', 14, 2)} ${arm === 'A' ? T('Kontrolgruppe: ingen personalisering', 'Control group: no personalisation') : `${T('Regel', 'Rule')} ${RULES.indexOf(hit) + 1}: ${esc(hit.navn)}${CUSTOM.tid ? ` + ${T('tidspunkt', 'time of day')}` : ''}${shown.layer ? ` + ${T('kundedata', 'customer data')}` : ''}`}</span>
+          <span class="tag">${svg('spark', 14, 2)} ${arm === 'A' ? T('Kontrolgruppe: ingen personalisering', 'Control group: no personalisation') : `${T('Regel', 'Rule')} ${RULES.indexOf(hit) + 1}: ${esc(hit.navn)}${CUSTOM.tid ? (hit.id === 'jul' ? ` + ${T('julefrist', 'Christmas deadline')}` : ` + ${T('tidspunkt', 'time of day')}`) : ''}${shown.layer ? ` + ${T('kundedata', 'customer data')}` : ''}`}</span>
         </section>
         ${nudge ? `<div class="nudge">${svg('user', 16)} <span>${nudge}</span><button type="button">${T('Log ind', 'Sign in')}</button></div>` : ''}
         <div class="ex-prods-wrap">
@@ -922,7 +986,7 @@ function render() {
       gjort: [T('Designet kunderejser og beslutningslogik i CDP\'en med triggerbaseret aktivering på CRM, e-mail, app og paid (Danske Spil)', 'Designed customer journeys and decisioning logic in the CDP with trigger-based activation across CRM, email, app and paid (Danske Spil)'), T('Bygget segmentering på adfærds-, præference- og medlemsdata, herunder RFM og livscyklus', 'Built segmentation on behavioural, preference and membership data, including RFM and lifecycle'), T('Udvikler personalisering og CRO på tværs af B2B-kunderejsen (Lomax)', 'Developing personalisation and CRO across the B2B customer journey (Lomax)')] },
     3: { tanke: T('Kunden oplever ikke kanaler, men én oplevelse. Derfor træffes beslutningen ét sted, ud fra kundens tilstand, og hver kanal får sin rolle. AI kan hjælpe med at skrive varianter, men inden for klare rammer og med et menneske, der godkender.', 'Customers don\'t experience channels, they experience one brand. So the decision is made in one place, based on the customer\'s state, and each channel gets its role. AI can help write variants, but within clear rules and with a human who approves.'),
       gjort: [T('Orkestreret kunderejser fra CDP\'en til CRM, e-mail, app, web og paid, så budskabet hang sammen (Danske Spil)', 'Orchestrated journeys from the CDP to CRM, email, app, web and paid, so the message held together (Danske Spil)'), T('Aktiveret first-party data i programmatic via clean rooms med TV 2, Ekstra Bladet og B.T. (Danske Spil)', 'Activated first-party data in programmatic via clean rooms with TV 2, Ekstra Bladet and B.T. (Danske Spil)'), T('Dynamisk indhold og budskaber styret af kundens tilstand i livscyklussen', 'Dynamic content and messages driven by the customer\'s lifecycle state')] },
-    4: { tanke: T('Intet skaleres, før en kontrolgruppe har vist, at det virker. Og effekten skal oversættes til kroner, så den kan prioriteres mod alt det andet, man kunne lave.', 'Nothing scales until a control group has shown that it works. And the impact must be translated into money, so it can be prioritised against everything else you could do.'),
+    4: { tanke: T('Intet skaleres, før en kontrolgruppe har vist, at det virker. Og effekten skal oversættes til kroner, så den kan prioriteres mod alt det andet, man kunne lave. Et budskab slides, så en vinder er ikke en slutning: der skal hele tiden udvikles og testes nye varianter.', 'Nothing scales until a control group has shown that it works. And the impact must be translated into money, so it can be prioritised against everything else you could do. Messages wear out, so a winner is not the end: new variants must be developed and tested all the time.'),
       gjort: [T('Over 20 A/B-tests på 5 måneder og en fast eksperimenteringsproces fra hypotese til validering (Lomax)', 'Over 20 A/B tests in 5 months and a steady experimentation process from hypothesis to validation (Lomax)'), T('Etableret test-and-learn med hypoteser og A/B-test (Danske Spil)', 'Established test-and-learn with hypotheses and A/B testing (Danske Spil)'), T('Estimeret løft på over 10 mio. kr. om året fra personalisering i appen (Danske Spil)', 'Estimated annual uplift of over DKK 10m from app personalisation (Danske Spil)')] }
   };
   const step = S.step;
